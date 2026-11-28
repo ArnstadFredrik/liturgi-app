@@ -1,0 +1,60 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { litMerker, litInline, litDekorasjoner, finnMerker } from '../../src/lib/lit-widgets.js';
+
+test('@NOTAT-linje blir lit-notat som dekker hele linjen', () => {
+	const r = litMerker('@NOTAT Klokkeslag');
+	assert.deepEqual(r, [{ from: 0, to: 17, klasse: 'lit-notat' }]);
+});
+
+test('rollemerket L | (og ML |) faar lit-rolle over merket', () => {
+	const r = litMerker('L | optimisme');
+	assert.deepEqual(r, [{ from: 0, to: 3, klasse: 'lit-rolle' }]);
+	const r2 = litMerker('ML | ord');
+	assert.equal(r2[0].klasse, 'lit-rolle');
+});
+
+test('BIBELREF-verdien faar lit-bibel (taggen med)', () => {
+	const r = litMerker('BIBELREF | Jes 61,1-3');
+	assert.deepEqual(r, [{ from: 11, to: 21, klasse: 'lit-bibel' }]);
+});
+
+test('FOTNOTE-linje faar lit-fotnote over verdien', () => {
+	const r = litMerker('FOTNOTE | jf. Mt 5');
+	assert.deepEqual(r, [{ from: 10, to: 18, klasse: 'lit-fotnote' }]);
+});
+
+test('overskrift og punktliste helelinjer', () => {
+	const r = litMerker('## Forberedelse\n- pkt');
+	assert.equal(r[0].klasse, 'lit-overskrift');
+	assert.equal(r[1].klasse, 'lit-liste');
+});
+
+test('refreng-blokken merkes fra start-til-slutt-mark', () => {
+	const r = litMerker('{{refreng}}\nKj\u00e6rlighet\n{{/refreng}}');
+	assert.deepEqual(r, [{ from: 12, to: 22, klasse: 'lit-refreng' }]);
+});
+
+test('inline: fet, kursiv (ikke i fet) og sup', () => {
+	const r = litInline('**Aa** og *Bb* og ^{1}');
+	assert.deepEqual(r, [
+		{ from: 0, to: 6, klasse: 'lit-fet' },
+		{ from: 10, to: 14, klasse: 'lit-kursiv' },
+		{ from: 18, to: 22, klasse: 'lit-sup' },
+	]);
+});
+
+test('litDekorasjoner: inline hoppes over p merke-linjer og sorteres', () => {
+	const r = litDekorasjoner('BIBELREF | Jes 61\n**fest**');
+	assert.equal(r[0].klasse, 'lit-bibel');
+	assert.equal(r[1].klasse, 'lit-fet');
+});
+
+test('linje-offsets summerer linjeskift', () => {
+	const r = litDekorasjoner('F\u00f8rste linje\nL | andre linje');
+	assert.deepEqual(r, [{ from: 13, to: 16, klasse: 'lit-rolle' }]);
+});
+
+test('finnMerker er aliasset til litDekorasjoner', () => {
+	assert.equal(finnMerker, litDekorasjoner);
+});
