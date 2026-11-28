@@ -8,6 +8,7 @@
 	import { mdi } from '$lib/mdi.js';
 	import { formaterSalme, salmeAlts } from '$lib/lit.js';
 	import EditableText from './EditableText.svelte';
+	import LitCm from './LitCm.svelte';
 	import { saveCurrent, lagreMalSomKopi, erOriginalMal } from '$lib/fileio.svelte.js';
 
 	let { it, si, ii, bokstav = null } = $props();
@@ -414,7 +415,12 @@
 
 			<div class="instr-wrap">
 				<span class="item-eyebrow">instr</span>
-				<EditableText bind:value={it.instr} kind="instr" />
+				{#if app.litCmInstr}
+					<!-- LitCm: CM6-ryktekst-prototype (fase 3, dev-modus) -->
+					<LitCm bind:value={it.instr} kind="instr" />
+				{:else}
+					<EditableText bind:value={it.instr} kind="instr" />
+				{/if}
 			</div>
 		{/if}
 

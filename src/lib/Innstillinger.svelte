@@ -100,10 +100,20 @@ const fm = await window.liturgi.dbGet('forbModul');
 		if (!isElectron) return;
 		const r = await window.liturgi.dbGet('prekenforberedelseMappe');
 		forbMappe = r?.ok ? (r.value ?? '') : '';
+			const lc = await window.liturgi.dbGet('litCmInstr');
+			litCmInstr = app.litCmInstr = (lc?.value ?? '0') === '1';
 	});
 
 
-function settForbModul(v) {
+let litCmInstr = $state(false);
+
+	function settLitCm(v) {
+		litCmInstr = v;
+		app.litCmInstr = v;
+		window.liturgi.dbSet('litCmInstr', v ? '1' : '0').catch(() => {});
+	}
+
+	function settForbModul(v) {
 		forbModul = v;
 		app.forbModul = v;
 		window.liturgi.dbSet('forbModul', v ? '1' : '0').catch(() => {});
@@ -369,6 +379,21 @@ function settForbModul(v) {
 		</div>
 		<div class="inn-kort">
 			{#if isElectron}
+{#if app.devModus}
+				<div class="inn-rad">
+					<div class="inn-rad-tekst">
+						<div class="inn-rad-tittel">Redigeringsmotor (CM6) <span class="inn-eks-merke">Eksperimentell</span></div>
+						<div class="inn-rad-beskriv">
+							Prøv CodeMirror 6 som redigeringsmotor for instr-feltet
+							(fase 3). Krever at modulen er i dev-modus. Av = opprinnelig
+							redigeringsfelt.
+						</div>
+					</div>
+					<button class="inn-handling" class:av={!litCmInstr} onclick={() => settLitCm(!litCmInstr)}>
+						{litCmInstr ? 'På' : 'Av'}
+					</button>
+				</div>
+			{/if}
 				<div class="inn-rad">
 					<div class="inn-rad-tekst">
 						<div class="inn-rad-tittel">Datamappe</div>
