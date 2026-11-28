@@ -9,6 +9,7 @@
 	import { EditorView, keymap, lineNumbers, Decoration, ViewPlugin, drawSelection } from '@codemirror/view';
 	import { Compartment, RangeSetBuilder } from '@codemirror/state';
 	import { vim, Vim } from '@replit/codemirror-vim';
+	import { litDekorasjoner } from './lit-widgets.js';
 	import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 
 	let { value = '', vimAktiv = false, lagreHandler = () => {}, endret = () => {} } = $props();
@@ -17,28 +18,8 @@
 	let view = null;
 	const vimRom = new Compartment();
 
-	/** Finn liturgi-merker i teksten: liste av {from, to, klasse}.
-	 *  Ren funksjon slik at den kan enhetstestes uten DOM. */
-	export function finnMerker(text) {
-		const ut = [];
-		if (!text) return ut;
-		const linjer = text.split('\n');
-		let off = 0;
-		for (const linje of linjer) {
-			let m = linje.match(/^@(NOTAT|n)\b/);
-			if (m) ut.push({ from: off, to: off + linje.length, klasse: 'lit-notat' });
-			if ((m = linje.match(/^((?:ML|P|KA|K|M|A|Prek|L)\s*\|)/))) {
-				ut.push({ from: off, to: off + m[1].length, klasse: 'lit-rolle' });
-			}
-			if ((m = linje.match(/BIBELREF \| (\S.*)/))) {
-				const fra = off + m.index + 'BIBELREF | '.length;
-				ut.push({ from: fra, to: fra + m[1].length, klasse: 'lit-bibel' });
-			}
-			off += linje.length + 1;
-		}
-		return ut;
-	}
-
+	/** Merkeanalysen ligger i fellesmodulen lit-widgets.js (fase 1) —
+	 *  lag noe selv uniæk her. */
 	const merkePlugin = ViewPlugin.fromClass(
 		class {
 			constructor(v2) { this.sett = byggDekor(v2.state.doc.toString()); }
@@ -49,7 +30,7 @@
 
 	function byggDekor(text) {
 		const b = new RangeSetBuilder();
-		for (const m of finnMerker(text)) {
+		for (const m of litDekorasjoner(text)) {
 			try { b.add(m.from, m.to, Decoration.mark({ class: m.klasse })); } catch {}
 		}
 		return b.finish();
