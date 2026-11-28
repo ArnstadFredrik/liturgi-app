@@ -2379,3 +2379,28 @@ sub { font-size: 0.75em; }
 	/* ytterst smalt: litt strammere gutter, men behold lufta */
 	#main { padding-left: 10px; padding-right: 10px; }
 }
+
+/* ---- Responsiv fase B (docs/responsiv-plan.md): skrim + faner + tittel ---- */
+.drawer-skrim { display: none; }
+@media (max-width: 840px) {
+	.drawer-skrim {
+		display: block;
+		position: fixed; inset: 0;
+		background: rgba(24, 14, 6, 0.42);
+		border: none; padding: 0; cursor: pointer;
+		z-index: 55; /* under drawers (60/65), over innholdet */
+	}
+}
+@media (min-width: 841px) {
+	.drawer-skrim { display: none !important; }
+}
+@media (max-width: 700px) {
+	/* fanestripen: horisontalt rullbar pill-rad i stedet for avkortede tekster */
+	.modul-topp { flex-wrap: nowrap; }
+	.modul-topp .mod-faner { overflow-x: auto; max-width: 100%; }
+	.modul-topp .fb-visning-velger { flex-wrap: nowrap; }
+	.modul-topp .fb-visning-velger button { white-space: nowrap; padding: 5px 10px; }
+	.modul-topp .mod-faner { scrollbar-width: thin; }
+	/* modultittel: ellipsis i stedet for klipping */
+	.modul-topp .modul-tittel { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

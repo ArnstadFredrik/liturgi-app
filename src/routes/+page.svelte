@@ -246,6 +246,13 @@
 		{@html mdi(app.sidebarSkjult ? 'menu-open' : 'page-layout-sidebar-left', 18)}
 	</button>
 	<Sidebar />
+	{#if !app.sidebarSkjult || !app.tocSkjult}
+		<!-- Responsiv fase B: på små skjermer er panelene uttrekk over
+			 innholdet; skrimen dekker og lukker ved tap utenfor (stylesheet
+			 viser den bare <= 840 px). -->
+		<button class="drawer-skrim" tabindex="-1" aria-label="Lukk panelene"
+			onclick={() => { app.sidebarSkjult = true; app.tocSkjult = true; }}></button>
+	{/if}
 	<main id="main" bind:this={mainEl}>
 		{#if modul}
 			<ModulTopp tittel={modul.tittel} faner={modul.faner} aktiv={modul.aktiv} />
