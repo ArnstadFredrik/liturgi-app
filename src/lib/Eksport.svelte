@@ -50,6 +50,11 @@
 		const lagret = localStorage.getItem('eks-zoom2') ?? localStorage.getItem('eks-zoom');
 		if (lagret !== null) zoomNivå = +lagret || 1.5; // gammel nøkkel med 1 (gammel standard) migreres ikke — 1,5 gjelder
 		else localStorage.removeItem('eks-zoom');
+		// Responsiv fase D: på små skjermer startes zoomen passet til bredden
+		// (150 % standard ga sår på 390 px); brukerens egne lagredte valg får stå
+		if (lagret === null && typeof window !== 'undefined' && window.innerWidth < 700) {
+			zoomNivå = 0.7;
+		}
 	} catch {}
 	function zoom(v) {
 		const inner = document.querySelector('#eks-forhvisning .eks-forh-inner');

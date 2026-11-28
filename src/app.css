@@ -2440,3 +2440,14 @@ sub { font-size: 0.75em; }
 		flex: 0 0 84px; font-size: 11.5px; color: var(--muted);
 	}
 }
+
+/* ---- Responsiv fase D (docs/responsiv-plan.md): eksport-ark + verktøylinje ---- */
+@media (max-width: 700px) {
+	/* slides passet til bredden ved beholder (zoom gjør dem større/små igjen) */
+	.eks-forh-inner { width: 100%; max-width: 100%; align-items: center; }
+	#eks-forhvisning { align-items: center; }
+	/* verktøylinjen (sideoppsett-dropdown/typografi) får full bredde og
+	   buen ruller horisontalt når den er for bred */
+	.eks-baand { max-width: 100%; }
+	.eks-baand-rad { overflow-x: auto; }
+}
