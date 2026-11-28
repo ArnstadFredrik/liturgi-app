@@ -93,7 +93,32 @@ Ingen funn i denne runden.
 5. Electron beholder førsteklasses 1280+; nett-versjonen skal være
    brukbar fra 390 og opp.
 
-## Rekkefølge
+## Status etter overnattingen (nov 2026)
+
+Levert og verifisert (4 commits, playwright-audit paa 390 + 620 hver fase):
+
+| Fase | Innhold | Verifikasjon |
+|---|---|---|
+| A | #main padding-inline 14 px < 840 (10 px < 480); .ikon-btn 40x40, toggler 44x44; app.html lang="nb" | mainPl=10px, lang=nb kjoert |
+| B | drawer-skrim (tap utenfor lukker, z 55, ikke paa desktop); faner hor. rullbar < 700; modul-tittel ellipsis | skrim vis/lukk/deskt none testet |
+| C | Delene-tabellene - flex-wrapp-kort < 640 med Valgfri/Standard-etiketter; malbiblioteket kortlayout med data-etiketter | 0 elementer utenfor viewport |
+| D | Eksport-zoom starter 0,7 (i stedet for 1,5) < 700; inner + verktoylinje full bredde | 0 utenfor, slides 283 av 390 |
+
+## Fase E - vurdering (dokumentert, ikke implementert)
+
+Editor-mobil: klikk-til-rediger kan paa mobil gjerne aapne et fullscreen-
+redigeringsfelt (med tastatur-oppfoersel og inline-hode med Ferdig-knapp).
+Dette er en interaksjonsendring i EditableText (som ogsaa er CM6-kandidat).
+Venter: (1) om brukeren vil ha det, (2) CM6-styringen (CM6 eksperimentet
+kan endre flate fundamentalt). Ikke noe implementert i denne runden.
+
+## Uavklart / til brukeren
+- minWidth 620 -> 560 i main.cjs: krever realvisning av drawers paa 560;
+  ikke endret (sic: resolutionsregel i fase B krever manuell bekreftelse).
+- Dato-locale i Chromium viser mm/dd - Electron paa mac (nb_NO) viser
+  lokal;态势 avklart for web electron første gang man tester til felts.
+
+
 - Fase A + B små, trygge CSS/web-endringer - anbefales først.
 - Fase C/D større (komponent-logikk) - en commit per fase med skudd-
   regresjon (Samme tech som denne planen).
