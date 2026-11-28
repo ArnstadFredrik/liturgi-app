@@ -10,6 +10,7 @@
 	let { children } = $props();
 </script>
 
+
 {@render children()}
 <ContextMenu />
 <!-- Toastene rykker seg forbi den åpne høyremenyen (TOC) så de ikke dekker

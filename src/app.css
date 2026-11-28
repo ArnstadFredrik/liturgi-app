@@ -2357,3 +2357,97 @@ sub { font-size: 0.75em; }
 .eks-gruppe-tittel { display: block; width: 100%; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); font-weight: 700; margin: 4px 0 0; }
 
 .skjult { display: none !important; }
+
+/* oppstart: inn-fade av hovedvinduet i cross-fade med splash-vinduet */
+#app { animation: oppstart-in 420ms ease-out both; }
+@keyframes oppstart-in {
+	from { opacity: 0; transform: translateY(5px); }
+	to   { opacity: 1; transform: none; }
+}
+
+/* ---- Responsiv fase A (docs/responsiv-plan.md): kantavstand, trykkflater ---- */
+@media (max-width: 840px) {
+	/* alle modulinnhold inn fra sidene (hjem var fullbleed) */
+	#main { padding-left: 14px; padding-right: 14px; }
+	/* modul-topper: behold klebe-luft, men innenfor samme gutter */
+	#main > .modul-topp { margin-left: -14px; margin-right: -14px; padding-left: 14px; padding-right: 14px; }
+	/* trykkflater: ikonknapper + toggle min 40 px treffflate */
+	.ikon-btn { min-width: 40px; min-height: 40px; }
+	.sidebar-toggle, .toc-toggle { min-width: 44px; min-height: 44px; }
+}
+@media (max-width: 480px) {
+	/* ytterst smalt: litt strammere gutter, men behold lufta */
+	#main { padding-left: 10px; padding-right: 10px; }
+}
+
+/* ---- Responsiv fase B (docs/responsiv-plan.md): skrim + faner + tittel ---- */
+.drawer-skrim { display: none; }
+@media (max-width: 840px) {
+	.drawer-skrim {
+		display: block;
+		position: fixed; inset: 0;
+		background: rgba(24, 14, 6, 0.42);
+		border: none; padding: 0; cursor: pointer;
+		z-index: 55; /* under drawers (60/65), over innholdet */
+	}
+}
+@media (min-width: 841px) {
+	.drawer-skrim { display: none !important; }
+}
+@media (max-width: 700px) {
+	/* fanestripen: horisontalt rullbar pill-rad i stedet for avkortede tekster */
+	.modul-topp { flex-wrap: nowrap; }
+	.modul-topp .mod-faner { overflow-x: auto; max-width: 100%; }
+	.modul-topp .fb-visning-velger { flex-wrap: nowrap; }
+	.modul-topp .fb-visning-velger button { white-space: nowrap; padding: 5px 10px; }
+	.modul-topp .mod-faner { scrollbar-width: thin; }
+	/* modultittel: ellipsis i stedet for klipping */
+	.modul-topp .modul-tittel { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* ---- Responsiv fase C (docs/responsiv-plan.md): tabeller som kort < 640 ---- */
+@media (max-width: 640px) {
+	/* Oversikten / malredigeringens deler-tabell: flex-rad med wrapp —
+	   (drag) navn paa egen linje, alternativ/variasjon under, bryterene
+	   til slutt med sma etiketter */
+	.m-deler-tabell .m-deler-head { display: none; }
+	.m-deler-tabell .m-deler-rad {
+		display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+		padding: 10px 12px;
+	}
+	.m-deler-tabell .m-deler-rad > :first-child { flex: 0 0 28px; }
+	.m-deler-tabell .m-deler-navn { flex: 1 1 auto; }
+	.m-deler-tabell .m-deler-celle-wrap { flex: 1 1 42%; min-width: 0; }
+	.m-deler-tabell .m-deler-celle { width: 100%; text-align: left; }
+	.m-deler-tabell .m-deler-bryter-celle { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+	.m-deler-tabell .m-deler-bryter-celle::before {
+		font-size: 10.5px; color: var(--muted); letter-spacing: 0.3px;
+	}
+	.m-deler-rad.m-deler-ledd > :nth-child(5)::before { content: 'Valgfri'; }
+	.m-deler-rad.m-deler-ledd > :nth-child(6)::before { content: 'Standard'; }
+	.ovr-deler-tabell .m-deler-rad { grid-template-columns: none; }
+	/* Malbiblioteket: semantisk tabell -> kortlayout med etiketter */
+	.mal-tabell thead { display: none; }
+	.mal-tabell, .mal-tabell tbody, .mal-tabell tr, .mal-tabell td {
+		display: block; width: 100%;
+	}
+	.mal-tabell tr { padding: 10px 4px; border-bottom: 1px solid var(--border); }
+	.mal-tabell td { border-top: none; padding: 2px 10px; display: flex; gap: 10px; align-items: baseline; }
+	.mal-tabell td.t-fav, .mal-tabell td.t-handlinger { display: inline-flex; width: auto; vertical-align: middle; }
+	.mal-tabell td.t-navn { font-weight: 600; font-size: 14px; flex-wrap: wrap; gap: 6px; }
+	.mal-tabell td[data-etikett]::before {
+		content: attr(data-etikett);
+		flex: 0 0 84px; font-size: 11.5px; color: var(--muted);
+	}
+}
+
+/* ---- Responsiv fase D (docs/responsiv-plan.md): eksport-ark + verktøylinje ---- */
+@media (max-width: 700px) {
+	/* slides passet til bredden ved beholder (zoom gjør dem større/små igjen) */
+	.eks-forh-inner { width: 100%; max-width: 100%; align-items: center; }
+	#eks-forhvisning { align-items: center; }
+	/* verktøylinjen (sideoppsett-dropdown/typografi) får full bredde og
+	   buen ruller horisontalt når den er for bred */
+	.eks-baand { max-width: 100%; }
+	.eks-baand-rad { overflow-x: auto; }
+}
