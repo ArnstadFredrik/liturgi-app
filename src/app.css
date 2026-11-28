@@ -2451,3 +2451,6 @@ sub { font-size: 0.75em; }
 	.eks-baand { max-width: 100%; }
 	.eks-baand-rad { overflow-x: auto; }
 }
+
+/* CM6 i EditableText kilde-mode (fase 2): fyller duties av editor-boksen */
+.et-cm6-hylle { flex: 1 1 auto; min-width: 0; min-height: 180px; display: flex; flex-direction: column; }

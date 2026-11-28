@@ -3,10 +3,16 @@
 	import { markDirty } from '$lib/store.svelte.js';
 	import { litHtml, litEditHtml, litLinjeHtml, litLinjeMerkerHtml } from '$lib/lit.js';
 	import { mdi } from '$lib/mdi.js';
+	import Cm6Kilde from './Cm6Kilde.svelte';
 
 	let { value = $bindable(''), kind = 'lit', plassholder = '[Klikk for å skrive]', startRedigering = false, visFerdig = true, dirty = true, hybrid = false, mdModus = false } = $props(); // hybrid: markdown-merker synlige på markørlinjen // kind: 'lit' | 'instr' | 'etikett'
 
 	let editing = $state(false);
+	// Responsiv/CM6-fase 2: kildevisningen kan bruke CodeMirror 6 (kun dev-bygg;
+	// app.html-innholdet er uforandret i release ettersom __DEV_MODE__ er falsk der).
+	const cmKilde = __DEV_MODE__;
+	let cm6 = $state(null); // Cm6Kilde-komponenten (cmApi())
+
 	$effect(() => {
 		if (startRedigering && !editing) {
 			start();
@@ -61,6 +67,10 @@ function start() {
 	/** DOM-seleksjon/textarea-seleksjon → absolutt offset i value. */
 	function mdSeleksjon() {
 		if (kilde || etikett) {
+			if (kilde && cmKilde) {
+				const api = cm6 && cm6.cmApi && cm6.cmApi();
+				if (api) return api.sel();
+			}
 			if (!ta) return null;
 			return { s: ta.selectionStart, e: ta.selectionEnd };
 		}
@@ -102,6 +112,11 @@ function start() {
 			acc += L + 1;
 		}
 		if (kilde || etikett) {
+			if (kilde && cmKilde) {
+				const api = cm6 && cm6.cmApi && cm6.cmApi();
+				if (api) { api.settVer(ny); api.settSel(s, e ?? s); }
+				return;
+			}
 			ta.value = ny;
 			ta.setSelectionRange(s, e ?? s);
 		} else {
@@ -303,7 +318,10 @@ function angre() {
 	function oppdaterTilstand() {
 		oppdaterMerkerLinje();
 		if (kilde || etikett) {
-			if (ta) sel = { s: ta.selectionStart ?? 0, e: ta.selectionEnd ?? 0 };
+			if (kilde && cmKilde) {
+				const api = cm6 && cm6.cmApi && cm6.cmApi();
+				if (api) { const s2 = api.sel(); sel = s2; }
+			} else if (ta) sel = { s: ta.selectionStart ?? 0, e: ta.selectionEnd ?? 0 };
 			return;
 		}
 		if (!rikel) return;
@@ -647,6 +665,14 @@ function angre() {
 	}
 
 	function linjeAktiv(prefiks) {
+		if (kilde && cmKilde) {
+			const api = cm6 && cm6.cmApi && cm6.cmApi();
+			if (!api) return false;
+			const v = api.ver(), { s, e } = api.sel();
+			const ls = v.lastIndexOf('\n', s - 1) + 1;
+			let le = v.indexOf('\n', e); if (le === -1) le = v.length;
+			return v.slice(ls, le).split('\n').every((l) => l.startsWith(prefiks));
+		}
 		if (!ta) return false;
 		const v = ta.value, { s, e } = sel;
 		const ls = v.lastIndexOf('\n', s - 1) + 1;
@@ -656,6 +682,17 @@ function angre() {
 	}
 
 	function settVerdi(ny, s, e) {
+		if (kilde && cmKilde) {
+			const api = cm6 && cm6.cmApi && cm6.cmApi();
+			if (api) {
+				api.settVer(ny);
+				api.settSel(s, e);
+				value = ny;
+				sel = { s, e };
+				if (dirty) markDirty();
+				return;
+			}
+		}
 		ta.value = ny;
 		value = ny;
 		ta.selectionStart = s;
@@ -891,20 +928,28 @@ function angre() {
 			{/if}
 			{#if visFerdig}<button class="primary" onclick={done}>Ferdig</button>{/if}
 		</div>
-		{#if etikett || kilde}
-			<textarea
-				bind:this={ta}
-				bind:value={value}
-				spellcheck="false"
-				rows={kind === 'etikett' ? 1 : Math.max(3, (value || '').split('\n').length + 1)}
-				onchange={markDirty}
-				onkeyup={oppdaterTilstand}
-				onmouseup={oppdaterTilstand}
-				oninput={oppdaterTilstand}
-				onfocus={oppdaterTilstand}
-				onkeydown={(e) => { if (mdSnarvei(e)) return; if (e.key === 'Escape') done(); }}
-			></textarea>
-		{:else}
+		{#if kilde && cmKilde}
+				<div class="et-cm6-hylle">
+				<Cm6Kilde bind:value={value} vimAktiv={true}
+					bind:this={cm6}
+					onSel={(s2) => { sel = s2; }}
+					onEscape={() => done()}
+					endret={() => { markDirty(); }} />
+				</div>
+			{:else if etikett || kilde}
+				<textarea
+					bind:this={ta}
+					bind:value={value}
+					spellcheck="false"
+					rows={kind === 'etikett' ? 1 : Math.max(3, (value || '').split('\n').length + 1)}
+					onchange={markDirty}
+					onkeyup={oppdaterTilstand}
+					onmouseup={oppdaterTilstand}
+					oninput={oppdaterTilstand}
+					onfocus={oppdaterTilstand}
+					onkeydown={(e) => { if (mdSnarvei(e)) return; if (e.key === 'Escape') done(); }}
+				></textarea>
+			{:else}
 			<div
 				class="et-rik lit-text"
 				bind:this={rikel}
