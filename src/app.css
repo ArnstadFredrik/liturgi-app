@@ -2364,3 +2364,18 @@ sub { font-size: 0.75em; }
 	from { opacity: 0; transform: translateY(5px); }
 	to   { opacity: 1; transform: none; }
 }
+
+/* ---- Responsiv fase A (docs/responsiv-plan.md): kantavstand, trykkflater ---- */
+@media (max-width: 840px) {
+	/* alle modulinnhold inn fra sidene (hjem var fullbleed) */
+	#main { padding-left: 14px; padding-right: 14px; }
+	/* modul-topper: behold klebe-luft, men innenfor samme gutter */
+	#main > .modul-topp { margin-left: -14px; margin-right: -14px; padding-left: 14px; padding-right: 14px; }
+	/* trykkflater: ikonknapper + toggle min 40 px treffflate */
+	.ikon-btn { min-width: 40px; min-height: 40px; }
+	.sidebar-toggle, .toc-toggle { min-width: 44px; min-height: 44px; }
+}
+@media (max-width: 480px) {
+	/* ytterst smalt: litt strammere gutter, men behold lufta */
+	#main { padding-left: 10px; padding-right: 10px; }
+}
