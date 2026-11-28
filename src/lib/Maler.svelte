@@ -215,10 +215,10 @@
 							<button class="w-mal-fav" class:av={erMalFavoritt(t.name)} title={erMalFavoritt(t.name) ? 'Fjern favoritt' : 'Merk som favoritt'} onclick={() => veksleMalFavoritt(t.name)}>{@html mdi(erMalFavoritt(t.name) ? 'star' : 'star-outline', 15)}</button>
 						</td>
 						<td class="t-navn" onclick={() => openTemplate(t.id)} title="Åpne og rediger">{t.name}{#if t.wip === true} <span class="wip-merke" title="Utkast — ikke med i Opprett før det bekreftes">Utkast</span>{/if}</td>
-						<td>{kategoriFor(t)}</td>
-						<td>{målformLabel(malFormFor(t))}</td>
-						<td>{typeNavn[malType(t)]}</td>
-						<td>{erOriginalMal(t) ? 'Original' : 'Bruker'}</td>
+						<td data-etikett="Kategori">{kategoriFor(t)}</td>
+						<td data-etikett={"Målform"}>{målformLabel(malFormFor(t))}</td>
+						<td data-etikett={"Type"}>{typeNavn[malType(t)]}</td>
+						<td data-etikett={"Kilde"}>{erOriginalMal(t) ? 'Original' : 'Bruker'}</td>
 						<td class="t-handlinger">
 							<div class="rad-meny">
 								<button class="rad-meny-knapp" onclick={(e) => { e.stopPropagation(); åpenMeny = åpenMeny === t.id ? null : t.id; }} title="Handlinger">{@html mdi('chevron-down', 16)}</button>
