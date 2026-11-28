@@ -6,20 +6,20 @@
 	 *    rollemerker "L |"/"ML |" (rød fet), BIBELREF `...` (blå)
 	 */
 	import { onMount, onDestroy } from 'svelte';
+	function onDestroy2(fn) { return onDestroy(fn); }
 	import { EditorView, keymap, lineNumbers, Decoration, ViewPlugin, drawSelection } from '@codemirror/view';
 	import { Compartment, RangeSetBuilder } from '@codemirror/state';
 	import { vim, Vim } from '@replit/codemirror-vim';
 	import { litDekorasjoner } from './lit-widgets.js';
 	import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 
-	let { value = '', vimAktiv = false, lagreHandler = () => {}, endret = () => {} } = $props();
+	let { value = '', vimAktiv = false, onEscape = null, onSel = null, lagreHandler = () => {}, endret = () => {} } = $props();
 
 	let vert = $state(null);
 	let view = null;
 	const vimRom = new Compartment();
 
-	/** Merkeanalysen ligger i fellesmodulen lit-widgets.js (fase 1) —
-	 *  lag noe selv uniæk her. */
+	/** Dekorasjonene bygges fra fellesmodulen lit-widgets.js (fase 1). */
 	const merkePlugin = ViewPlugin.fromClass(
 		class {
 			constructor(v2) { this.sett = byggDekor(v2.state.doc.toString()); }
@@ -42,8 +42,15 @@
 	}
 
 	onMount(() => {
+		// Escape (capture): vim sitt Esc handler er prioritert i CM6, så vi lytter
+		// utenfor editor-leder og kaller gidet onEscape (kilde-visningen avslutter).
+		const escH = (e) => {
+			if (e.key === 'Escape' && onEscape) { try { e.stopPropagation(); onEscape(); } catch {} }
+		};
+		document.addEventListener('keydown', escH, true);
 		const oppdater = EditorView.updateListener.of((u) => {
 			if (u.docChanged) { value = u.state.doc.toString(); endret(); }
+			try { onSel && onSel({ s: u.state.selection.main.from, e: u.state.selection.main.to }); } catch {}
 		});
 		view = new EditorView({
 			doc: value,
@@ -69,6 +76,30 @@
 			],
 		});
 		Vim.defineEx('write', 'w', () => lag());
+		onDestroy2(() => document.removeEventListener('keydown', escH));
+	});
+
+	/** Adapter for EditableText-kildeverktøyet (fase 2): lese/skrive
+	 *  CM6-tilstanden gjennom samme grensesnitt som den gamle textarea-en. */
+	export function cmApi() {
+		if (!view || view.isDestroyed) return null;
+		return {
+			ver: () => view.state.doc.toString(),
+			sel: () => ({ s: view.state.selection.main.from, e: view.state.selection.main.to }),
+			settVer: (v) => {
+				const l = view.state.doc.length;
+				view.dispatch({ changes: { from: 0, to: l, insert: v ?? '' } });
+			},
+			settSel: (s2, e2) => {
+				const at = Math.min(s2 ?? 0, view.state.doc.length);
+				view.dispatch({ selection: { anchor: at, head: Math.min(e2 ?? s2 ?? 0, view.state.doc.length) } });
+				view.focus();
+			},
+		};
+	}
+	$effect(() => {
+		window.__cmEscape = onEscape;
+		return () => { if (window.__cmEscape === onEscape) window.__cmEscape = null; };
 	});
 	onDestroy(() => view?.destroy());
 

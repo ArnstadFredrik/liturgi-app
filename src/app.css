@@ -2614,3 +2614,5 @@ sub { font-size: 0.75em; }
 	#eksoversikt .eo-profil { display: none; }
 	#eksoversikt .eo-celle { display: inline-flex; width: auto; min-width: 34px; margin: 2px 2px 0 0; }
 }
+/* CM6 i EditableText kilde-mode (fase 2): fyller duties av editor-boksen */
+.et-cm6-hylle { flex: 1 1 auto; min-width: 0; min-height: 180px; display: flex; flex-direction: column; }
