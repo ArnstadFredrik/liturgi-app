@@ -16,6 +16,17 @@ CM6-decorations/widgets slik at WYSIWYG-prinsippet bevares: visning = eksport.
   (med Cm6Kilde/CM6) lastes aldri i pakkede utgaver. Alt CM6 ligger i
   dev-modus videre.
 
+# Status (nov 2026, overnattingen)
+
+| Fase | Status | Commit |
+|---|---|---|
+| 1 | LEVERT: lit-widgets.js (9 merketyper, 12 tester) + Cm6Kilde/ml-tab poten | abae033 |
+| 2 | LEVERT (dev-only): EditableText sin 'Vis kildekode' bruker Cm6Kilde med cmApi-adapter; riktekst/etikett urr't; release bygger uten CM6 (__DEV_MODE__) | 1581de2 |
+| 3 | PROTOTYP levert (dev-only): LitCm.svelte for it.instr + 'Redigeringsmotor (CM6)'-bryter i Innstillinger (kun dev) | 93457c6 |
+| 4 | LEVERT: eksport-regresjonstester (read-only kontrakt: dekorasjoner endrer aldri teksten); røyk + bygg grønt | denne |
+| 0 (ekte tastatur) | UENDET: bruker skal teste 'w-rundtør, motiver, dekorasjoner på flatene | — |
+| 5–6 | VENTER: samling av vim-motoren + felt-for-felt-utrulling av LitCm krever bruker-judgement etter fase 0 | — |
+
 ## Widget-katalog (markering for markering)
 
 | Merke | Render i dag | CM6-mekanisme |
