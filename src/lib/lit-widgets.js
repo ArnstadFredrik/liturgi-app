@@ -88,5 +88,58 @@ export function litDekorasjoner(tekst) {
 	return ut;
 }
 
+/** Hybrid (live preview): dekorasjonslisten for CM6-render der md-syntaks
+ *  er skjult på alle linjer UNNTATT aktivLinje (0-basert; -1 = vis alle rå).
+ *  Linjemerker (rolle/notat/bibel/fotnote/overskrift/liste) og inline-styling
+ *  beholdes; for aktiv linje brukes hele rå-områdene som i vanlig visning.
+ *  Verdier: {from, to, klasse} for markering og {from, to, skjul:true} for
+ *  teksten som skal skjules (Decoration.replace). */
+export function litHybridMerker(tekst, aktivLinje = -1) {
+	const ut = [];
+	if (!tekst) return ut;
+	ut.push(...litMerker(tekst));
+	const linjer = tekst.split('\n');
+	let off = 0;
+	for (let li = 0; li < linjer.length; li++) {
+		const linje = linjer[li];
+		const slutt = off + linje.length;
+		if (li === aktivLinje) {
+			// aktiv linje: hele råområdet synes (som vanlig inline) */
+			ut.push(...litInline(linje, off));
+		} else {
+			// overskrift: '#'-prefixet skjules, teksten beholder lit-overskrift
+			const om = linje.match(/^\s{0,3}#{1,6}\s/);
+			if (om) ut.push({ from: off, to: off + om[0].length, klasse: 'lit-skjul' });
+			// refreng-tokens {{refreng}} / {{/refreng}} skjules helt
+			const rm = linje.match(/^\s*\{\{\s*(\/?)\s*refreng\s*\}\}\s*$/);
+			if (rm) ut.push({ from: off, to: slutt, klasse: 'lit-skjul' });
+			// fet: skjul begge '**', stil innholdet lit-fet
+			for (const m of linje.matchAll(/\*\*([^*\n]+)\*\*/g)) {
+				const s2 = m.index + 2, e2 = m.index + m[0].length - 2;
+				ut.push({ from: off + m.index, to: off + s2, klasse: 'lit-skjul' });
+				ut.push({ from: off + e2, to: off + m.index + m[0].length, klasse: 'lit-skjul' });
+				ut.push({ from: off + s2, to: off + e2, klasse: 'lit-fet' });
+			}
+			// kursiv: skjul begge '*', stil innholdet lit-kursiv
+			for (const m of linje.matchAll(/(?<!\*)\*([^*\n]+?)\*(?!\*)/g)) {
+				const f2 = m.index, l2 = f2 + m[0].length;
+				ut.push({ from: off + f2, to: off + f2 + 1, klasse: 'lit-skjul' });
+				ut.push({ from: off + l2 - 1, to: off + l2, klasse: 'lit-skjul' });
+				ut.push({ from: off + f2 + 1, to: off + l2 - 1, klasse: 'lit-kursiv' });
+			}
+			// hevet vers: skjul '^{' og '}', stil innholdet lit-sup
+			for (const m of linje.matchAll(/\^\{(\d+)\}/g)) {
+				const s2 = m.index + 2, e2 = m.index + m[0].length - 1;
+				ut.push({ from: off + m.index, to: off + s2, klasse: 'lit-skjul' });
+				ut.push({ from: off + e2, to: off + m.index + m[0].length, klasse: 'lit-skjul' });
+				ut.push({ from: off + s2, to: off + e2, klasse: 'lit-sup' });
+			}
+		}
+		off = slutt + 1;
+	}
+	ut.sort((x, y) => x.from - y.from || y.to - x.to);
+	return ut;
+}
+
 /** Bakoverkompatiblitet med Cm6Kilde.svelte sin tidligere import. */
 export const finnMerker = litDekorasjoner;
