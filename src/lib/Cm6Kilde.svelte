@@ -8,11 +8,12 @@
 	 */
 	import { onMount, onDestroy } from 'svelte';
 	import { EditorView, keymap, lineNumbers, Decoration, ViewPlugin, drawSelection } from '@codemirror/view';
-	import { Compartment, RangeSetBuilder } from '@codemirror/state';
+	import { Compartment, RangeSetBuilder, Prec } from '@codemirror/state';
 	import { vim } from '@replit/codemirror-vim';
 	import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 	import { litDekorasjoner } from './lit-widgets.js';
-	import { registrerEx, vimModus } from './cm6-ex.js';
+	import { registrerEx, vimModus, kjorEx } from './cm6-ex.js';
+	import VimLinje from './VimLinje.svelte';
 
 	let { value = $bindable(''), vimAktiv = false, onAvslutt = null, onSel = null, lagreHandler = () => {}, endret = () => {} } = $props();
 
@@ -41,7 +42,20 @@
 		lagreHandler();
 	}
 
+	// replit-vim fanger keydown i ViewPlugin-handlere (ikke CM-keymap),
+	// så ':' må fanges i capture-fasen på containeren — før CM ser den.
+	let exApen = $state(false);
+	const fangKolon = (e) => {
+		if (e.key !== ':') return;
+		if (e.target && e.target.closest && e.target.closest('.vim-ex')) return;
+		try { if (vimModus(view) === 'I') return; } catch {}
+		e.preventDefault();
+		e.stopImmediatePropagation();
+		exApen = true;
+	};
+
 	onMount(() => {
+		vert && vert.addEventListener('keydown', fangKolon, true);
 		const oppdater = EditorView.updateListener.of((u) => {
 			if (u.docChanged) { value = u.state.doc.toString(); endret(); }
 			if (vimAktiv) { const m = vimModus(u.view); if (m && m !== modus) modus = m; }
@@ -99,7 +113,7 @@
 		};
 	}
 
-	onDestroy(() => { try { view?.isDestroyed || view?.destroy(); } catch {} view = null; });
+	onDestroy(() => { try { vert && vert.removeEventListener('keydown', fangKolon, true); } catch {} try { view?.isDestroyed || view?.destroy(); } catch {} view = null; });
 
 	// ekstern verdiendring (lagre/ny fil): synk inn i CM6
 	$effect(() => {
@@ -115,10 +129,7 @@
 
 <div class="cm6-vert" bind:this={vert}></div>
 {#if vimAktiv && modus}
-	<div class="vim-linje">
-		<span class="vim-badge" class:ins={modus === 'I'} class:vis={modus === 'V'}>[{modus}]</span>
-		<span class="vim-hint">Esc normal · :w lagre · :wq lagre og lukk · :q lukk</span>
-	</div>
+	<VimLinje modus={modus} bind:apen={exApen} onKjor={(cmd) => kjorEx(view, cmd)} onLukket={() => { try { view && !view.isDestroyed && view.focus(); } catch {} }} />
 {/if}
 
 <style>
@@ -132,12 +143,4 @@
 	}
 	.cm6-vert :global(.cm-editor) { height: 100%; background: transparent; }
 	.cm6-vert :global(.cm-scroller) { font-family: inherit; line-height: 1.55; }
-	.vim-linje {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		padding: 3px 8px;
-		font-size: 12px;
-		color: var(--muted-text);
-	}
 </style>
