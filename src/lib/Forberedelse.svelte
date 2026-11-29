@@ -188,10 +188,10 @@
 						{#if visning !== 'kilde'}
 							<EditableText bind:value={tekst} startRedigering={true} visFerdig={false} dirty={false} plassholder="Skriv her …" hybrid={visning === 'hybrid'} mdModus={true} />
 						{:else}
-						<!-- CM6-eksperiment: CodeMirror 6 erstatter textarea + Prism i
-						     kilde-modus (vim via @replit/codemirror-vim, liturgi-merker som
-						     dekorasjoner). Se docs/cm6-vurdering.md. -->
-						<Cm6Kilde bind:value={tekst} vimAktiv={appStore.vimModus} lagreHandler={lagre} endret={() => { dirty = true; }} />
+							<!-- CM6-eksperiment (dev-mode): CodeMirror 6 erstatter textarea + Prism
+							     i kilde-modus. Vim = @replit/codemirror-vim (alltid på i kilde),
+							     liturgi-merker som dekorasjoner. Se docs/cm6-migrering-plan.md. -->
+							<Cm6Kilde bind:value={tekst} vimAktiv={true} lagreHandler={lagre} endret={() => { dirty = true; }} onAvslutt={() => { tekst = ''; lagretTekst = ''; valgtSti = ''; }} />
 						{/if}
 					</div>
 				{/if}
