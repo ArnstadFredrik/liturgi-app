@@ -40,6 +40,24 @@ export function registrerEx(view, { lagre = () => {}, avslutt = () => {} } = {})
 	etablier();
 }
 
+/** Tolker og kjører en Ex-kommando direkte (egen kommandolinje i
+ *  VimLinje — replit sitt åpne dialogpanel er ikke lenger i bruk).
+ *  Returnerer 'ok' eller 'ukjent'. */
+export function kjorEx(view, kommando) {
+	let cmd = String(kommando || '').trim();
+	if (!cmd) return 'ukjent';
+	if (cmd.startsWith(':')) cmd = cmd.slice(1).trim();
+	const navn = cmd.split(/\s/)[0];
+	const k = kroker.get(view);
+	if (!k || !KJENT.includes(navn)) return 'ukjent';
+	if (navn === 'w' || navn === 'write') k.lagre();
+	else if (navn === 'wq' || navn === 'x') { k.lagre(); k.avslutt(); }
+	else k.avslutt();
+	return 'ok';
+}
+
+const KJENT = ['w', 'write', 'wq', 'x', 'q', 'quit'];
+
 /** Gjeldende vim-modus som kortkoden for badge: N / I / V ('' ukjent). */
 export function vimModus(view) {
 	try {
