@@ -15,7 +15,7 @@
 	import { registrerEx, vimModus, kjorEx } from './cm6-ex.js';
 	import VimLinje from './VimLinje.svelte';
 
-	let { value = $bindable(''), kind = 'lit', plassholder = '', onAvslutt = null, markDirty = () => {} } = $props();
+	let { value = $bindable(''), kind = 'lit', plassholder = '', hybrid = false, onAvslutt = null, markDirty = () => {} } = $props();
 
 	let vert = $state(null);
 	let view = null;

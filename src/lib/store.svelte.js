@@ -286,6 +286,12 @@ export function loadStore() {
 	window.liturgi?.dbGet?.('litCmInstr')?.then?.((r) => {
 		app.litCmInstr = (r?.value ?? '0') === '1';
 	});
+		window.liturgi?.dbGet?.('cm6Modus')?.then?.((r) => {
+			app.cm6Modus = (r?.value ?? '0') === '1';
+		});
+		window.liturgi?.dbGet?.('cm6Hybrid')?.then?.((r) => {
+			app.cm6Hybrid = (r?.value ?? '0') === '1';
+		});
 	window.liturgi?.dbGet?.('forbRediger')?.then?.((r) => {
 		app.forbRediger = (r?.value ?? '0') === '1';
 	});
