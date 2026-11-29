@@ -19,7 +19,7 @@ resten. litCmInstr og cm6Modus kan kombineres; instr-feltet følger litCmInstr i
 
 ## Beslutningspunkter (ny)
 
-- L157-verifisering: bake i fase 7.4: Cm6Tekst med auto-ferdig kjører i gudtjenesten;
+- L157-verifisering: bake i fase 7.4: Cm6Tekst med auto-ferdig kjører i gudstjenesten;
   instr-feltet følger fortsatt litCmInstr-flagget; alt-/intro-/avslutningsfeltene
   går via samme dispatcher som leddfeltet.
 - 7.4: Modal- og Bibliotek…-bruk trenger brukertesting på ekte tastatur (dev-bryter
