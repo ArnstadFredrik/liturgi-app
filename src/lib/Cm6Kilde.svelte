@@ -1,25 +1,25 @@
+
 <script>
-	/** Cm6Kilde — eksperiment: CodeMirror 6 som kilde-redigeringsfelt i
-	 *  prekenforberedelse-modulen (erstatter textarea + Prism-overlay).
+	/** Cm6Kilde — CodeMirror 6 som kilde-redigeringsfelt.
 	 *  - vim-støtte via @replit/codemirror-vim (motions, operators, Ex)
 	 *  - liturgi-merker som dekorasjoner: @NOTAT/@n (rød kursiv),
 	 *    rollemerker "L |"/"ML |" (rød fet), BIBELREF `...` (blå)
+	 *  - kompakt modus-badge ([N]/[I]/[V]) via delt cm6-ex.js
 	 */
 	import { onMount, onDestroy } from 'svelte';
-	function onDestroy2(fn) { return onDestroy(fn); }
 	import { EditorView, keymap, lineNumbers, Decoration, ViewPlugin, drawSelection } from '@codemirror/view';
 	import { Compartment, RangeSetBuilder } from '@codemirror/state';
-	import { vim, Vim } from '@replit/codemirror-vim';
-	import { litDekorasjoner } from './lit-widgets.js';
+	import { vim } from '@replit/codemirror-vim';
 	import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+	import { litDekorasjoner } from './lit-widgets.js';
+	import { registrerEx, vimModus } from './cm6-ex.js';
 
-	let { value = $bindable(''), vimAktiv = false, ingenStatus = false, onAvslutt = null, onSel = null, lagreHandler = () => {}, endret = () => {} } = $props();
+	let { value = $bindable(''), vimAktiv = false, onAvslutt = null, onSel = null, lagreHandler = () => {}, endret = () => {} } = $props();
 
 	let vert = $state(null);
 	let view = null;
+	let modus = $state('');
 	const vimRom = new Compartment();
-
-	/** Dekorasjonene bygges fra fellesmodulen lit-widgets.js (fase 1). */
 	const merkePlugin = ViewPlugin.fromClass(
 		class {
 			constructor(v2) { this.sett = byggDekor(v2.state.doc.toString()); }
@@ -44,14 +44,15 @@
 	onMount(() => {
 		const oppdater = EditorView.updateListener.of((u) => {
 			if (u.docChanged) { value = u.state.doc.toString(); endret(); }
+			if (vimAktiv) { const m = vimModus(u.view); if (m && m !== modus) modus = m; }
 			try { onSel && onSel({ s: u.state.selection.main.from, e: u.state.selection.main.to }); } catch {}
 		});
 		view = new EditorView({
 			doc: value,
 			parent: vert,
 			extensions: [
-				// vim() m inn fr andre keymaps (se README @replit/codemirror-vim)
-				vimRom.of(vimAktiv ? vim({ status: true }) : []),
+				// vim() må inn før andre keymaps (se README @replit/codemirror-vim)
+				vimRom.of(vimAktiv ? vim() : []),
 				lineNumbers(),
 				history(),
 				keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
@@ -69,15 +70,18 @@
 				oppdater,
 			],
 		});
-		kroker.set(view, {
-			lagre: () => lag(),
-			avslutt: () => { onAvslutt && onAvslutt(); },
-		});
-		etablierEx();
+		registrerEx(view, { lagre: () => lag(), avslutt: () => onAvslutt && onAvslutt() });
+		// vektklokke for badge (mode-endring uten doc/selection-endring)
+		const klokke = setInterval(() => {
+			if (!view || view.isDestroyed) return;
+			const m = vimAktiv ? vimModus(view) : '';
+			if (m !== modus) modus = m;
+		}, 200);
+		return () => clearInterval(klokke);
 	});
 
-	/** Adapter for EditableText-kildeverktøyet (fase 2): lese/skrive
-	 *  CM6-tilstanden gjennom samme grensesnitt som den gamle textarea-en. */
+	/** Adapter for EditableText-kildeverktøyet: lese/skrive CM6-tilstanden
+	 *  gjennom samme grensesnitt som den gamle textarea-en. */
 	export function cmApi() {
 		if (!view || view.isDestroyed) return null;
 		return {
@@ -94,51 +98,28 @@
 			},
 		};
 	}
-	const kroker = new WeakMap();
 
-/** Ex-kommandoer: :w lagrer, :wq/:x lagrer + avslutter, :q avslutter.
- *  Registreringen er global i vim-modulen; kroker finner aktiv instans
- *  via viewet kommandoen kjørte i. */
-let exEtabliert = false;
-function etablierEx() {
-	if (exEtabliert) return;
-	exEtabliert = true;
-
-	const lokal = (cm) => {
-		let v = cm;
-		for (let d = 0; v && d < 3; d++) {
-			if (kroker.has(v)) return kroker.get(v);
-			v = v.cm6 || v.view || v.parent;
-		}
-		return null;
-	};
-	const lagreKrok = (cm) => { const k = lokal(cm); k && k.lagre(); };
-	const lukkKrok = (cm) => { const k = lokal(cm); k && k.avslutt(); };
-	const lagrelukkKrok = (cm) => { const k = lokal(cm); if (k) { k.lagre(); k.avslutt(); } };
-	// NB: alias (2. arg) fungerer ikke — registrer nøyaktigt de navnene som tastes
-	Vim.defineEx('w', undefined, lagreKrok);
-	Vim.defineEx('write', undefined, lagreKrok);
-	Vim.defineEx('wq', undefined, lagrelukkKrok);
-	Vim.defineEx('x', undefined, lagrelukkKrok);
-	Vim.defineEx('q', undefined, lukkKrok);
-
-}
-
-onDestroy(() => view?.destroy());
+	onDestroy(() => { try { view?.isDestroyed || view?.destroy(); } catch {} view = null; });
 
 	// ekstern verdiendring (lagre/ny fil): synk inn i CM6
 	$effect(() => {
-		if (!view) return;
+		if (!view || view.isDestroyed) return;
 		const naverende = view.state.doc.toString();
-		if (value !== naverende) view.dispatch({ changes: { from: 0, to: naverende.length, insert: value ?? '' } });
+		if ((value ?? '') !== naverende) view.dispatch({ changes: { from: 0, to: naverende.length, insert: value ?? '' } });
 	});
 	// vim-bryter i sanntid
 	$effect(() => {
-		if (view) view.dispatch({ effects: vimRom.reconfigure(vimAktiv ? vim() : []) });
+		if (view && !view.isDestroyed) view.dispatch({ effects: vimRom.reconfigure(vimAktiv ? vim() : []) });
 	});
 </script>
 
 <div class="cm6-vert" bind:this={vert}></div>
+{#if vimAktiv && modus}
+	<div class="vim-linje">
+		<span class="vim-badge" class:ins={modus === 'I'} class:vis={modus === 'V'}>[{modus}]</span>
+		<span class="vim-hint">Esc normal · :w lagre · :wq lagre og lukk · :q lukk</span>
+	</div>
+{/if}
 
 <style>
 	.cm6-vert {
@@ -151,4 +132,12 @@ onDestroy(() => view?.destroy());
 	}
 	.cm6-vert :global(.cm-editor) { height: 100%; background: transparent; }
 	.cm6-vert :global(.cm-scroller) { font-family: inherit; line-height: 1.55; }
+	.vim-linje {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 3px 8px;
+		font-size: 12px;
+		color: var(--muted-text);
+	}
 </style>

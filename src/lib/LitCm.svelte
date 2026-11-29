@@ -1,22 +1,24 @@
+
 <script>
-	/** LitCm — CM6 som riktekst-editor (migreringsplan fase 3, PROTOTYP).
-	 *  Parallell-modul til EditableText: *bygger ikke ut* noe felt i main;
-	 *  brukes kun når app.litCmRedigering er på (dev-modus), første felt
-	 *  er it.instr i Item.svelte.
-	 *  Visningen er markant-orientert: litDekorasjoner fra lit-widgets.js
-	 *  gir liturgi-fargene; teksten er plain markdown (samme kilde som
-	 *  eksportmotoren leser — visning = eksport gjennom samme analyser). */
+	/** LitCm — CM6 som liturgi-editor (migreringsplan fase 3, PROTOTYP).
+	 *  Parallell-modul til EditableText: brukes kun når app.litCmInstr er
+	 *  på (dev-modus), første felt er it.instr i Item.svelte. Redigering
+	 *  skjer kun for det aktive feltet (click-to-edit); kompakt vim-badge
+	 *  ([N]/[I]/[V]) via delt cm6-ex.js; :w markerer dokumentet dirty,
+	 *  :q/:wq avslutter felten (onAvslutt). */
 	import { onMount, onDestroy } from 'svelte';
 	import { EditorView, keymap, lineNumbers, Decoration, ViewPlugin, drawSelection } from '@codemirror/view';
 	import { Compartment, RangeSetBuilder } from '@codemirror/state';
 	import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 	import { litDekorasjoner } from './lit-widgets.js';
 	import { vim } from '@replit/codemirror-vim';
+	import { registrerEx, vimModus } from './cm6-ex.js';
 
-	let { value = $bindable(''), kind = 'lit', plassholder = '' } = $props();
+	let { value = $bindable(''), kind = 'lit', plassholder = '', onAvslutt = null, markDirty = () => {} } = $props();
 
 	let vert = $state(null);
 	let view = null;
+	let modus = $state('');
 
 	const merkePlugin = ViewPlugin.fromClass(
 		class {
@@ -37,12 +39,15 @@
 	onMount(() => {
 		const oppdater = EditorView.updateListener.of((u) => {
 			if (u.docChanged) value = u.state.doc.toString();
+			const m = vimModus(u.view);
+			if (m && m !== modus) modus = m;
 		});
 		view = new EditorView({
 			doc: value,
 			parent: vert,
 			extensions: [
-				vim({ status: true }),
+				// vim() må inn før andre keymaps (README @replit/codemirror-vim)
+				vim(),
 				EditorView.editorAttributes.of({ class: kind === 'instr' ? 'lit-cm-instr' : '' }),
 				lineNumbers(),
 				history(),
@@ -52,7 +57,7 @@
 				merkePlugin,
 				EditorView.theme({
 					'&': { fontSize: '13.5px', background: 'transparent' },
-					'&.lit-cm-instr .cm-content': { color: 'var(--role, #c0392b)', fontStyle: 'italic' },
+					'&.lit-cm-instr .cm-content': { color: '#c0392b', fontStyle: 'italic' },
 					'.cm-content': { fontFamily: 'inherit', padding: '6px 0' },
 					'.lit-notat': { color: '#c0392b', fontStyle: 'italic' },
 					'.lit-rolle': { color: '#c0392b', fontWeight: '700' },
@@ -68,19 +73,38 @@
 				oppdater,
 			],
 		});
+		registrerEx(view, { lagre: () => markDirty(), avslutt: () => onAvslutt && onAvslutt() });
+		const klokke = setInterval(() => {
+			if (!view || view.isDestroyed) return;
+			const m = vimModus(view);
+			if (m !== modus) modus = m;
+		}, 200);
+		return () => clearInterval(klokke);
 	});
-	onDestroy(() => view?.destroy());
+	onDestroy(() => { try { view && !view.isDestroyed && view.destroy(); } catch {} view = null; });
 
 	// eksterne verdiendringer (fyllLesning m.m.)
 	$effect(() => {
-		if (!view) return;
-		const nå = view.state.doc.toString();
-		if (value !== nå) view.dispatch({ changes: { from: 0, to: nå.length, insert: value ?? '' } });
+		if (!view || view.isDestroyed) return;
+		const naa = view.state.doc.toString();
+		if ((value ?? '') !== naa) view.dispatch({ changes: { from: 0, to: naa.length, insert: value ?? '' } });
 	});
 </script>
 
-<div class="lit-cm" bind:this={vert}></div>
+<div class="lit-cm {kind === 'instr' ? 'lit-cm-instr-vert' : ''}" bind:this={vert}></div>
+{#if modus}
+	<div class="vim-linje">
+		<span class="vim-badge" class:ins={modus === 'I'} class:vis={modus === 'V'}>[{modus}]</span>
+		<span class="vim-hint">Esc normal · :w lagre · :wq lagre og lukk · :q lukk</span>
+	</div>
+{/if}
 
 <style>
 	.lit-cm { flex: 1 1 auto; min-width: 0; }
+	.lit-cm-instr-vert :global(.cm-editor) {
+		border: 1px dashed var(--border);
+		border-radius: 6px;
+		padding: 2px 6px;
+		background: var(--panel2);
+	}
 </style>
