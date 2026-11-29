@@ -102,15 +102,35 @@ const fm = await window.liturgi.dbGet('forbModul');
 		forbMappe = r?.ok ? (r.value ?? '') : '';
 			const lc = await window.liturgi.dbGet('litCmInstr');
 			litCmInstr = app.litCmInstr = (lc?.value ?? '0') === '1';
+			const c6 = await window.liturgi.dbGet('cm6Modus');
+			cm6Modus = app.cm6Modus = (c6?.value ?? '0') === '1';
+			const c6h = await window.liturgi.dbGet('cm6Hybrid');
+			cm6Hybrid = app.cm6Hybrid = (c6h?.value ?? '0') === '1';
 	});
 
 
 let litCmInstr = $state(false);
+let cm6Modus = $state(false);
+
+let cm6Hybrid = $state(false);
 
 	function settLitCm(v) {
 		litCmInstr = v;
 		app.litCmInstr = v;
 		window.liturgi.dbSet('litCmInstr', v ? '1' : '0').catch(() => {});
+	}
+
+	function settCm6Modus(v) {
+		cm6Modus = v;
+		app.cm6Modus = v;
+		window.liturgi.dbSet('cm6Modus', v ? '1' : '0').catch(() => {});
+		if (!v && cm6Hybrid) settCm6Hybrid(false);
+	}
+
+	function settCm6Hybrid(v) {
+		cm6Hybrid = v;
+		app.cm6Hybrid = v;
+		window.liturgi.dbSet('cm6Hybrid', v ? '1' : '0').catch(() => {});
 	}
 
 	function settForbModul(v) {
@@ -394,6 +414,28 @@ let litCmInstr = $state(false);
 					</button>
 				</div>
 			{/if}
+			{#if app.devModus}
+				<div style="padding-top: 8px;"></div>
+				<div class="inn-rad">
+					<div class="inn-rad-tekst">
+						<div class="inn-rad-tittel">CM6-tekstredigering (eksperimentell)</div>
+						<div class="inn-rad-beskriv">Erstatter riktekst-redigeringen med CodeMirror 6 i alle felt (vim + liturgimerker).</div>
+					</div>
+					<button class="inn-handling" class:av={!cm6Modus} onclick={() => settCm6Modus(!cm6Modus)}>
+						{cm6Modus ? 'På' : 'Av'}
+					</button>
+				</div>
+				<div class="inn-rad">
+					<div class="inn-rad-tekst">
+						<div class="inn-rad-tittel">CM6-hybridvisning</div>
+						<div class="inn-rad-beskriv">Skjuler markdown-syntaks (****) på alle linjer unntatt markørlinjen. Krever CM6-tekstredigering.</div>
+					</div>
+					<button class="inn-handling" class:av={!cm6Hybrid || !cm6Modus} disabled={!cm6Modus} onclick={() => settCm6Hybrid(!cm6Hybrid)}>
+						{cm6Hybrid ? 'På' : 'Av'}
+					</button>
+				</div>
+			{/if}
+
 				<div class="inn-rad">
 					<div class="inn-rad-tekst">
 						<div class="inn-rad-tittel">Datamappe</div>
