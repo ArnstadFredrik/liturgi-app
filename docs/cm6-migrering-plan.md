@@ -26,6 +26,8 @@ CM6-decorations/widgets slik at WYSIWYG-prinsippet bevares: visning = eksport.
 | 4 | LEVERT: eksport-regresjonstester (read-only kontrakt: dekorasjoner endrer aldri teksten); røyk + bygg grønt | denne |
 | 0 (ekte tastatur) | UENDET: bruker skal teste 'w-rundtør, motiver, dekorasjoner på flatene | — |
 | 5 (del) | LEVERT: vim CM6 i kilde-modus: Esc = normal-modus (lukker ikke); :w lagrer, :wq/:x lagrer+lukker, :q lukker (CDP-verifisert) | 8c7b6e8 |
+| Statuslinje/badges + Ex-bro + click-to-edit instr | LEVERT 5a449d1: delt cm6-ex.js (Ex-kroker + vimModus), kompakte badge [N]/[I]/[V] i Cm6Kilde + LitCm, LitCm kun aktivt felt (litCmAktiv/via click-to-edit), :w markDirty, :q/:wq avslutt |
+
 | 5–6 | VENTER: samling av vim-motoren + felt-for-felt-utrulling av LitCm krever bruker-judgement etter fase 0 | — |
 
 ## Widget-katalog (markering for markering)
