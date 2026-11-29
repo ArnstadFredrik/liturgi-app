@@ -947,7 +947,7 @@ function angre() {
 				<Cm6Kilde bind:value={value} vimAktiv={true}
 					bind:this={cm6}
 					onSel={(s2) => { sel = s2; }}
-					onEscape={() => done()}
+					onAvslutt={() => done()}
 					endret={() => { markDirty(); }} />
 				</div>
 			{:else if etikett || kilde}
