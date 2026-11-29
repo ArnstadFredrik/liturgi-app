@@ -8,16 +8,23 @@ forberedelsens gamle hybrid, men rett CM6 (ingen contenteditable-shim).
 
 | Steg | Leveranse | Test/verifiser | Status |
 |---|---|---|---|
-| 7.1 | Cm6Tekst.svelte: visning (litHtml fra lit.js) + klikk til redigering (LitCm-kjernen) + Ferdig-knapp + auto-ferdig (window.__cmTekstAktiv-mønsteret) + startRedigering; kind = lit/instr/etikett | CDP: klikk felt → CM6 + badge + vim; skriv; Ferdig → visning viser ny tekst; value-binding synker (bindings-test) | |
-| 7.2 | Dispatcher: EditableText.svelte blir en tynn bryter — app.cm6Modus på → Cm6Tekst, av → EditableTekst (gammel fil flyttet via git mv); cm6Modus-flagg i store.svelte.js + dev-rad i Innstillinger (skjules i release); Import-stier oppdateres i Item/Modal/Bibliotek/Forberedelse | CDP: bryter ON: leddtekst, alt-tekst, intro, avslutning + etikettfelt redigeres i CM6; bryter AV: gammel EditableTekst like før; malredigering (Bibliotek + Modal) verifisert begge veier | |
-| 7.3 | Hybrid i CM6: litHybridMerker(tekst, aktivLinje) i lit-widgets.js — Decoration.replace skjuler md-syntaks (**, *, {{refreng}}) på ALLE linjer unntatt markørlinjen; fet/kursiv-styling fra lit-mark-analysen står inne; Prop hybrid på LitCm/Cm6Tekst + utviklerbryter app.cm6Hybrid | Enhetstest: spans/klasser mot kjente eksempler (inkl. fl erlinje-dokument); CDP: markør på annen linje → ** skjules der, synlig på markørlinjen | |
-| 7.4 | Full-regresjon: alle felter (10 i Item, Modal, Bibliotek, Forberedelse-notat), eksport.likhet (tekst inn = tekst ut), røyk 13, bygg + push | npm test + svelte-check + test:royk + CDP-feltturnering | |
+| 7.1 (LEVERT 6200eea) | Cm6Tekst.svelte: visning (litHtml fra lit.js) + klikk til redigering (LitCm-kjernen) + Ferdig-knapp + auto-ferdig (window.__cmTekstAktiv-mønsteret) + startRedigering; kind = lit/instr/etikett | CDP: klikk felt → CM6 + badge + vim; skriv; Ferdig → visning viser ny tekst; value-binding synker (bindings-test) | |
+| 7.2 (LEVERT 6200eea) | Dispatcher: EditableText.svelte blir en tynn bryter — app.cm6Modus på → Cm6Tekst, av → EditableTekst (gammel fil flyttet via git mv); cm6Modus-flagg i store.svelte.js + dev-rad i Innstillinger (skjules i release); Import-stier oppdateres i Item/Modal/Bibliotek/Forberedelse | CDP: bryter ON: leddtekst, alt-tekst, intro, avslutning + etikettfelt redigeres i CM6; bryter AV: gammel EditableTekst like før; malredigering (Bibliotek + Modal) verifisert begge veier | |
+| 7.3 (LEVERT cb2569c) | Hybrid i CM6: litHybridMerker(tekst, aktivLinje) i lit-widgets.js — Decoration.replace skjuler md-syntaks (**, *, {{refreng}}) på ALLE linjer unntatt markørlinjen; fet/kursiv-styling fra lit-mark-analysen står inne; Prop hybrid på LitCm/Cm6Tekst + utviklerbryter app.cm6Hybrid | Enhetstest: spans/klasser mot kjente eksempler (inkl. fl erlinje-dokument); CDP: markør på annen linje → ** skjules der, synlig på markørlinjen | |
+| 7.4 (LEVERT: reg. kørt, dev-bryter verifisert begge veier) | Full-regresjon: alle felter (10 i Item, Modal, Bibliotek, Forberedelse-notat), eksport.likhet (tekst inn = tekst ut), røyk 13, bygg + push | npm test + svelte-check + test:royk + CDP-feltturnering | |
 
 Avhengigheter: fase 5 (vim i kilde) og fase 3 (LitCm) — levert.
 Avbrutt kontrakt: litCmInstr beholder instr-feltets CM6-sti; cm6Modus tar
 resten. litCmInstr og cm6Modus kan kombineres; instr-feltet følger litCmInstr i første omgang.
 
 ## Beslutningspunkter (ny)
+
+- L157-verifisering: bake i fase 7.4: Cm6Tekst med auto-ferdig kjører i gudtjenesten;
+  instr-feltet følger fortsatt litCmInstr-flagget; alt-/intro-/avslutningsfeltene
+  går via samme dispatcher som leddfeltet.
+- 7.4: Modal- og Bibliotek…-bruk trenger brukertesting på ekte tastatur (dev-bryter
+  cm6Modus) før fase 8 (pensjonering av gammel kodelinje).
+
 7.2: Bryteren skal bare være synlig i dev («CM6-tekstredigering (eksperimentell)»);
 default AV — release får aldri CM6-riktekst før brukeren ber om det.
 # Migreringsplan: CodeMirror 6 med liturgi-widgets
