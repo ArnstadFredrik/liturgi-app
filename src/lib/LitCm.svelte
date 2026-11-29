@@ -10,7 +10,7 @@
 	import { EditorView, keymap, lineNumbers, Decoration, ViewPlugin, drawSelection } from '@codemirror/view';
 	import { Compartment, RangeSetBuilder, Prec } from '@codemirror/state';
 	import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
-	import { litDekorasjoner } from './lit-widgets.js';
+	import { litDekorasjoner, litHybridMerker } from './lit-widgets.js';
 	import { vim } from '@replit/codemirror-vim';
 	import { registrerEx, vimModus, kjorEx } from './cm6-ex.js';
 	import VimLinje from './VimLinje.svelte';
@@ -21,18 +21,33 @@
 	let view = null;
 	let modus = $state('');
 
-	const merkePlugin = ViewPlugin.fromClass(
-		class {
-			constructor(v2) { this.sett = bygg(v2.state.doc.toString()); }
-			update(u) { if (u.docChanged || u.viewportChanged) this.sett = bygg(u.state.doc.toString()); }
-		},
-		{ decorations: (v2) => v2.sett }
-	);
+	/** Dekorasjons-plugin med hybrid-støtte (fase 7.3): hybrid=true →
+	 *  md-syntaksen skjules utenfor markørlinjen (Decoration.replace). */
+	function lagMerkePlugin(hybridModus) {
+		return ViewPlugin.fromClass(
+			class {
+				constructor(v2) { this.aktiv = v2.state.selection.main.head; this.sett = bygg(v2.state, hybridModus); }
+				update(u) {
+					if (u.docChanged || u.viewportChanged || u.selectionSet) this.sett = bygg(u.state, hybridModus);
+				}
+			},
+			{ decorations: (v2) => v2.sett }
+		);
+	}
+	const merkePlugin = lagMerkePlugin(hybrid);
+	const hybridRom = new Compartment();
 
-	function bygg(tekst) {
+	function bygg(state, hybridModus) {
 		const b = new RangeSetBuilder();
-		for (const m of litDekorasjoner(tekst)) {
-			try { b.add(m.from, m.to, Decoration.mark({ class: m.klasse })); } catch {}
+		const linje = state.selection.main.head;
+		const aktivLinje = hybridModus ? state.doc.lineAt(linje).number - 1 : -1;
+		const tekst = state.doc.toString();
+		const nm = hybridModus ? litHybridMerker(tekst, aktivLinje) : litDekorasjoner(tekst);
+		if (hybridModus) console.log('[hybrid] aktivLinje=' + aktivLinje + ' antall=' + nm.length + ' skjul=' + nm.filter((x) => x.skjul).length + ' fim=');
+			for (const m of nm) {
+			try {
+				if (m.klasse) b.add(m.from, m.to, Decoration.mark({ class: m.klasse }));
+			} catch {}
 		}
 		return b.finish();
 	}
@@ -68,7 +83,7 @@
 				keymap.of([...defaultKeymap, ...historyKeymap]),
 				drawSelection(),
 				EditorView.lineWrapping,
-				merkePlugin,
+				hybridRom.of(lagMerkePlugin(hybrid)),
 				EditorView.theme({
 					'&': { fontSize: '13.5px', background: 'transparent' },
 					'&.lit-cm-instr .cm-content': { color: '#c0392b', fontStyle: 'italic' },
@@ -96,6 +111,11 @@
 		return () => clearInterval(klokke);
 	});
 	onDestroy(() => { try { vert && vert.removeEventListener('keydown', fangKolon, true); } catch {} try { view && !view.isDestroyed && view.destroy(); } catch {} view = null; });
+
+	// hybrid-bryter i sanntid
+	$effect(() => {
+		if (view && !view.isDestroyed) view.dispatch({ effects: hybridRom.reconfigure(lagMerkePlugin(hybrid)) });
+	});
 
 	// eksterne verdiendringer (fyllLesning m.m.)
 	$effect(() => {

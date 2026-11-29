@@ -1049,6 +1049,9 @@ body.hide-roles .lit-text .role, .lit-text.plain .role { color: inherit; font-we
 	font-size: 12px;
 	color: var(--muted);
 }
+/* hybrid i CM6 (fase 7.3): md-syntaks (*/,*,^{} # tokener) skjules */
+.lit-skjul { display: none !important; }
+
 .vim-badge {
 	display: inline-block;
 	min-width: 30px;
