@@ -13,7 +13,7 @@
 	import { litDekorasjoner } from './lit-widgets.js';
 	import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 
-	let { value = '', vimAktiv = false, onEscape = null, onSel = null, lagreHandler = () => {}, endret = () => {} } = $props();
+	let { value = '', vimAktiv = false, onAvslutt = null, onSel = null, lagreHandler = () => {}, endret = () => {} } = $props();
 
 	let vert = $state(null);
 	let view = null;
@@ -42,12 +42,6 @@
 	}
 
 	onMount(() => {
-		// Escape (capture): vim sitt Esc handler er prioritert i CM6, så vi lytter
-		// utenfor editor-leder og kaller gidet onEscape (kilde-visningen avslutter).
-		const escH = (e) => {
-			if (e.key === 'Escape' && onEscape) { try { e.stopPropagation(); onEscape(); } catch {} }
-		};
-		document.addEventListener('keydown', escH, true);
 		const oppdater = EditorView.updateListener.of((u) => {
 			if (u.docChanged) { value = u.state.doc.toString(); endret(); }
 			try { onSel && onSel({ s: u.state.selection.main.from, e: u.state.selection.main.to }); } catch {}
@@ -75,8 +69,11 @@
 				oppdater,
 			],
 		});
-		Vim.defineEx('write', 'w', () => lag());
-		onDestroy2(() => document.removeEventListener('keydown', escH));
+		kroker.set(view, {
+			lagre: () => lag(),
+			avslutt: () => { onAvslutt && onAvslutt(); },
+		});
+		etablierEx();
 	});
 
 	/** Adapter for EditableText-kildeverktøyet (fase 2): lese/skrive
@@ -97,11 +94,32 @@
 			},
 		};
 	}
-	$effect(() => {
-		window.__cmEscape = onEscape;
-		return () => { if (window.__cmEscape === onEscape) window.__cmEscape = null; };
-	});
-	onDestroy(() => view?.destroy());
+	const kroker = new WeakMap();
+
+/** Ex-kommandoer: :w lagrer, :wq/:x lagrer + avslutter, :q avslutter.
+ *  Registreringen er global i vim-modulen; kroker finner aktiv instans
+ *  via viewet kommandoen kjørte i. */
+let exEtabliert = false;
+function etablierEx() {
+	if (exEtabliert) return;
+	exEtabliert = true;
+
+	const lokal = (cm) => {
+		let v = cm;
+		for (let d = 0; v && d < 3; d++) {
+			if (kroker.has(v)) return kroker.get(v);
+			v = v.cm6 || v.view || v.parent;
+		}
+		return null;
+	};
+	Vim.defineEx('write', 'w', (cm) => { const k = lokal(cm); k && k.lagre(); });
+	Vim.defineEx('wq', undefined, (cm) => { const k = lokal(cm); if (k) { k.lagre(); k.avslutt(); } });
+	Vim.defineEx('exit', 'x', (cm) => { const k = lokal(cm); if (k) { k.lagre(); k.avslutt(); } });
+	Vim.defineEx('quit', 'q', (cm) => { const k = lokal(cm); k && k.avslutt(); });
+
+}
+
+onDestroy(() => view?.destroy());
 
 	// ekstern verdiendring (lagre/ny fil): synk inn i CM6
 	$effect(() => {
