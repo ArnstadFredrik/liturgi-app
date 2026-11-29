@@ -191,7 +191,7 @@
 							<!-- CM6-eksperiment (dev-mode): CodeMirror 6 erstatter textarea + Prism
 							     i kilde-modus. Vim = @replit/codemirror-vim (alltid p i kilde),
 							     liturgi-merker som dekorasjoner. Se docs/cm6-migrering-plan.md. -->
-							<Cm6Kilde bind:value={tekst} vimAktiv={true} lagreHandler={lagre} endret={() => { dirty = true; }} />
+							<Cm6Kilde bind:value={tekst} vimAktiv={true} lagreHandler={lagre} endret={() => { dirty = true; }} onAvslutt={() => { tekst = ''; lagretTekst = ''; valgtSti = ''; }} />
 						{/if}
 					</div>
 				{/if}

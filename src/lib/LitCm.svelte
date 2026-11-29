@@ -11,6 +11,7 @@
 	import { Compartment, RangeSetBuilder } from '@codemirror/state';
 	import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 	import { litDekorasjoner } from './lit-widgets.js';
+	import { vim } from '@replit/codemirror-vim';
 
 	let { value = $bindable(''), kind = 'lit', plassholder = '' } = $props();
 
@@ -41,6 +42,8 @@
 			doc: value,
 			parent: vert,
 			extensions: [
+				vim({ status: true }),
+				EditorView.editorAttributes.of({ class: kind === 'instr' ? 'lit-cm-instr' : '' }),
 				lineNumbers(),
 				history(),
 				keymap.of([...defaultKeymap, ...historyKeymap]),
@@ -49,6 +52,7 @@
 				merkePlugin,
 				EditorView.theme({
 					'&': { fontSize: '13.5px', background: 'transparent' },
+					'&.lit-cm-instr .cm-content': { color: 'var(--role, #c0392b)', fontStyle: 'italic' },
 					'.cm-content': { fontFamily: 'inherit', padding: '6px 0' },
 					'.lit-notat': { color: '#c0392b', fontStyle: 'italic' },
 					'.lit-rolle': { color: '#c0392b', fontWeight: '700' },

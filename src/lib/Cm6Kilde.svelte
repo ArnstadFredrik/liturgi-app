@@ -13,7 +13,7 @@
 	import { litDekorasjoner } from './lit-widgets.js';
 	import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 
-	let { value = '', vimAktiv = false, onAvslutt = null, onSel = null, lagreHandler = () => {}, endret = () => {} } = $props();
+	let { value = $bindable(''), vimAktiv = false, ingenStatus = false, onAvslutt = null, onSel = null, lagreHandler = () => {}, endret = () => {} } = $props();
 
 	let vert = $state(null);
 	let view = null;
@@ -51,7 +51,7 @@
 			parent: vert,
 			extensions: [
 				// vim() m inn fr andre keymaps (se README @replit/codemirror-vim)
-				vimRom.of(vimAktiv ? vim() : []),
+				vimRom.of(vimAktiv ? vim({ status: true }) : []),
 				lineNumbers(),
 				history(),
 				keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
@@ -112,10 +112,15 @@ function etablierEx() {
 		}
 		return null;
 	};
-	Vim.defineEx('write', 'w', (cm) => { const k = lokal(cm); k && k.lagre(); });
-	Vim.defineEx('wq', undefined, (cm) => { const k = lokal(cm); if (k) { k.lagre(); k.avslutt(); } });
-	Vim.defineEx('exit', 'x', (cm) => { const k = lokal(cm); if (k) { k.lagre(); k.avslutt(); } });
-	Vim.defineEx('quit', 'q', (cm) => { const k = lokal(cm); k && k.avslutt(); });
+	const lagreKrok = (cm) => { const k = lokal(cm); k && k.lagre(); };
+	const lukkKrok = (cm) => { const k = lokal(cm); k && k.avslutt(); };
+	const lagrelukkKrok = (cm) => { const k = lokal(cm); if (k) { k.lagre(); k.avslutt(); } };
+	// NB: alias (2. arg) fungerer ikke — registrer nøyaktigt de navnene som tastes
+	Vim.defineEx('w', undefined, lagreKrok);
+	Vim.defineEx('write', undefined, lagreKrok);
+	Vim.defineEx('wq', undefined, lagrelukkKrok);
+	Vim.defineEx('x', undefined, lagrelukkKrok);
+	Vim.defineEx('q', undefined, lukkKrok);
 
 }
 
