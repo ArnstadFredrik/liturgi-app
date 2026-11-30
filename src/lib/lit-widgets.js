@@ -78,7 +78,7 @@ export function litInline(tekst, off = 0) {
 		const iFet = ut.some((u) => fra >= u.from && til <= u.to);
 		if (!iFet) ut.push({ from: fra, to: til, klasse: 'lit-kursiv' });
 	}
-	for (const m of tekst.matchAll(/\^\{(\d+)\}/g)) {
+	for (const m of tekst.matchAll(/\^\{([^}]+)\}/g)) {
 		ut.push({ from: off + m.index, to: off + m.index + m[0].length, klasse: 'lit-sup' });
 	}
 	return ut;
@@ -157,7 +157,7 @@ export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false) {
 			// rolle-innpakninger: skjul wrappers, stil det indre
 			ut.push(...litRolleSpans(linje, off));
 			// hevet vers: skjul '^{' og '}', stil innholdet lit-sup
-			for (const m of linje.matchAll(/\^\{(\d+)\}/g)) {
+			for (const m of linje.matchAll(/\^\{([^}]+)\}/g)) {
 				const s2 = m.index + 2, e2 = m.index + m[0].length - 1;
 				ut.push({ from: off + m.index, to: off + s2, klasse: 'lit-skjul' });
 				ut.push({ from: off + e2, to: off + m.index + m[0].length, klasse: 'lit-skjul' });
