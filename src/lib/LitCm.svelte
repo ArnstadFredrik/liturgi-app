@@ -15,7 +15,7 @@
 	import { registrerEx, vimTilstand, kjorEx, fangMeldinger } from './cm6-ex.js';
 	import VimLinje from './VimLinje.svelte';
 
-	let { value = $bindable(''), kind = 'lit', plassholder = '', hybrid = false, vimAktiv = true, type = 'riktekst', onAvslutt = null, markDirty = () => {} } = $props();
+	let { value = $bindable(''), kind = 'lit', plassholder = '', hybrid = false, vimAktiv = true, linjenr = false, type = 'riktekst', onAvslutt = null, markDirty = () => {} } = $props();
 
 	let vert = $state(null);
 	let view = null;
@@ -82,18 +82,18 @@
 				// vim() må inn før andre keymaps (README @replit/codemirror-vim)
 				(vimAktiv ? vim() : []),
 				EditorView.editorAttributes.of({ class: kind === 'instr' ? 'lit-cm-instr' : '' }),
-				lineNumbers(),
+				(linjenr ? lineNumbers() : []),
 				history(),
 				keymap.of([...defaultKeymap, ...historyKeymap]),
 				drawSelection(),
 				EditorView.lineWrapping,
 				hybridRom.of(lagMerkePlugin(hybrid)),
 				EditorView.theme({
-					'&': { fontSize: '13.5px', background: 'transparent' },
+					'&': { fontSize: '14.5px', lineHeight: '1.6', background: 'transparent' },
 					'&.lit-cm-instr .cm-content': { color: '#c0392b', fontStyle: 'italic' },
-					'.cm-content': { fontFamily: 'inherit', padding: '6px 0' },
+					'.cm-content': { fontFamily: 'inherit', padding: '4px 0' },
 					'.lit-notat': { color: '#c0392b', fontStyle: 'italic' },
-					'.lit-rolle': { color: '#c0392b', fontWeight: '700' },
+					'.lit-rolle': { color: 'var(--role, #c0392b)', fontWeight: '700' },
 					'.lit-bibel': { color: '#2563eb' },
 					'.lit-fotnote': { color: '#7a6a58', fontStyle: 'italic' },
 					'.lit-overskrift': { fontWeight: '700', fontSize: '1.08em' },

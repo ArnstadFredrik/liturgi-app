@@ -11,6 +11,7 @@
 	import { app, markDirty } from '$lib/store.svelte.js';
 	import LitCm from './LitCm.svelte';
 	import Cm6Verktoy from './Cm6Verktoy.svelte';
+	import { mdi } from './mdi.js';
 
 	let { value = $bindable(''), kind = 'lit', plassholder = '[Klikk for å skrive]', startRedigering = false, visFerdig = true, hybrid = false } = $props();
 
@@ -65,14 +66,42 @@
 				ny = v.slice(0, s) + '^{' + v.slice(s, ev) + '}' + v.slice(ev);
 				nySel = { s: s + 2, ev: ev + 2 };
 			}
+		} else if (cmd === 'liste') {
+			// ny prefiks overtar gamle (editableTekst-mønsteret)
+			const PREF = /^(BIBELREF \| |FOTNOTE \| |@NOTAT ?|- |)/;
+			const ren = linje.replace(PREF, '');
+			ny = v.slice(0, linjeStart) + (linje.startsWith('- ') ? '' : '- ') + ren + v.slice(linjeSlutt);
+			nySel = { s: linjeStart + 2, ev: linjeSlutt + 2 };
+		} else if (cmd === 'fotnote') {
+			const PREF = /^(BIBELREF \| |FOTNOTE \| |@NOTAT ?|- |)/;
+			if (linje.startsWith('FOTNOTE | ')) {
+				ny = v.slice(0, linjeStart) + linje.replace(/^FOTNOTE \| /, '') + v.slice(linjeSlutt);
+				nySel = { s: linjeStart, ev: linjeStart };
+			} else {
+				const ren = linje.replace(PREF, '');
+				ny = v.slice(0, linjeStart) + 'FOTNOTE | ' + ren + v.slice(linjeSlutt);
+				nySel = { s: linjeStart + 10, ev: linjeSlutt + 10 };
+			}
+		} else if (cmd === 'rolle') {
+			// gamle modulen: linjeprefiks om den er en rollelinje, ellers {{r}}-markering
+			const wrg = linje.match(/^\{\{r\}\}([^\n]*?)\{\{\/r\}\}/);
+			if (wrg) {
+				ny = v.slice(0, linjeStart) + wrg[1] + v.slice(linjeSlutt);
+				nySel = { s: linjeStart, ev: linjeStart };
+			} else {
+				ny = v.slice(0, linjeStart) + '{{r}}' + linje + '{{/r}}' + v.slice(linjeSlutt);
+				nySel = { s: linjeStart + 4, ev: linjeSlutt + 4 };
+			}
 		} else if (cmd === 'bibelref' || cmd === 'notat') {
 			const pref = cmd === 'bibelref' ? 'BIBELREF | ' : '@NOTAT ';
 			const prefNokel = cmd === 'bibelref' ? 'BIBELREF |' : '@NOTAT';
+			const PREF = /^(BIBELREF \| |FOTNOTE \| |@NOTAT ?|- |)/;
 			if (linje.startsWith(prefNokel)) {
-				ny = v.slice(0, linjeStart) + linje.replace(/^(BIBELREF \| |@NOTAT ?)/, '') + v.slice(linjeSlutt);
+				ny = v.slice(0, linjeStart) + linje.replace(/^(BIBELREF \| |FOTNOTE \| |@NOTAT ?|- )/, '') + v.slice(linjeSlutt);
 				nySel = { s: linjeStart, ev: linjeStart };
 			} else {
-				ny = v.slice(0, linjeStart) + pref + linje + v.slice(linjeSlutt);
+				const ren = linje.replace(PREF, '');
+				ny = v.slice(0, linjeStart) + pref + ren + v.slice(linjeSlutt);
 				nySel = { s: linjeStart + pref.length, ev: linjeSlutt + pref.length };
 			}
 		} else if (cmd === 'refreng') {
@@ -94,12 +123,15 @@
 	}
 
 	const knapper = $derived([
-		{ id: 'fett', etikett: 'B', tittel: 'Fet (mod+B)', handling: () => verktoy('fett') },
-		{ id: 'kursiv', etikett: 'K', tittel: 'Kursiv (mod+I)', handling: () => verktoy('kursiv') },
-		{ id: 'hevet', etikett: 'x²', tittel: 'Hevet versnummer', handling: () => verktoy('hevet') },
-		{ id: 'bibelref', etikett: 'BIBELREF', tittel: 'Bibeltekstlinje', handling: () => verktoy('bibelref') },
-		{ id: 'notat', etikett: '@NOTAT', tittel: 'Notat (rød kursiv)', handling: () => verktoy('notat') },
-		{ id: 'refreng', etikett: 'Refreng', tittel: 'Refreng-blokke', handling: () => verktoy('refreng') },
+		{ id: 'rolle', ikon: mdi('account-voice', 15), tittel: 'Rolle (hele linjen: prefiks, ellers {{r}}-markering)', handling: () => verktoy('rolle') },
+		{ id: 'fett', ikon: mdi('format-bold', 15), tittel: 'Fet (mod+B)', handling: () => verktoy('fett') },
+		{ id: 'kursiv', ikon: mdi('format-italic', 15), tittel: 'Kursiv (mod+I)', handling: () => verktoy('kursiv') },
+		{ id: 'hevet', ikon: mdi('format-superscript', 15), tittel: 'Hevet versnummer', handling: () => verktoy('hevet') },
+		{ id: 'liste', ikon: mdi('format-list-bulleted', 15), tittel: 'Punktliste (- tekst)', handling: () => verktoy('liste') },
+		{ id: 'refreng', ikon: mdi('repeat', 15), tittel: 'Refreng (avsnittsblokke)', handling: () => verktoy('refreng') },
+		{ id: 'bibelref', ikon: mdi('book-open-variant', 15), tittel: 'Bibelreferanse (BIBELREF | )', handling: () => verktoy('bibelref') },
+		{ id: 'fotnote', ikon: mdi('script-text-outline', 15), tittel: 'Liten tekstnotis (FOTNOTE | )', handling: () => verktoy('fotnote') },
+		{ id: 'notat', ikon: mdi('comment-quote-outline', 15), tittel: 'Notat (@NOTAT )', handling: () => verktoy('notat') },
 	]);
 
 	function done() {
@@ -152,8 +184,9 @@
 	.cmt-vert {
 		border: 1px solid var(--border);
 		border-radius: 8px;
-		padding: 6px 10px;
-		background: var(--panel2);
+		padding: 4px 8px;
+		background: transparent;
+		font-family: Georgia, serif;
 	}
 	.cmt-instr { padding: 4px 8px; }
 	.cmt-ferdig { display: flex; justify-content: flex-end; }
