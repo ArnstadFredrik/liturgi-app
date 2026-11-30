@@ -110,7 +110,7 @@ const fm = await window.liturgi.dbGet('forbModul');
 
 
 let cm6Modus = $state(true);
-let cm6Hybrid = $state(true);
+let cm6Hybrid = $state(false);
 let vimModus = $state(true);
 
 	function settVim(v) {
@@ -426,8 +426,8 @@ let vimModus = $state(true);
 				</div>
 				<div class="inn-rad">
 					<div class="inn-rad-tekst">
-						<div class="inn-rad-tittel">CM6-hybridvisning</div>
-						<div class="inn-rad-beskriv">Skjuler markdown-syntaks (****) på alle linjer unntatt markørlinjen. Krever CM6-tekstredigering.</div>
+						<div class="inn-rad-tittel">Hybrid (Obsidian-modell)</div>
+						<div class="inn-rad-beskriv">Rendret visning, men markørlinjen viser markdown-kilden (Obsidian). Av = WYSIWYG: syntaksen er alltid skjult og teksten redigeres med verktøylinjen.</div>
 					</div>
 					<button class="inn-handling" class:av={!cm6Hybrid || !cm6Modus} disabled={!cm6Modus} onclick={() => settCm6Hybrid(!cm6Hybrid)}>
 						{cm6Hybrid ? 'På' : 'Av'}
