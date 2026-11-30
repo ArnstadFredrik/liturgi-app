@@ -8,7 +8,7 @@
 	 *  (kun én åpen redigering) som i gammel modul. */
 	import { tick } from 'svelte';
 	import { litHtml } from '$lib/lit.js';
-	import { markDirty } from '$lib/store.svelte.js';
+	import { app, markDirty } from '$lib/store.svelte.js';
 	import LitCm from './LitCm.svelte';
 
 	let { value = $bindable(''), kind = 'lit', plassholder = '[Klikk for å skrive]', startRedigering = false, visFerdig = true, hybrid = false } = $props();
@@ -42,7 +42,14 @@
 
 {#if rediger}
 	<div class="cmt-vert" class:cmt-instr={kind === 'instr'}>
-		<LitCm bind:value={value} kind={kind} hybrid={hybrid} onAvslutt={done} />
+		<LitCm
+		bind:value={value}
+		kind={kind}
+		hybrid={hybrid}
+		vimAktiv={app.vimModus}
+		type={hybrid ? 'hybrid' : 'riktekst'}
+		onAvslutt={done}
+	/>
 		{#if visFerdig}
 			<div class="cmt-ferdig">
 				<button class="primary" onclick={done}>Ferdig</button>

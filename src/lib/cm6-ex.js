@@ -58,6 +58,22 @@ export function kjorEx(view, kommando) {
 
 const KJENT = ['w', 'write', 'wq', 'x', 'q', 'quit'];
 
+/** Gjeldende vim-tilstand: modus-kortkoden (N/I/V) og siste melding
+ *  ('4 lines yanked' m.m.) fra replit-vim sin status. Meldingen tømmes
+ *  av vim selv ved modus-endring. */
+export function vimTilstand(view) {
+	try {
+		const cm = getCM(view);
+		const v = cm && cm.state && cm.state.vim;
+		if (!v) return { modus: '', melding: '' };
+		let modus;
+		if (v.insertMode) modus = 'I';
+		else if (v.mode && String(v.mode).startsWith('visual')) modus = 'V';
+		else modus = 'N';
+		return { modus, melding: (v.status || '') };
+	} catch { return { modus: '', melding: '' }; }
+}
+
 /** Gjeldende vim-modus som kortkoden for badge: N / I / V ('' ukjent). */
 export function vimModus(view) {
 	try {

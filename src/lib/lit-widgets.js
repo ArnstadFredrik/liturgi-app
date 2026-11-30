@@ -94,7 +94,7 @@ export function litDekorasjoner(tekst) {
  *  beholdes; for aktiv linje brukes hele rå-områdene som i vanlig visning.
  *  Verdier: {from, to, klasse} for markering og {from, to, skjul:true} for
  *  teksten som skal skjules (Decoration.replace). */
-export function litHybridMerker(tekst, aktivLinje = -1) {
+export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false) {
 	const ut = [];
 	if (!tekst) return ut;
 	ut.push(...litMerker(tekst));
@@ -103,14 +103,27 @@ export function litHybridMerker(tekst, aktivLinje = -1) {
 	for (let li = 0; li < linjer.length; li++) {
 		const linje = linjer[li];
 		const slutt = off + linje.length;
-		if (li === aktivLinje) {
+		if (li === aktivLinje && !wysiwyg) {
 			// aktiv linje: hele råområdet synes (som vanlig inline) */
 			ut.push(...litInline(linje, off));
 		} else {
 			// overskrift: '#'-prefixet skjules, teksten beholder lit-overskrift
 			const om = linje.match(/^\s{0,3}#{1,6}\s/);
 			if (om) ut.push({ from: off, to: off + om[0].length, klasse: 'lit-skjul' });
-			// refreng-tokens {{refreng}} / {{/refreng}} skjules helt
+			// WYSIWYG: semantiske prefikser skjules — verdien beholder fargen
+		if (wysiwyg) {
+			const bm = linje.match(/^\s*BIBELREF \| /);
+			if (bm) ut.push({ from: off, to: off + bm[0].length, klasse: 'lit-skjul' });
+			const fm = linje.match(/^\s*FOTNOTE \| /);
+			if (fm) ut.push({ from: off, to: off + fm[0].length, klasse: 'lit-skjul' });
+			const nm = linje.match(/^\s*@[Nn]OTAT\s?/);
+			if (nm) ut.push({ from: off, to: off + nm[0].length, klasse: 'lit-skjul' });
+			const rm = linje.match(/^\s*(?:ML|P|KA|K|M|A|Prek|L)\s*\|\s?/);
+			if (rm) ut.push({ from: off, to: off + rm[0].length, klasse: 'lit-skjul' });
+			const lm = linje.match(/^\s{0,4}(?:-|–|\*|\d+[.)])\s/);
+			if (lm) ut.push({ from: off, to: off + lm[0].length, klasse: 'lit-skjul' });
+		}
+		// refreng-tokens {{refreng}} / {{/refreng}} skjules helt
 			const rm = linje.match(/^\s*\{\{\s*(\/?)\s*refreng\s*\}\}\s*$/);
 			if (rm) ut.push({ from: off, to: slutt, klasse: 'lit-skjul' });
 			// fet: skjul begge '**', stil innholdet lit-fet
