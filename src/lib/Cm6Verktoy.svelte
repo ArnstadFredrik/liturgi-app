@@ -2,7 +2,7 @@
 	/** Cm6Verktoy — verktøylinje for WYSIWYG-modus (fase 9.2): knapper
 	 *  som formaterer teksten via md-rails rundt seleksjonen. Assistenter
 	 *  kommer fra forelderen (Cm6Tekst) som driver CM6 via cmApi(). */
-	let { knapper = [], aktiv = () => false } = $props();
+	let { knapper = [] } = $props();
 	import { mdi } from './mdi.js';
 </script>
 
@@ -10,7 +10,7 @@
 	{#each knapper as k (k.id)}
 		<button
 			class="cmt-b {k.ettet ? 'cmt-b-ok' : 'cmt-b-b'}"
-			class:on={aktiv(k.id)}
+			class:on={k.on}
 			title={k.tittel}
 			onclick={() => k.handling()}
 		>{@html k.ikon || k.etikett}</button>
