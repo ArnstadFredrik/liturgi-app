@@ -158,3 +158,17 @@ Parallelt arbeid: gudstjenesteredigering (brukerkrav nov 2026)
 2. Fase 3: valget Innstillinger-alternativ vs. egen dev-modul for
    LitCm (gudstjenesteredigering) foretas først når omfanget er
    synbart; ingenting fjernes fra EditableText før paritet.
+
+
+## Docs-audit + WYSIWYG-replace (2026-11-30, bygg 20261130.1152)
+- Docs-funn (@codemirror/view/index.d.ts): `Decoration.replace({})` uten widget
+  skjuler rekkevidden helt (uavhengig av CSS), `Decoration.set(arr, true)` å
+dichter overlappende mark; replace↔replace må være uoverlappende.
+- Avvik rettet i LitCm.svelte bygg(): `lit-skjul` → `Decoration.replace({})`
+  (var `Decoration.mark`+CSS display:none — sårbar ved manglende CSS).
+- Avvik rettet i lit-widgets.js: hevet vers `Å{N}` → `Å{[^}]+}` (visningens
+  mdInline i lit.js aksepterer alle tegn — bidrag 6d046e0).
+- CDP-verifisert mot brukerfilen (/tmp-ui-bruker, samlingsbønn 1) v260:
+  {{r}}/{{/r}}, **, *, #, BIBELREF |, FOTNOTE |, @NOTAT, `- `;
+  ^{...}, {{refreng}} ALLT skjult, farge-mark beholdt — analysen går fram
+dover ved full match med visningen.
