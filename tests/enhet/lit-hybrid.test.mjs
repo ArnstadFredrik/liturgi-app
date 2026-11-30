@@ -43,3 +43,23 @@ assert.deepEqual(litHybridMerker('', 0), []);
 assert.equal(litDekorasjoner('BIBELREF | Jes 61,1-3').some(x => x.klasse === 'lit-bibel'), true, 'vanlig dekorasjon fortsatt like');
 
 console.log('litHybridMerker: OK');
+
+// --- WYSIWYG (fase 8): prefiksene skjules og verdien beholder fargen
+const wTekst = 'ML | Justicen\nBIBELREF | Jes 61,1-3\n@NOTAT klokkeringing\n- punkt et\n';
+{
+  const w = litHybridMerker(wTekst, 0, true); // wysiwyg: skjul på ALLE linjer
+  const skjulte = w.filter((x) => x.klasse === 'lit-skjul').map((x) => wTekst.slice(x.from, x.to));
+  assert.ok(skjulte.includes('ML | '), 'rolle-prefix skjules (med pipe)');
+  assert.ok(skjulte.includes('BIBELREF | '), 'bibelref-prefix skjules');
+  assert.ok(skjulte.some((s) => s.startsWith('@')), '@NOTAT skjules');
+  assert.ok(skjulte.includes('- '), 'liste-prefix skjules');
+  // verdien bærer fortsatt klasse
+  const bibel = w.find((x) => x.klasse === 'lit-bibel');
+  assert.ok(bibel && wTekst.slice(bibel.from, bibel.to).startsWith('Jes'), 'bibelverdi beholdt');
+}
+{
+  // uten wysiwyg (vanlig hybrid): linje 0 er aktiv — prefiksene låter står
+  const h = litHybridMerker(wTekst, 0, false);
+  assert.ok(!h.some((x) => x.klasse === 'lit-skjul' && wTekst.slice(x.from, x.to) === 'ML |'), 'hybrid: aktiv linje beholder rolle-prefix');
+}
+console.log('wysiwyg-prefixes: OK');

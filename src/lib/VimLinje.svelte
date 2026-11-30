@@ -4,12 +4,21 @@
 	 *  og Ex-kommandolinje på EN rad. ':' åpner inntastingslinjen her
 	 *  (replit sitt dialogpanel er byttet ut); Enter kjører via onKjor,
 	 *  Esc stenger. Feil (ukjent kommando) blinker i hint-teksten. */
-	let { modus = 'N', apen = $bindable(false), onKjor = () => true, onLukket = () => {} } = $props();
+	let { modus = 'N', type = 'riktekst', melding = '', apen = $bindable(false), onKjor = () => true, onLukket = () => {} } = $props();
 
 	let exTekst = $state('');
 	let inp = $state(null);
 	let feil = $state('');
 	let feilKlokke = null;
+	// replit-meldinger ('4 lines yanked') rendres som .cm-vim-message i
+	// CM-panelen — hentes inn her (prop melding dekker bare vim.status)
+	let domMelding = $state('');
+	$effect(() => {
+		const k = setInterval(() => {
+			try { const el = document.querySelector('.cm-vim-message'); domMelding = el ? el.textContent : ''; } catch { domMelding = ''; }
+		}, 160);
+		return () => clearInterval(k);
+	});
 
 	$effect(() => {
 		if (apen && inp) inp.focus();
@@ -45,9 +54,12 @@
 
 <div class="vim-linje">
 	<span class="vim-badge" class:ins={modus === 'I'} class:vis={modus === 'V'}>[{modus}]</span>
+	<span class="vim-type">{type}</span>
 	{#if apen}
 		<input class="vim-ex" bind:this={inp} bind:value={exTekst} onkeydown={nokkel} spellcheck="false" placeholder=":" />
 		{#if feil}<span class="vim-feil">{feil}</span>{/if}
+	{:else if melding || domMelding}
+		<span class="vim-melding">{melding || domMelding}</span>
 	{:else}
 		<span class="vim-hint">Esc normal · :w lagre · :wq lagre og lukk · :q lukk{#if feil} — {feil}{/if}</span>
 	{/if}
@@ -68,4 +80,14 @@
 	}
 	.vim-ex::placeholder { color: var(--muted); }
 	.vim-feil { color: #c0392b; font-weight: 600; }
+	.vim-type {
+		font-size: 10.5px;
+		letter-spacing: 0.5px;
+		text-transform: uppercase;
+		color: var(--muted);
+		border: 1px solid var(--border);
+		border-radius: 5px;
+		padding: 0 5px;
+	}
+	.vim-melding { color: #3f7d3f; }
 </style>

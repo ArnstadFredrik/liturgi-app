@@ -100,24 +100,23 @@ const fm = await window.liturgi.dbGet('forbModul');
 		if (!isElectron) return;
 		const r = await window.liturgi.dbGet('prekenforberedelseMappe');
 		forbMappe = r?.ok ? (r.value ?? '') : '';
-			const lc = await window.liturgi.dbGet('litCmInstr');
-			litCmInstr = app.litCmInstr = (lc?.value ?? '0') === '1';
+				const vm = await window.liturgi.dbGet('vimModus');
+			vimModus = app.vimModus = (vm?.value ?? '1') === '1';
 			const c6 = await window.liturgi.dbGet('cm6Modus');
-			cm6Modus = app.cm6Modus = (c6?.value ?? '0') === '1';
+			cm6Modus = app.cm6Modus = (c6?.value ?? '1') === '1';
 			const c6h = await window.liturgi.dbGet('cm6Hybrid');
-			cm6Hybrid = app.cm6Hybrid = (c6h?.value ?? '0') === '1';
+			cm6Hybrid = app.cm6Hybrid = (c6h?.value ?? '1') === '1';
 	});
 
 
-let litCmInstr = $state(false);
-let cm6Modus = $state(false);
+let cm6Modus = $state(true);
+let cm6Hybrid = $state(true);
+let vimModus = $state(true);
 
-let cm6Hybrid = $state(false);
-
-	function settLitCm(v) {
-		litCmInstr = v;
-		app.litCmInstr = v;
-		window.liturgi.dbSet('litCmInstr', v ? '1' : '0').catch(() => {});
+	function settVim(v) {
+		vimModus = v;
+		app.vimModus = v;
+		window.liturgi.dbSet('vimModus', v ? '1' : '0').catch(() => {});
 	}
 
 	function settCm6Modus(v) {
@@ -402,15 +401,15 @@ let cm6Hybrid = $state(false);
 {#if app.devModus}
 				<div class="inn-rad">
 					<div class="inn-rad-tekst">
-						<div class="inn-rad-tittel">Redigeringsmotor (CM6) <span class="inn-eks-merke">Eksperimentell</span></div>
+						<div class="inn-rad-tittel">Vim-modus <span class="inn-eks-merke">CM6</span></div>
 						<div class="inn-rad-beskriv">
 							Prøv CodeMirror 6 som redigeringsmotor for instr-feltet
 							(fase 3). Krever at modulen er i dev-modus. Av = opprinnelig
 							redigeringsfelt.
 						</div>
 					</div>
-					<button class="inn-handling" class:av={!litCmInstr} onclick={() => settLitCm(!litCmInstr)}>
-						{litCmInstr ? 'På' : 'Av'}
+					<button class="inn-handling" class:av={!vimModus} onclick={() => settVim(!vimModus)}>
+						{vimModus ? 'På' : 'Av'}
 					</button>
 				</div>
 			{/if}
@@ -418,7 +417,7 @@ let cm6Hybrid = $state(false);
 				<div style="padding-top: 8px;"></div>
 				<div class="inn-rad">
 					<div class="inn-rad-tekst">
-						<div class="inn-rad-tittel">CM6-tekstredigering (eksperimentell)</div>
+						<div class="inn-rad-tittel">CM6 som standard <span class="inn-eks-merke">Eksperimentell</span></div>
 						<div class="inn-rad-beskriv">Erstatter riktekst-redigeringen med CodeMirror 6 i alle felt (vim + liturgimerker).</div>
 					</div>
 					<button class="inn-handling" class:av={!cm6Modus} onclick={() => settCm6Modus(!cm6Modus)}>

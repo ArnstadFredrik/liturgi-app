@@ -12,14 +12,15 @@
 	import { vim } from '@replit/codemirror-vim';
 	import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 	import { litDekorasjoner } from './lit-widgets.js';
-	import { registrerEx, vimModus, kjorEx } from './cm6-ex.js';
+	import { registrerEx, vimTilstand, kjorEx } from './cm6-ex.js';
 	import VimLinje from './VimLinje.svelte';
 
-	let { value = $bindable(''), vimAktiv = false, onAvslutt = null, onSel = null, lagreHandler = () => {}, endret = () => {} } = $props();
+	let { value = $bindable(''), vimAktiv = false, type = 'kilde', onAvslutt = null, onSel = null, lagreHandler = () => {}, endret = () => {} } = $props();
 
 	let vert = $state(null);
 	let view = null;
 	let modus = $state('');
+	let melding = $state('');
 	const vimRom = new Compartment();
 	const merkePlugin = ViewPlugin.fromClass(
 		class {
@@ -48,7 +49,7 @@
 	const fangKolon = (e) => {
 		if (e.key !== ':') return;
 		if (e.target && e.target.closest && e.target.closest('.vim-ex')) return;
-		try { if (vimModus(view) === 'I') return; } catch {}
+		try { if (vimTilstand(view).modus === 'I') return; } catch {}
 		e.preventDefault();
 		e.stopImmediatePropagation();
 		exApen = true;
@@ -58,7 +59,7 @@
 		vert && vert.addEventListener('keydown', fangKolon, true);
 		const oppdater = EditorView.updateListener.of((u) => {
 			if (u.docChanged) { value = u.state.doc.toString(); endret(); }
-			if (vimAktiv) { const m = vimModus(u.view); if (m && m !== modus) modus = m; }
+			if (vimAktiv) { const v = vimTilstand(u.view); if (v.modus && v.modus !== modus) modus = v.modus; if (v.melding !== melding) melding = v.melding; }
 			try { onSel && onSel({ s: u.state.selection.main.from, e: u.state.selection.main.to }); } catch {}
 		});
 		view = new EditorView({
@@ -85,11 +86,17 @@
 			],
 		});
 		registrerEx(view, { lagre: () => lag(), avslutt: () => onAvslutt && onAvslutt() });
+		requestAnimationFrame(() => { try { view && !view.isDestroyed && view.focus(); } catch {} });
 		// vektklokke for badge (mode-endring uten doc/selection-endring)
 		const klokke = setInterval(() => {
 			if (!view || view.isDestroyed) return;
-			const m = vimAktiv ? vimModus(view) : '';
+			const v = vimAktiv ? vimTilstand(view) : { modus: '', melding: '' };
+			const m = v.modus;
 			if (m !== modus) modus = m;
+			// replit-meldinger ('4 lines yanked') fanges fra .cm-vim-message
+			let domMsg = '';
+			try { const el = vert && vert.querySelector('.cm-vim-message') || document.querySelector('.cm-vim-message'); domMsg = el ? el.textContent : ''; } catch {}
+			melding = v.melding || domMsg;
 		}, 200);
 		return () => clearInterval(klokke);
 	});
@@ -129,7 +136,7 @@
 
 <div class="cm6-vert" bind:this={vert}></div>
 {#if vimAktiv && modus}
-	<VimLinje modus={modus} bind:apen={exApen} onKjor={(cmd) => kjorEx(view, cmd)} onLukket={() => { try { view && !view.isDestroyed && view.focus(); } catch {} }} />
+	<VimLinje modus={modus} type={type} melding={melding} bind:apen={exApen} onKjor={(cmd) => kjorEx(view, cmd)} onLukket={() => { try { view && !view.isDestroyed && view.focus(); } catch {} }} />
 {/if}
 
 <style>

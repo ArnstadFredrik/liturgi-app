@@ -12,14 +12,15 @@
 	import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 	import { litDekorasjoner, litHybridMerker } from './lit-widgets.js';
 	import { vim } from '@replit/codemirror-vim';
-	import { registrerEx, vimModus, kjorEx } from './cm6-ex.js';
+	import { registrerEx, vimTilstand, kjorEx } from './cm6-ex.js';
 	import VimLinje from './VimLinje.svelte';
 
-	let { value = $bindable(''), kind = 'lit', plassholder = '', hybrid = false, onAvslutt = null, markDirty = () => {} } = $props();
+	let { value = $bindable(''), kind = 'lit', plassholder = '', hybrid = false, vimAktiv = true, type = 'riktekst', onAvslutt = null, markDirty = () => {} } = $props();
 
 	let vert = $state(null);
 	let view = null;
 	let modus = $state('');
+	let melding = $state('');
 
 	/** Dekorasjons-plugin med hybrid-støtte (fase 7.3): hybrid=true →
 	 *  md-syntaksen skjules utenfor markørlinjen (Decoration.replace). */
@@ -42,7 +43,7 @@
 		const linje = state.selection.main.head;
 		const aktivLinje = hybridModus ? state.doc.lineAt(linje).number - 1 : -1;
 		const tekst = state.doc.toString();
-		const nm = hybridModus ? litHybridMerker(tekst, aktivLinje) : litDekorasjoner(tekst);
+		const nm = hybridModus ? litHybridMerker(tekst, aktivLinje, true) : litDekorasjoner(tekst);
 		if (hybridModus) console.log('[hybrid] aktivLinje=' + aktivLinje + ' antall=' + nm.length + ' skjul=' + nm.filter((x) => x.skjul).length + ' fim=');
 			for (const m of nm) {
 			try {
@@ -58,7 +59,7 @@
 	const fangKolon = (e) => {
 		if (e.key !== ':') return;
 		if (e.target && e.target.closest && e.target.closest('.vim-ex')) return;
-		try { if (vimModus(view) === 'I') return; } catch {}
+		try { if (vimTilstand(view).modus === 'I') return; } catch {}
 		e.preventDefault();
 		e.stopImmediatePropagation();
 		exApen = true;
@@ -68,15 +69,16 @@
 		vert && vert.addEventListener('keydown', fangKolon, true);
 		const oppdater = EditorView.updateListener.of((u) => {
 			if (u.docChanged) value = u.state.doc.toString();
-			const m = vimModus(u.view);
-			if (m && m !== modus) modus = m;
+			const v = vimTilstand(u.view);
+			if (v.modus && v.modus !== modus) modus = v.modus;
+			if (v.melding !== melding) melding = v.melding;
 		});
 		view = new EditorView({
 			doc: value,
 			parent: vert,
 			extensions: [
 				// vim() må inn før andre keymaps (README @replit/codemirror-vim)
-				vim(),
+				(vimAktiv ? vim() : []),
 				EditorView.editorAttributes.of({ class: kind === 'instr' ? 'lit-cm-instr' : '' }),
 				lineNumbers(),
 				history(),
@@ -103,11 +105,18 @@
 			],
 		});
 		registrerEx(view, { lagre: () => markDirty(), avslutt: () => onAvslutt && onAvslutt() });
+		// fokus umiddelbart ved (åpning): klikk på feltet gir caret uten ekstra klikk
+		requestAnimationFrame(() => { try { view && !view.isDestroyed && view.focus(); } catch {} });
 		const klokke = setInterval(() => {
 			if (!view || view.isDestroyed) return;
-			const m = vimModus(view);
-			if (m !== modus) modus = m;
-		}, 200);
+			const v = vimTilstand(view);
+			if (v.modus !== modus) modus = v.modus;
+			// meldinger ('4 lines yanked') rendres av replit som .cm-vim-message
+			// (notification) — hentes fra DOM-en til vim-linjen
+			let domMsg = '';
+			try { const el = vert && vert.querySelector('.cm-vim-message') || document.querySelector('.cm-vim-message'); domMsg = el ? el.textContent : ''; } catch {}
+			melding = v.melding || domMsg;
+			if (domMsg) console.log('[klokke] melding="' + domMsg + '" vertHar=' + !!vert);		}, 200);
 		return () => clearInterval(klokke);
 	});
 	onDestroy(() => { try { vert && vert.removeEventListener('keydown', fangKolon, true); } catch {} try { view && !view.isDestroyed && view.destroy(); } catch {} view = null; });
@@ -126,8 +135,8 @@
 </script>
 
 <div class="lit-cm {kind === 'instr' ? 'lit-cm-instr-vert' : ''}" bind:this={vert}></div>
-{#if modus}
-	<VimLinje modus={modus} bind:apen={exApen} onKjor={(cmd) => kjorEx(view, cmd)} onLukket={() => { try { view && !view.isDestroyed && view.focus(); } catch {} }} />
+{#if modus && vimAktiv}
+	<VimLinje modus={modus} type={type} melding={melding} bind:apen={exApen} onKjor={(cmd) => kjorEx(view, cmd)} onLukket={() => { try { view && !view.isDestroyed && view.focus(); } catch {} }} />
 {/if}
 
 <style>

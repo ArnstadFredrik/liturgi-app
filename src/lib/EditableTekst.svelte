@@ -1,6 +1,6 @@
 <script>
 	import { tick, untrack } from 'svelte';
-	import { markDirty } from '$lib/store.svelte.js';
+	import { app, markDirty } from '$lib/store.svelte.js';
 	import { litHtml, litEditHtml, litLinjeHtml, litLinjeMerkerHtml } from '$lib/lit.js';
 	import { mdi } from '$lib/mdi.js';
 	import Cm6Kilde from './Cm6Kilde.svelte';
@@ -930,7 +930,7 @@ function angre() {
 		</div>
 		{#if kilde && cmKilde}
 				<div class="et-cm6-hylle">
-				<Cm6Kilde bind:value={value} vimAktiv={true}
+				<Cm6Kilde bind:value={value} vimAktiv={app.vimModus} type="kilde"
 					bind:this={cm6}
 					onSel={(s2) => { sel = s2; }}
 					onAvslutt={() => done()}

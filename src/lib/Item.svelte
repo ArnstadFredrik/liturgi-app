@@ -8,9 +8,7 @@
 	import { mdi } from '$lib/mdi.js';
 	import { formaterSalme, salmeAlts } from '$lib/lit.js';
 	import EditableText from './EditableText.svelte';
-	import LitCm from './LitCm.svelte';
 
-	let litCmAktiv = $state(null); // id for instr-feltet som redigeres i CM6 (fase 3)
 	import { saveCurrent, lagreMalSomKopi, erOriginalMal } from '$lib/fileio.svelte.js';
 
 	let { it, si, ii, bokstav = null } = $props();
@@ -417,29 +415,7 @@
 
 			<div class="instr-wrap">
 				<span class="item-eyebrow">instr</span>
-				{#if app.litCmInstr}
-					<!-- LitCm: CM6-riktekst-prototype (fase 3, dev-modus).
-					     Kun det aktive feltet redigeres (click-to-edit) - vim-linjen
-					     vises for ett felt av gangen. -->
-					{#if litCmAktiv === it.id}
-						<LitCm
-							bind:value={it.instr}
-							kind="instr"
-							markDirty={markDirty}
-							onAvslutt={() => { litCmAktiv = null; }}
-						/>
-					{:else}
-						<span
-							class="instr-lit-vis"
-							role="button"
-							tabindex="0"
-							onclick={() => { litCmAktiv = it.id; }}
-							onkeydown={(e) => { if (e.key === 'Enter') litCmAktiv = it.id; }}
-						>{(it.instr || '').trim() || 'Klikk for ' + String.fromCharCode(229) + ' redigere instr'}</span>
-					{/if}
-				{:else}
-					<EditableText bind:value={it.instr} kind="instr" />
-				{/if}
+				<EditableText bind:value={it.instr} kind="instr" />
 			</div>
 		{/if}
 
