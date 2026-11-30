@@ -9,10 +9,11 @@
  *
  * vimModus(view) leser gjeldende modus for kompakte badges: 'N' | 'I' | 'V'.
  */
-import { Vim, getCM } from '@replit/codemirror-vim';
+import { Vim, getCM, CodeMirror } from '@replit/codemirror-vim';
 
 const kroker = new WeakMap();
 let etabliert = false;
+let fangEtablert = false;
 
 function lokal(cm) {
 	let v = cm;
@@ -32,6 +33,29 @@ function etablier() {
 	Vim.defineEx('wq', undefined, (cm) => { const k = lokal(cm); if (k) { k.lagre(); k.avslutt(); } });
 	Vim.defineEx('x', undefined, (cm) => { const k = lokal(cm); if (k) { k.lagre(); k.avslutt(); } });
 	Vim.defineEx('q', undefined, (cm) => { const k = lokal(cm); k && k.avslutt(); });
+}
+
+/** Undertrykker replit vims standardmeldingspanel: openNotification
+ *  fås om til å melde teksten via window.__cmVimMelding, som VimLinje
+ *  viser i vim-linjen (panel-DOM kommer aldri synlig frem). */
+/** Undertrykker replit vims standardmeldingspanel: openNotification
+ *  omsettes til å melde teksten via window.__cmVimMelding, som VimLinje
+ *  viser i vim-linjen. getCM(view) er null til pluginet fått sin
+ *  første oppdatering — prøv til det finnes (maks 3 s). */
+export function fangMeldinger(view) {
+	if (fangEtablert) return;
+	try {
+		if (!CodeMirror || !CodeMirror.prototype || !CodeMirror.prototype.openNotification) return;
+		CodeMirror.prototype.openNotification = function (template) {
+			try {
+				const el = template && template.querySelectorAll ? template.querySelectorAll('.cm-vim-message') : [];
+				if (el.length) window.__cmVimMelding = { tekst: el[0].textContent, tid: Date.now() };
+			} catch {}
+			return () => {};
+		};
+		fangEtablert = true;
+		console.log('[fangmin] Notification-override aktiv');
+	} catch {}
 }
 
 /** Kall i onMount etter view er laget. */
