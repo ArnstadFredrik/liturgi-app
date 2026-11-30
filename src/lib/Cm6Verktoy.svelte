@@ -3,6 +3,7 @@
 	 *  som formaterer teksten via md-rails rundt seleksjonen. Assistenter
 	 *  kommer fra forelderen (Cm6Tekst) som driver CM6 via cmApi(). */
 	let { knapper = [], aktiv = () => false } = $props();
+	import { mdi } from './mdi.js';
 </script>
 
 <div class="cmt-verktoey" role="toolbar">
@@ -12,7 +13,7 @@
 			class:on={aktiv(k.id)}
 			title={k.tittel}
 			onclick={() => k.handling()}
-		>{k.etikett}</button>
+		>{@html k.ikon || k.etikett}</button>
 	{/each}
 </div>
 

@@ -53,6 +53,20 @@ export function litMerker(tekst) {
 	return ut;
 }
 
+/** {{r}}…{{/r}}-innpakninger (rolle i rødt, f.eks. '{{r}}L |{{/r}}'):
+ *  wrappers klassifiseres lit-skjul (skjules i WYSIWYG/hybrid), det
+ *  indre innholdet får lit-rolle (rød fet). Gut visning: indre rødt. */
+export function litRolleSpans(linje, off = 0) {
+	const ut = [];
+	for (const m of linje.matchAll(/\{\{\s*r\s*\}\}([^\n]*?)\{\{\s*\/r\s*\}\}/g)) {
+		const a = off + m.index, b = a + m[0].length, s2 = a + m[0].indexOf(m[1]), e2 = s2 + m[1].length;
+		ut.push({ from: a, to: a + m[0].indexOf(m[1]), klasse: 'lit-skjul' });
+		ut.push({ from: e2, to: b, klasse: 'lit-skjul' });
+		ut.push({ from: s2, to: e2, klasse: 'lit-rolle' });
+	}
+	return ut;
+}
+
 /** Inline-merker i EN linje (fet/kursiv/hevet versnummer). */
 export function litInline(tekst, off = 0) {
 	const ut = [];
@@ -81,7 +95,7 @@ export function litDekorasjoner(tekst) {
 	for (const linje of linjer) {
 		const slutt = off + linje.length;
 		const merket = ut.some((u) => u.from >= off && u.to <= slutt && uskip.has(u.klasse));
-		if (!merket) ut.push(...litInline(linje, off));
+		if (!merket) ut.push(...litInline(linje, off), ...litRolleSpans(linje, off));
 		off = slutt + 1;
 	}
 	ut.sort((x, y) => x.from - y.from || y.to - x.to);
@@ -140,6 +154,8 @@ export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false) {
 				ut.push({ from: off + l2 - 1, to: off + l2, klasse: 'lit-skjul' });
 				ut.push({ from: off + f2 + 1, to: off + l2 - 1, klasse: 'lit-kursiv' });
 			}
+			// rolle-innpakninger: skjul wrappers, stil det indre
+			ut.push(...litRolleSpans(linje, off));
 			// hevet vers: skjul '^{' og '}', stil innholdet lit-sup
 			for (const m of linje.matchAll(/\^\{(\d+)\}/g)) {
 				const s2 = m.index + 2, e2 = m.index + m[0].length - 1;

@@ -63,3 +63,14 @@ const wTekst = 'ML | Justicen\nBIBELREF | Jes 61,1-3\n@NOTAT klokkeringing\n- pu
   assert.ok(!h.some((x) => x.klasse === 'lit-skjul' && wTekst.slice(x.from, x.to) === 'ML |'), 'hybrid: aktiv linje beholder rolle-prefix');
 }
 console.log('wysiwyg-prefixes: OK');
+
+// --- rolle-markering {{r}}L |{{/r}} (lit.js-serialiseringen)
+{
+  const rw = '{{r}}L |{{/r}} Det står skrevet';
+  const a = litHybridMerker(rw, -1, true);
+  const skj = a.filter((x) => x.klasse === 'lit-skjul').map((x) => rw.slice(x.from, x.to));
+  assert.ok(skj.includes('{{r}}') && skj.includes('{{/r}}'), '{{r}}-wrappers skjules i WYSIWYG');
+  const rl = a.find((x) => x.klasse === 'lit-rolle');
+  assert.ok(rl && rw.slice(rl.from, rl.to) === 'L |', 'L | får lit-rolle');
+}
+console.log('rolle-spans: OK');
