@@ -399,31 +399,25 @@ let vimModus = $state(true);
 		<div class="inn-kort">
 			{#if isElectron}
 {#if app.devModus}
-				<div class="inn-rad">
-					<div class="inn-rad-tekst">
-						<div class="inn-rad-tittel">Vim-modus <span class="inn-eks-merke">CM6</span></div>
-						<div class="inn-rad-beskriv">
-							Prøv CodeMirror 6 som redigeringsmotor for instr-feltet
-							(fase 3). Krever at modulen er i dev-modus. Av = opprinnelig
-							redigeringsfelt.
-						</div>
-					</div>
-					<button class="inn-handling" class:av={!vimModus} onclick={() => settVim(!vimModus)}>
-						{vimModus ? 'På' : 'Av'}
-					</button>
-				</div>
-			{/if}
-			{#if app.devModus}
 				<div style="padding-top: 8px;"></div>
 				<div class="inn-rad">
 					<div class="inn-rad-tekst">
-						<div class="inn-rad-tittel">CM6 som standard <span class="inn-eks-merke">Eksperimentell</span></div>
-						<div class="inn-rad-beskriv">Erstatter riktekst-redigeringen med CodeMirror 6 i alle felt (vim + liturgimerker).</div>
+						<div class="inn-rad-tittel">CM6 (ny redigeringsmotor) <span class="inn-eks-merke">Eksperimentell</span></div>
+						<div class="inn-rad-beskriv">Ny redigeringsmotor for alle tekstfelter. Under-alternativene (Vim-modus, Hybrid) gjelder bare når CM6 er på — Av = gammel redigeringsmodul, uansett vim/hybrid.</div>
 					</div>
 					<button class="inn-handling" class:av={!cm6Modus} onclick={() => settCm6Modus(!cm6Modus)}>
 						{cm6Modus ? 'På' : 'Av'}
 					</button>
 				</div>
+				<div class="inn-rad">
+						<div class="inn-rad-tekst">
+							<div class="inn-rad-tittel">Vim-modus</div>
+							<div class="inn-rad-beskriv">Vim-bindinger (hjkl, :w/:q/...) i CM6-editorene. Krever CM6.</div>
+						</div>
+						<button class="inn-handling" class:av={!vimModus || !cm6Modus} disabled={!cm6Modus} onclick={() => settVim(!vimModus)}>
+							{vimModus ? 'På' : 'Av'}
+						</button>
+					</div>
 				<div class="inn-rad">
 					<div class="inn-rad-tekst">
 						<div class="inn-rad-tittel">Hybrid (Obsidian-modell)</div>

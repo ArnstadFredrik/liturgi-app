@@ -1,8 +1,8 @@
 
 <script>
 	/** LitCm — CM6 som liturgi-editor (migreringsplan fase 3, PROTOTYP).
-	 *  Parallell-modul til EditableText: brukes kun når app.litCmInstr er
-	 *  på (dev-modus), første felt er it.instr i Item.svelte. Redigering
+	 *  Redigeringskjerne for Cm6Tekst (dispatcher i EditableText) frem til
+	 *  fase 8/9: vim/Ex, badges, liturgi-dekorasjoner. Redigering
 	 *  skjer kun for det aktive feltet (click-to-edit); kompakt vim-badge
 	 *  ([N]/[I]/[V]) via delt cm6-ex.js; :w markerer dokumentet dirty,
 	 *  :q/:wq avslutter felten (onAvslutt). */
@@ -15,7 +15,7 @@
 	import { registrerEx, vimTilstand, kjorEx, fangMeldinger } from './cm6-ex.js';
 	import VimLinje from './VimLinje.svelte';
 
-	let { value = $bindable(''), kind = 'lit', plassholder = '', hybrid = false, vimAktiv = true, linjenr = false, type = 'riktekst', onAvslutt = null, markDirty = () => {} } = $props();
+	let { value = $bindable(''), kind = 'lit', plassholder = '', hybrid = false, vimAktiv = true, linjenr = false, type = 'riktekst', onAvslutt = null, onSel = null, markDirty = () => {} } = $props();
 
 	let vert = $state(null);
 	let view = null;
@@ -73,6 +73,7 @@
 			const v = vimTilstand(u.view);
 			if (v.modus && v.modus !== modus) modus = v.modus;
 			if (v.melding !== melding) melding = v.melding;
+			try { onSel && onSel({ s: u.state.selection.main.from, e: u.state.selection.main.to }); } catch {}
 		});
 		view = new EditorView({
 			doc: value,
