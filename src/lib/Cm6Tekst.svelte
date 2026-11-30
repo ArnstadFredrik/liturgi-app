@@ -17,6 +17,7 @@
 
 	let rediger = $state(false);
 	let cm6ref = $state(null);
+	let selInfo = $state({ s: 0, e: 0 });
 	const cls = $derived(kind === 'instr' ? 'instr' : kind === 'etikett' ? 'etikett' : 'lit-text');
 	let api = { __cm: true, done: () => {}, __gone: false };
 
@@ -25,6 +26,30 @@
 			start();
 		}
 	});
+
+	function taImotSel(q) {
+		selInfo = q;
+		try {
+			const api = cm6ref && cm6ref.cmApi ? cm6ref.cmApi() : null;
+			if (!api) return;
+			const v = api.ver();
+			const s = Math.min(q.s, q.e), ev = Math.max(q.s, q.e);
+			const linjeStart = v.lastIndexOf('\n', s - 1) + 1;
+			const l0 = v.indexOf('\n', ev); const linjeSlutt = l0 === -1 ? v.length : l0;
+			const linje = v.slice(linjeStart, linjeSlutt);
+			for (const k of knapper) {
+				if (k.id === 'rolle') k.on = linje.startsWith('{{r}}') || /^(ML|P|KA|K|M|A|Prek|L)\s*\|/.test(linje);
+				else if (k.id === 'fett') k.on = v.slice(s - 2, s) === '**' && v.slice(ev, ev + 2) === '**';
+				else if (k.id === 'kursiv') k.on = v.slice(s - 1, s) === '*' && v.slice(ev, ev + 1) === '*';
+				else if (k.id === 'hevet') k.on = v.slice(s - 2, s) === '^{' && v.slice(ev, ev + 1) === '}';
+				else if (k.id === 'liste') k.on = linje.startsWith('- ');
+				else if (k.id === 'bibelref') k.on = linje.startsWith('BIBELREF | ');
+				else if (k.id === 'fotnote') k.on = linje.startsWith('FOTNOTE | ');
+				else if (k.id === 'notat') k.on = /^@(N|n)OTAT ?/.test(linje);
+				else if (k.id === 'refreng') k.on = v.lastIndexOf('{{refreng}}', s) > -1 && v.indexOf('{{/refreng}}', s) > s;
+			}
+		} catch {}
+	}
 
 	function start() {
 		// auto-ferdig: lukk annen åpen CM6-tekstredigering
@@ -122,16 +147,16 @@
 		}
 	}
 
-	const knapper = $derived([
-		{ id: 'rolle', ikon: mdi('account-voice', 15), tittel: 'Rolle (hele linjen: prefiks, ellers {{r}}-markering)', handling: () => verktoy('rolle') },
-		{ id: 'fett', ikon: mdi('format-bold', 15), tittel: 'Fet (mod+B)', handling: () => verktoy('fett') },
-		{ id: 'kursiv', ikon: mdi('format-italic', 15), tittel: 'Kursiv (mod+I)', handling: () => verktoy('kursiv') },
-		{ id: 'hevet', ikon: mdi('format-superscript', 15), tittel: 'Hevet versnummer', handling: () => verktoy('hevet') },
-		{ id: 'liste', ikon: mdi('format-list-bulleted', 15), tittel: 'Punktliste (- tekst)', handling: () => verktoy('liste') },
-		{ id: 'refreng', ikon: mdi('repeat', 15), tittel: 'Refreng (avsnittsblokke)', handling: () => verktoy('refreng') },
-		{ id: 'bibelref', ikon: mdi('book-open-variant', 15), tittel: 'Bibelreferanse (BIBELREF | )', handling: () => verktoy('bibelref') },
-		{ id: 'fotnote', ikon: mdi('script-text-outline', 15), tittel: 'Liten tekstnotis (FOTNOTE | )', handling: () => verktoy('fotnote') },
-		{ id: 'notat', ikon: mdi('comment-quote-outline', 15), tittel: 'Notat (@NOTAT )', handling: () => verktoy('notat') },
+	const knapper = $state([
+		{ id: 'rolle', on: false, ikon: mdi('account-voice', 15), tittel: 'Rolle (hele linjen: prefiks, ellers {{r}}-markering)', handling: () => verktoy('rolle') },
+		{ id: 'fett', on: false, ikon: mdi('format-bold', 15), tittel: 'Fet (mod+B)', handling: () => verktoy('fett') },
+		{ id: 'kursiv', on: false, ikon: mdi('format-italic', 15), tittel: 'Kursiv (mod+I)', handling: () => verktoy('kursiv') },
+		{ id: 'hevet', on: false, ikon: mdi('format-superscript', 15), tittel: 'Hevet versnummer', handling: () => verktoy('hevet') },
+		{ id: 'liste', on: false, ikon: mdi('format-list-bulleted', 15), tittel: 'Punktliste (- tekst)', handling: () => verktoy('liste') },
+		{ id: 'refreng', on: false, ikon: mdi('repeat', 15), tittel: 'Refreng (avsnittsblokke)', handling: () => verktoy('refreng') },
+		{ id: 'bibelref', on: false, ikon: mdi('book-open-variant', 15), tittel: 'Bibelreferanse (BIBELREF | )', handling: () => verktoy('bibelref') },
+		{ id: 'fotnote', on: false, ikon: mdi('script-text-outline', 15), tittel: 'Liten tekstnotis (FOTNOTE | )', handling: () => verktoy('fotnote') },
+		{ id: 'notat', on: false, ikon: mdi('comment-quote-outline', 15), tittel: 'Notat (@NOTAT )', handling: () => verktoy('notat') },
 	]);
 
 	function done() {
