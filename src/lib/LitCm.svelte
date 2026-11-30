@@ -43,7 +43,9 @@
 		const linje = state.selection.main.head;
 		const aktivLinje = hybridModus ? state.doc.lineAt(linje).number - 1 : -1;
 		const tekst = state.doc.toString();
-		const nm = hybridModus ? litHybridMerker(tekst, aktivLinje, true) : litDekorasjoner(tekst);
+		// fase 9: WYSIWYG (hybridModus=false) skjuler syntaks + prefikser p
+		// ALLE linjer; hybrid (true) viser rå syntaks på markørlinjen—Obsidian-modell.
+		const nm = hybridModus ? litHybridMerker(tekst, aktivLinje, false) : litHybridMerker(tekst, -1, true);
 		if (hybridModus) console.log('[hybrid] aktivLinje=' + aktivLinje + ' antall=' + nm.length + ' skjul=' + nm.filter((x) => x.skjul).length + ' fim=');
 			for (const m of nm) {
 			try {
@@ -120,6 +122,25 @@
 			if (domMsg) console.log('[klokke] melding="' + domMsg + '" vertHar=' + !!vert);		}, 200);
 		return () => clearInterval(klokke);
 	});
+	/** Adapter-CM til redigering fra utsiden (verktøylinjen i Cm6Tekst):
+	 *  les/skriv verdi og seleksjon — samme grensesnitt som Cm6Kilde sin. */
+	export function cmApi() {
+		if (!view || view.isDestroyed) return null;
+		return {
+			ver: () => view.state.doc.toString(),
+			sel: () => ({ s: view.state.selection.main.from, e: view.state.selection.main.to }),
+			settVer: (v) => {
+				const l = view.state.doc.length;
+				view.dispatch({ changes: { from: 0, to: l, insert: v ?? '' } });
+			},
+			settSel: (s2, e2) => {
+				const at = Math.min(s2 ?? 0, view.state.doc.length);
+				view.dispatch({ selection: { anchor: at, head: Math.min(e2 ?? s2 ?? 0, view.state.doc.length) } });
+				view.focus();
+			},
+		};
+	}
+
 	onDestroy(() => { try { vert && vert.removeEventListener('keydown', fangKolon, true); } catch {} try { view && !view.isDestroyed && view.destroy(); } catch {} view = null; });
 
 	// hybrid-bryter i sanntid

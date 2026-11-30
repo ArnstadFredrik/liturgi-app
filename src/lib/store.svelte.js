@@ -38,7 +38,7 @@ export const app = $state({
 	forbRediger: false, // prekenforberedelse-modulen i sidemenyen (redigeringsmodulen) — standard AV
 	vimModus: true, // vim i CM6-editorer (appinnstilling, kan skrus av)
 	cm6Modus: true, // CM6-tekstredigering standard (A/B via Innstillinger)
-	cm6Hybrid: true, // WYSIWYG/live preview: syntaks og prefikser skjult
+	cm6Hybrid: false, // WYSIWYG/live preview: syntaks og prefikser skjult
  // CM6-riktekst (LitCm) i instr-feltet — fase 3: A/B, dev-modus, standard AV
 	forbFiler: null, // fil-listen som genereres per dag (null = standard) — leses fra db ved oppstart
 	forbFmt: 'md', // filformat for genereringen: 'md' eller 'docx'
@@ -293,7 +293,7 @@ export function loadStore() {
 			app.cm6Modus = (r?.value ?? '1') === '1';
 		});
 		window.liturgi?.dbGet?.('cm6Hybrid')?.then?.((r) => {
-			app.cm6Hybrid = (r?.value ?? '1') === '1';
+			app.cm6Hybrid = (r?.value ?? '0') === '1';
 		});
 	window.liturgi?.dbGet?.('forbRediger')?.then?.((r) => {
 		app.forbRediger = (r?.value ?? '0') === '1';

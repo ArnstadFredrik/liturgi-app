@@ -10,10 +10,12 @@
 	import { litHtml } from '$lib/lit.js';
 	import { app, markDirty } from '$lib/store.svelte.js';
 	import LitCm from './LitCm.svelte';
+	import Cm6Verktoy from './Cm6Verktoy.svelte';
 
 	let { value = $bindable(''), kind = 'lit', plassholder = '[Klikk for å skrive]', startRedigering = false, visFerdig = true, hybrid = false } = $props();
 
 	let rediger = $state(false);
+	let cm6ref = $state(null);
 	const cls = $derived(kind === 'instr' ? 'instr' : kind === 'etikett' ? 'etikett' : 'lit-text');
 	let api = { __cm: true, done: () => {}, __gone: false };
 
@@ -32,6 +34,74 @@
 		rediger = true;
 	}
 
+	/** Verktøylinje (fase 9.2): setter/fjerner md-rails rundt seleksjonen
+	 *  og bytter linjeprefikser — via LitCm sin cmApi. */
+	function verktoy(cmd) {
+		const api = cm6ref && cm6ref.cmApi ? cm6ref.cmApi() : null;
+		console.log('[verktoy] cmd=' + cmd + ' api=' + !!api + ' sel=' + JSON.stringify(api ? api.sel() : null));
+		if (!api) return;
+		const v = api.ver();
+		const q = api.sel();
+		const s = Math.min(q.s, q.e), ev = Math.max(q.s, q.e);
+		const linjeStart = v.lastIndexOf('\n', s - 1) + 1;
+		const linjeSlutt0 = v.indexOf('\n', ev);
+		const linjeSlutt = linjeSlutt0 === -1 ? v.length : linjeSlutt0;
+		const linje = v.slice(linjeStart, linjeSlutt);
+		let ny = v, nySel = { s, ev };
+		if (cmd === 'fett' || cmd === 'kursiv') {
+			const md = cmd === 'fett' ? '**' : '*';
+			if (v.slice(s - md.length, s) === md && v.slice(ev, ev + md.length) === md) {
+				ny = v.slice(0, s - md.length) + v.slice(s, ev) + v.slice(ev + md.length);
+				nySel = { s: s - md.length, ev: ev - md.length };
+			} else {
+				ny = v.slice(0, s) + md + v.slice(s, ev) + md + v.slice(ev);
+				nySel = { s: s + md.length, ev: ev + md.length };
+			}
+		} else if (cmd === 'hevet') {
+			if (v.slice(s - 2, s) === '^{' && v.slice(ev, ev + 1) === '}') {
+				ny = v.slice(0, s - 2) + v.slice(s, ev) + v.slice(ev + 1);
+				nySel = { s: s - 2, ev: ev - 2 };
+			} else {
+				ny = v.slice(0, s) + '^{' + v.slice(s, ev) + '}' + v.slice(ev);
+				nySel = { s: s + 2, ev: ev + 2 };
+			}
+		} else if (cmd === 'bibelref' || cmd === 'notat') {
+			const pref = cmd === 'bibelref' ? 'BIBELREF | ' : '@NOTAT ';
+			const prefNokel = cmd === 'bibelref' ? 'BIBELREF |' : '@NOTAT';
+			if (linje.startsWith(prefNokel)) {
+				ny = v.slice(0, linjeStart) + linje.replace(/^(BIBELREF \| |@NOTAT ?)/, '') + v.slice(linjeSlutt);
+				nySel = { s: linjeStart, ev: linjeStart };
+			} else {
+				ny = v.slice(0, linjeStart) + pref + linje + v.slice(linjeSlutt);
+				nySel = { s: linjeStart + pref.length, ev: linjeSlutt + pref.length };
+			}
+		} else if (cmd === 'refreng') {
+			const A = v.lastIndexOf('{{refreng}}', s), B = v.indexOf('{{/refreng}}', s);
+			if (A !== -1 && B !== -1 && A < s) {
+				ny = v.slice(0, A) + v.slice(A + '{{refreng}}\n'.length > A + 11 ? A + 11 : A + 11, B === -1 ? v.length : B).length ? v.replace('{{refreng}}\n', '').replace('\n{{/refreng}}', '') : v;
+				ny = v.replace('{{refreng}}\n', '').replace('\n{{/refreng}}', '');
+				nySel = { s: A, ev: A };
+			} else {
+				ny = v.slice(0, linjeStart) + '{{refreng}}\n' + linje + (linje.endsWith('\n') ? '' : '\n') + '{{/refreng}}\n' + v.slice(linjeSlutt);
+				nySel = { s: linjeStart, ev: linjeStart };
+			}
+		}
+		if (ny !== v) {
+			api.settVer(ny);
+			api.settSel(nySel.s, nySel.ev);
+			markDirty();
+		}
+	}
+
+	const knapper = $derived([
+		{ id: 'fett', etikett: 'B', tittel: 'Fet (mod+B)', handling: () => verktoy('fett') },
+		{ id: 'kursiv', etikett: 'K', tittel: 'Kursiv (mod+I)', handling: () => verktoy('kursiv') },
+		{ id: 'hevet', etikett: 'x²', tittel: 'Hevet versnummer', handling: () => verktoy('hevet') },
+		{ id: 'bibelref', etikett: 'BIBELREF', tittel: 'Bibeltekstlinje', handling: () => verktoy('bibelref') },
+		{ id: 'notat', etikett: '@NOTAT', tittel: 'Notat (rød kursiv)', handling: () => verktoy('notat') },
+		{ id: 'refreng', etikett: 'Refreng', tittel: 'Refreng-blokke', handling: () => verktoy('refreng') },
+	]);
+
 	function done() {
 		rediger = false;
 		api.__gone = false;
@@ -41,13 +111,25 @@
 </script>
 
 {#if rediger}
-	<div class="cmt-vert" class:cmt-instr={kind === 'instr'}>
+	<div class="cmt-vert" class:cmt-instr={kind === 'instr'}
+		onkeydown={(e) => {
+			// snarveier (fase 9.3): mod+B / mod+I
+			if ((e.metaKey || e.ctrlKey) && !e.shiftKey && (e.key === 'b' || e.key === 'i')) {
+				e.preventDefault();
+				verktoy(e.key === 'b' ? 'fett' : 'kursiv');
+			}
+		}}
+	>
+		{#if !hybrid}
+			<Cm6Verktoy knapper={knapper} />
+		{/if}
 		<LitCm
+		bind:this={cm6ref}
 		bind:value={value}
 		kind={kind}
 		hybrid={hybrid}
 		vimAktiv={app.vimModus}
-		type={hybrid ? 'hybrid' : 'riktekst'}
+		type={hybrid ? 'hybrid' : 'wysiwyg'}
 		onAvslutt={done}
 	/>
 		{#if visFerdig}
