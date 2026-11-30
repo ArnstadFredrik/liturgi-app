@@ -50,7 +50,11 @@
 		// (try/catch tyste og klippet skjul-dekorene — derav synlige merker).
 		const deko = [];
 		for (const m of nm) {
-			if (m.klasse) deko.push(Decoration.mark({ class: m.klasse }).range(m.from, m.to));
+			if (!m.klasse) continue;
+			// @codemirror/view docs: replace UTEN widget skjuler rekkevidden
+			// helt — uavhengig av CSS. Farge-klasser beholder mark.
+			if (m.klasse === 'lit-skjul') deko.push(Decoration.replace({}).range(m.from, m.to));
+			else deko.push(Decoration.mark({ class: m.klasse }).range(m.from, m.to));
 		}
 		return Decoration.set(deko, true);}
 
