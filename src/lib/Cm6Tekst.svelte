@@ -188,6 +188,7 @@
 		vimAktiv={app.vimModus}
 		type={hybrid ? 'hybrid' : 'wysiwyg'}
 		onAvslutt={done}
+		onSel={taImotSel}
 	/>
 		{#if visFerdig}
 			<div class="cmt-ferdig">
