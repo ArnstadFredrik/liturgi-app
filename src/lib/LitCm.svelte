@@ -39,21 +39,20 @@
 	const hybridRom = new Compartment();
 
 	function bygg(state, hybridModus) {
-		const b = new RangeSetBuilder();
 		const linje = state.selection.main.head;
 		const aktivLinje = hybridModus ? state.doc.lineAt(linje).number - 1 : -1;
 		const tekst = state.doc.toString();
 		// fase 9: WYSIWYG (hybridModus=false) skjuler syntaks + prefikser p
 		// ALLE linjer; hybrid (true) viser rå syntaks på markørlinjen—Obsidian-modell.
 		const nm = hybridModus ? litHybridMerker(tekst, aktivLinje, false) : litHybridMerker(tekst, -1, true);
-		if (hybridModus) console.log('[hybrid] aktivLinje=' + aktivLinje + ' antall=' + nm.length + ' skjul=' + nm.filter((x) => x.skjul).length + ' fim=');
-			for (const m of nm) {
-			try {
-				if (m.klasse) b.add(m.from, m.to, Decoration.mark({ class: m.klasse }));
-			} catch {}
+// NB: Decoration.set(arr, true) tillater overlapping; RangeSetBuilder
+		// kastet for linjenivå-mark (@NOTAT/BIBELREF-linjer) + innvendige skjul
+		// (try/catch tyste og klippet skjul-dekorene — derav synlige merker).
+		const deko = [];
+		for (const m of nm) {
+			if (m.klasse) deko.push(Decoration.mark({ class: m.klasse }).range(m.from, m.to));
 		}
-		return b.finish();
-	}
+		return Decoration.set(deko, true);}
 
 	// ':' fanges i capture-fasen på containeren — replit-vim fanger
 	// keydown i ViewPlugin-handlere, CM-keymap kommer for sent.
