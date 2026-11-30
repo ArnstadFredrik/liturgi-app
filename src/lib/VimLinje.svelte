@@ -15,7 +15,11 @@
 	let domMelding = $state('');
 	$effect(() => {
 		const k = setInterval(() => {
-			try { const el = document.querySelector('.cm-vim-message'); domMelding = el ? el.textContent : ''; } catch { domMelding = ''; }
+			try {
+			const el = document.querySelector('.cm-vim-message');
+			const burn = window.__cmVimMelding;
+			domMelding = burn && (Date.now() - burn.tid) < 2600 ? burn.tekst : (el ? el.textContent : '');
+		} catch { domMelding = ''; }
 		}, 160);
 		return () => clearInterval(k);
 	});

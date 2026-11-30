@@ -12,7 +12,7 @@
 	import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 	import { litDekorasjoner, litHybridMerker } from './lit-widgets.js';
 	import { vim } from '@replit/codemirror-vim';
-	import { registrerEx, vimTilstand, kjorEx } from './cm6-ex.js';
+	import { registrerEx, vimTilstand, kjorEx, fangMeldinger } from './cm6-ex.js';
 	import VimLinje from './VimLinje.svelte';
 
 	let { value = $bindable(''), kind = 'lit', plassholder = '', hybrid = false, vimAktiv = true, type = 'riktekst', onAvslutt = null, markDirty = () => {} } = $props();
@@ -104,6 +104,7 @@
 				oppdater,
 			],
 		});
+		fangMeldinger(view);
 		registrerEx(view, { lagre: () => markDirty(), avslutt: () => onAvslutt && onAvslutt() });
 		// fokus umiddelbart ved (åpning): klikk på feltet gir caret uten ekstra klikk
 		requestAnimationFrame(() => { try { view && !view.isDestroyed && view.focus(); } catch {} });

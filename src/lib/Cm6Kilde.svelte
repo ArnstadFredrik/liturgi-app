@@ -12,7 +12,7 @@
 	import { vim } from '@replit/codemirror-vim';
 	import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 	import { litDekorasjoner } from './lit-widgets.js';
-	import { registrerEx, vimTilstand, kjorEx } from './cm6-ex.js';
+	import { registrerEx, vimTilstand, kjorEx, fangMeldinger } from './cm6-ex.js';
 	import VimLinje from './VimLinje.svelte';
 
 	let { value = $bindable(''), vimAktiv = false, type = 'kilde', onAvslutt = null, onSel = null, lagreHandler = () => {}, endret = () => {} } = $props();
@@ -85,6 +85,7 @@
 				oppdater,
 			],
 		});
+		fangMeldinger(view);
 		registrerEx(view, { lagre: () => lag(), avslutt: () => onAvslutt && onAvslutt() });
 		requestAnimationFrame(() => { try { view && !view.isDestroyed && view.focus(); } catch {} });
 		// vektklokke for badge (mode-endring uten doc/selection-endring)
