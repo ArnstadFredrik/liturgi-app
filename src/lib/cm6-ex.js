@@ -48,8 +48,14 @@ export function fangMeldinger(view) {
 		if (!CodeMirror || !CodeMirror.prototype || !CodeMirror.prototype.openNotification) return;
 		CodeMirror.prototype.openNotification = function (template) {
 			try {
-				const el = template && template.querySelectorAll ? template.querySelectorAll('.cm-vim-message') : [];
-				if (el.length) window.__cmVimMelding = { tekst: el[0].textContent, tid: Date.now() };
+// showConfirm gir SELVE .cm-vim-message-elementet som template (ikke en
+				// innpakning) — sjekk elementet selv først, så etterkommere.
+				let el = null;
+				if (template) {
+					if (template.classList && template.classList.contains('cm-vim-message')) el = template;
+					else if (template.querySelector) el = template.querySelector('.cm-vim-message');
+				}
+				if (el) window.__cmVimMelding = { tekst: el.textContent, tid: Date.now() };
 			} catch {}
 			return () => {};
 		};
