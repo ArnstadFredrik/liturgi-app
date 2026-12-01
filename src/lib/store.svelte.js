@@ -562,6 +562,7 @@ export function createService(name, date, tplId, include, kirkeaar, tekster, val
 	s.visInstr = true;
 	s.visRoles = true;
 	s.visSalmeinfo = true;
+	s.notater = ''; // notatfeltet på Oversikt-fanen
 	// navneforslag: tom navn → «[dato] - [gudstjeneste|Gravferd] - [Kirkeårsdag]»
 	// (kirkeårsdag bare for gudstjenester — gravferd har ingen)
 	const typeNavn = s.liturgiType === 'gravferd' ? 'Gravferd' : s.liturgiType === 'vigsel' ? 'Vigsel' : 'Gudstjeneste';

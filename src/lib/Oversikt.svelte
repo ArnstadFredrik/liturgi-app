@@ -85,8 +85,9 @@
 	$effect(() => {
 		if (app.visning === 'oversikt' && app.kind === 'service') {
 			synkLenkedeSeksjoner(app.current);
-			// notatfeltet: tom streng som utgangspunkt (EditableText forventer tekst)
-			app.current.notater = app.current.notater ?? '';
+			// NB: aldri les+skriv samme felt her (notater normaliseres ved
+			// dok-åpning i dokumentValg/createService) — en $effect som skriver
+			// en variabel den selv leser kan gå i selvutløsende løkke.
 		}
 	});
 	let visningForklart = $state(true);

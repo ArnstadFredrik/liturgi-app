@@ -316,6 +316,7 @@ function dokumentValg(data) {
 	data.visInstr = data.visInstr ?? true;
 	data.visRoles = data.visRoles ?? true;
 	data.visSalmeinfo = data.visSalmeinfo ?? true;
+	if (data.sections) data.notater = data.notater ?? ''; // notatfeltet (Oversikt)
 }
 
 /** Bytt til en allerede åpen gudstjeneste. */
