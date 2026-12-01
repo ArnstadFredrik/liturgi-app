@@ -18,7 +18,7 @@
 						"text": "",
 						"instr": "Mens det ringes sammen, tar liturgen plass i koret.",
 						"alts": [],
-						"optional": true,
+						"optional": false,
 						"selAlt": 0
 					},
 					{
@@ -28,7 +28,7 @@
 						"text": "",
 						"instr": "Som preludium kan det fremføres egnet instrumentalmusikk, korsang eller solosang. Preludiet kan være forspill til første salme.",
 						"alts": [],
-						"optional": true,
+						"optional": false,
 						"selAlt": 0
 					},
 					{
@@ -38,7 +38,7 @@
 						"text": "",
 						"instr": "Denne salmen kan eventuelt flyttes til etter ledd 4.",
 						"alts": [],
-						"optional": true,
+						"optional": false,
 						"salmeNr": "",
 						"salmeTittel": ""
 					},
@@ -121,7 +121,7 @@
 						"text": "",
 						"instr": "Et kort minneord holdes av liturgen eller av en representant for de pårørende. Det bør inneholde noen biografiske momenter med særlig vekt på hva avdødes liv har betydd for dem som stod ham/henne nær, og for andre livssammenhenger han/hun har stått i.\nHer kan følge korte hilsninger, pålegging av blomster og/eller krans og eventuelt andre minnehandlinger, som opplesning, musikk, lystenning o. a.",
 						"alts": [],
-						"optional": true,
+						"optional": false,
 						"selAlt": 0
 					},
 					{
@@ -363,7 +363,7 @@
 						"text": "",
 						"instr": "Kort tale over et av de oppleste skriftordene eller over en annen høvelig tekst.",
 						"alts": [],
-						"optional": true,
+						"optional": false,
 						"selAlt": 0
 					},
 					{
@@ -466,7 +466,7 @@
 						"text": "",
 						"instr": "Før postludiet kan det fremføres et musikkinnslag, vokalt eller instrumentalt. Under postludiet bæres kisten ut.",
 						"alts": [],
-						"optional": true,
+						"optional": false,
 						"selAlt": 0
 					}
 				]
@@ -481,7 +481,7 @@
 						"text": "",
 						"instr": "Før ledd 16 Salme plasseres kisten på senkeapparatet eller på planker o.l. over graven og blir stående der inntil ledd 19 Senkning finner sted.\nHvor det er praksis, kan kisten senkes helt ned i graven med en gang før salmen (ledd 16) synges.",
 						"alts": [],
-						"optional": true,
+						"optional": false,
 						"selAlt": 0
 					},
 					{
@@ -572,7 +572,7 @@
 						"text": "",
 						"instr": "Som hovedregel senkes kisten helt ned.",
 						"alts": [],
-						"optional": true,
+						"optional": false,
 						"selAlt": 0
 					},
 					{
@@ -635,7 +635,7 @@
 						"text": "",
 						"instr": "Gravferdshandlingen ovenfor (ledd 1–13) avsluttes med jordpåkastelse (ledd 19–23). Rent unntaksvis kan denne ordningen følges også i kirke/kapell, se Alminnelige bestemmelser punkt 8.",
 						"alts": [],
-						"optional": true,
+						"optional": false,
 						"selAlt": 0
 					},
 					{
@@ -645,7 +645,7 @@
 						"text": "",
 						"instr": "I rom hvor senkning ikke er praktisk mulig, bør kisten føres bort under postludiet.",
 						"alts": [],
-						"optional": true,
+						"optional": false,
 						"selAlt": 0
 					},
 					{
@@ -702,7 +702,7 @@
 						"text": "",
 						"instr": "I rom hvor senkning ikke er praktisk mulig, bør kisten føres bort under postludiet.",
 						"alts": [],
-						"optional": true,
+						"optional": false,
 						"selAlt": 0
 					}
 				],

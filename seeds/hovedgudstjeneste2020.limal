@@ -35,7 +35,7 @@
 						"id": "s1",
 						"type": "instruks",
 						"heading": "1 Forberedelse",
-						"optional": true,
+						"optional": false,
 						"text": "@NOTAT Kirkerommet er åpent en stund før gudstjenesten, med anledning til stillhet, lystenning og bønn.\n@NOTAT Klokkeringing\n@NOTAT Her eller etter ledd 3 Hilsen kan det være kort informasjon om dagens gudstjeneste ved medliturg eller liturg. Informasjonen avsluttes med:\n{{r}}ML |{{/r}} La oss være stille for Gud.\n@NOTAT Kort stillhet. Tre klokkeslag.",
 						"enabled": true,
 						"alts": [],
@@ -226,7 +226,7 @@
 						"id": "o0",
 						"type": "instruks",
 						"heading": "Inngang til Ordet",
-						"optional": true,
+						"optional": false,
 						"text": "I andre hovedgudstjenester enn høymessen kan det være to lesninger, eller én lesning (evangeliet). Menigheten står under evangelielesningen og sitter under de øvrige lesningene.\n{{r}}L/ML |{{/r}} La oss høre Herrens ord.",
 						"alts": [],
 						"selAlt": 0
@@ -546,7 +546,7 @@
 						"id": "nattverd-prefasjon",
 						"type": "tekst",
 						"heading": "* 21 Prefasjon",
-						"optional": true,
+						"optional": false,
 						"text": "",
 						"alts": [
 							{
@@ -650,7 +650,7 @@
 						"id": "nattverd-epiklese",
 						"type": "tekst",
 						"heading": "Epiklese",
-						"optional": true,
+						"optional": false,
 						"text": "",
 						"alts": [
 							{
@@ -688,7 +688,7 @@
 						"id": "nattverd-verba",
 						"type": "tekst",
 						"heading": "Innstiftelsesordene VERBA",
-						"optional": true,
+						"optional": false,
 						"text": "",
 						"alts": [
 							{
@@ -736,7 +736,7 @@
 						"id": "nattverd-avslutning",
 						"type": "tekst",
 						"heading": "Avslutning",
-						"optional": true,
+						"optional": false,
 						"text": "",
 						"alts": [
 							{
@@ -849,7 +849,7 @@
 						"id": "e24",
 						"type": "salme",
 						"heading": "* 24 Salme",
-						"optional": true,
+						"optional": false,
 						"instr": "Salmen kan flyttes til Postludium/Utgangsprosesjon, ledd 27."
 					},
 					{
@@ -896,7 +896,7 @@
 						"id": "e27",
 						"type": "instruks",
 						"heading": "* 27 Postludium/Utgangsprosesjon",
-						"optional": true,
+						"optional": false,
 						"instr": "Dersom det er utgangsprosesjon, kan menigheten følge etter prosesjonen. I stedet for postludium kan det synges en salme mens menigheten går ut.",
 						"text": "",
 						"alts": [],

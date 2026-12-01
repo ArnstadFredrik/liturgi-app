@@ -63,7 +63,7 @@
 						"id": "konf21-4",
 						"type": "tekst",
 						"heading": "2 Inngangssalme",
-						"optional": true,
+						"optional": false,
 						"instr": "Menigheten står under prosesjon, Inngangssalme og Hilsen.",
 						"text": "",
 						"alts": [],
@@ -73,7 +73,7 @@
 						"id": "konf21-5",
 						"type": "tekst",
 						"heading": "3 Hilsen",
-						"optional": true,
+						"optional": false,
 						"instr": "Før de to første alternativene til inngangsord kan liturgen si: Kjære menighet.\nOm kort informasjon om dagens gudstjeneste ikke er gitt under ledd 1, kan den gis her.",
 						"alts": [
 							{
@@ -206,7 +206,7 @@
 						"id": "konf21-15",
 						"type": "tekst",
 						"heading": "12 Evangelium",
-						"optional": true,
+						"optional": false,
 						"instr": "Halleluja\nEvangelielesningen innledes med hallelujaomkved eller et salmevers med hallelujaomkved.\nMenigheten står under halleluja, lesning og respons.\nDet kan være evangelieprosesjon. Den som bærer boken kan ledsages av lysbærere.\nSe hallelujaomkved i N13: 977.1 – 7.  Også Lovprisning/Benedicamus i ledd 25 kan benyttes som hallelujaomkved. Omtale av halleluja og tractus i finnes i Gudstjenesteboken under ledd 12 Evangelium.\n\nRespons\nHallelujaomkved gjentas, eller det synges en kort salme eller et annet svarledd ved menighet eller kor.",
 						"text": "{{r}}L/ML |{{/r}} Det står skrevet i evangeliet etter …\n(Lesningen avsluttes med:)\n{{r}}L/ML |{{/r}} Slik lyder det hellige evangelium.",
 						"alts": [],
@@ -422,7 +422,7 @@
 						"id": "nattverd-prefasjon",
 						"type": "tekst",
 						"heading": "* 21 Prefasjon",
-						"optional": true,
+						"optional": false,
 						"text": "",
 						"alts": [
 							{
@@ -514,7 +514,7 @@
 						"id": "nattverd-epiklese",
 						"type": "tekst",
 						"heading": "Epiklese",
-						"optional": true,
+						"optional": false,
 						"text": "",
 						"alts": [
 							{
@@ -552,7 +552,7 @@
 						"id": "nattverd-verba",
 						"type": "tekst",
 						"heading": "Innstiftelsesordene VERBA",
-						"optional": true,
+						"optional": false,
 						"text": "",
 						"alts": [
 							{
@@ -600,7 +600,7 @@
 						"id": "nattverd-avslutning",
 						"type": "tekst",
 						"heading": "Avslutning",
-						"optional": true,
+						"optional": false,
 						"text": "",
 						"alts": [
 							{

@@ -4503,19 +4503,45 @@ export const DEAKTIVERTE_MALER = [
 		"kind": "template",
 		"name": "Gudstjenestemal Bakke og Gyland 2025",
 		"description": "Lokal grunnordning for Bakke og Gyland menighet",
-		"sections": 		[
+		"sections": [
 			{
 				"title": "I. Samling",
 				"items": [
 					{
 						"id": "l-1",
 						"type": "instruks",
-						"heading": "Forberedelse",
+						"heading": "Klokkeringing",
 						"text": "",
-						"instr": "Klokkeringing\n\nInformasjon om dagens gudstjeneste\n\nTre klokkeslag",
+						"instr": "",
 						"alts": [],
 						"enabled": true,
 						"selAlt": 0
+					},
+					{
+						"id": "ixd81bmd",
+						"type": "tekst",
+						"heading": "Informasjon om dagens gudstjeneste",
+						"text": "",
+						"instr": "",
+						"alts": [],
+						"selAlt": null,
+						"enabled": true,
+						"optional": false,
+						"salmeNr": "",
+						"salmeTittel": ""
+					},
+					{
+						"id": "icwpwqa7",
+						"type": "tekst",
+						"heading": "Tre klokkeslag",
+						"text": "",
+						"instr": "",
+						"alts": [],
+						"selAlt": null,
+						"enabled": true,
+						"optional": false,
+						"salmeNr": "",
+						"salmeTittel": ""
 					},
 					{
 						"id": "l-2",
@@ -4569,7 +4595,7 @@ export const DEAKTIVERTE_MALER = [
 						"type": "tekst",
 						"heading": "Dagens bønn/Samlingsbønn",
 						"text": "",
-						"instr": "Samlingsbønn velges. Den lokale Bakke og Gyland-bønnen har egen innledning; de tre samlingsbønnene innledes med «ML | La oss be.» og avsluttes med «ML | Gud, vi ber. / A | Amen.»",
+						"instr": "",
 						"alts": [
 							{
 								"label": "Samlingsbønn 1",
@@ -4598,7 +4624,7 @@ export const DEAKTIVERTE_MALER = [
 						"avslutningAlts": [
 							{
 								"label": "Avslutning",
-								"text": "{{r}}ML |{{/r}} Gud, vi ber.\n{{r}}A |{{/r}} Amen."
+								"text": "{{r}}ML |{{/r}} Amen."
 							}
 						]
 					},
@@ -4639,7 +4665,7 @@ export const DEAKTIVERTE_MALER = [
 						"introAlts": [
 							{
 								"label": "Bakke og Gyland",
-								"text": "{{r}}L |{{/r}} Vår Herre Jesus Kristus sier: Du skal elske Herren din Gud av hele ditt hjerte\nog av hele din sjel og av all din forstand. Dette er det største og første budet.\nMen det andre er like stort: Du skal elske din neste som deg selv.\nBIBELREF | Matt 22,37-39"
+								"text": "{{r}}L |{{/r}} Vår Herre Jesus Kristus sier: *Du skal elske Herren din Gud av hele ditt hjerte\nog av hele din sjel og av all din forstand. Dette er det største og første budet.\nMen det andre er like stort: Du skal elske din neste som deg selv.*\nBIBELREF | Matt 22,37-39"
 							},
 							{
 								"label": "La oss bøye oss og bekjenne",
@@ -4661,7 +4687,7 @@ export const DEAKTIVERTE_MALER = [
 						"avslutningAlts": [
 							{
 								"label": "Løftesord 1 Joh 1,9",
-								"text": "{{r}}L |{{/r}} Guds ord sier: Dersom vi bekjenner våre synder, er han trofast og rettferdig, så han tilgir oss syndene og renser oss for all urett.\nBIBELREF | 1 Joh 1,9"
+								"text": "{{r}}L |{{/r}} Guds ord sier: *Dersom vi bekjenner våre synder, er han trofast og rettferdig, så han tilgir oss syndene og renser oss for all urett.*\nBIBELREF | 1 Joh 1,9"
 							},
 							{
 								"label": "Løftesord Sal 103,11-12",
@@ -4735,7 +4761,7 @@ export const DEAKTIVERTE_MALER = [
 						"instr": "Dåp i hovedgudstjenesten skjer normalt her. Forbered dåpsvann, dåpslys og verger.",
 						"alts": [],
 						"optional": false,
-						"enabled": false,
+						"enabled": true,
 						"selAlt": 0
 					},
 					{
@@ -4772,14 +4798,14 @@ export const DEAKTIVERTE_MALER = [
 					{
 						"id": "l-14",
 						"type": "salme",
-						"heading": "Dåp: Evt. dåpssalme",
+						"heading": "Evt. dåpssalme",
 						"text": "",
 						"instr": "",
 						"alts": [],
 						"optional": false,
 						"salmeNr": "",
 						"salmeTittel": "",
-						"enabled": false
+						"enabled": true
 					},
 					{
 						"id": "l-15",
@@ -4806,12 +4832,19 @@ export const DEAKTIVERTE_MALER = [
 						"id": "l-17",
 						"type": "tekst",
 						"heading": "Forsakelsen og troen",
-						"text": "{{r}}L |{{/r}} La oss sammen bekjenne forsakelsen og troen som vi døpes til.\nAlle reiser seg.\n{{r}}A |{{/r}} Jeg forsaker djevelen og alle hans gjerninger og alt hans vesen.\nJeg tror på Gud Fader, den allmektige,\nhimmelens og jordens skaper.\nJeg tror på Jesus Kristus,\nGuds enbårne Sønn, vår Herre,\nsom ble unnfanget ved Den hellige ånd,\nfødt av jomfru Maria,\npint under Pontius Pilatus,\nkorsfestet, død og begravet,\nfór ned til dødsriket,\nstod opp fra de døde tredje dag,\nfór opp til himmelen,\nsitter ved Guds, den allmektige Faders høyre hånd,\nskal derfra komme igjen\nfor å dømme levende og døde.\nJeg tror på Den hellige ånd,\nen hellig, allmenn kirke,\nde helliges samfunn,\nsyndenes forlatelse,\nlegemets oppstandelse\nog det evige liv.\nAmen.",
+						"text": "{{r}}A |{{/r}} Jeg forsaker djevelen og alle hans gjerninger og alt hans vesen.\n\nJeg tror på Gud Fader, den allmektige,\nhimmelens og jordens skaper.\n\nJeg tror på Jesus Kristus,\nGuds enbårne Sønn, vår Herre,\nsom ble unnfanget ved Den hellige ånd,\nfødt av jomfru Maria,\npint under Pontius Pilatus,\nkorsfestet, død og begravet,\nfór ned til dødsriket,\nstod opp fra de døde tredje dag,\nfór opp til himmelen,\nsitter ved Guds, den allmektige Faders høyre hånd,\nskal derfra komme igjen\nfor å dømme levende og døde.\n\nJeg tror på Den hellige ånd,\nen hellig, allmenn kirke,\nde helliges samfunn,\nsyndenes forlatelse,\nlegemets oppstandelse\nog det evige liv.\nAmen.",
 						"instr": "",
 						"alts": [],
 						"optional": false,
 						"bibDup": true,
-						"selAlt": 0
+						"selAlt": 0,
+						"introAlts": [
+							{
+								"label": "Innledning",
+								"text": "{{r}}L |{{/r}} La oss sammen bekjenne forsakelsen og troen som vi døpes til.\nFOTNOTE | Alle reiser seg."
+							}
+						],
+						"selIntro": 0
 					},
 					{
 						"id": "l-18",
@@ -4901,7 +4934,7 @@ export const DEAKTIVERTE_MALER = [
 					{
 						"id": "l-24",
 						"type": "salme",
-						"heading": "Dåp: Evt. dåpssalme e.l.",
+						"heading": "Evt. dåpssalme e.l.",
 						"text": "",
 						"instr": "",
 						"alts": [],
@@ -4910,6 +4943,9 @@ export const DEAKTIVERTE_MALER = [
 						"salmeTittel": "",
 						"enabled": true
 					}
+				],
+				"alternativer": [
+					"dåp"
 				]
 			},
 			{
@@ -4948,10 +4984,6 @@ export const DEAKTIVERTE_MALER = [
 						"introAlts": [
 							{
 								"label": "Innledning",
-								"text": "[Første Lesetekst]"
-							},
-							{
-								"label": "Innledning",
 								"text": "{{r}}ML | {{/r}}Det står skrevet i..."
 							}
 						],
@@ -4969,7 +5001,7 @@ export const DEAKTIVERTE_MALER = [
 					{
 						"id": "l-27",
 						"type": "salme",
-						"heading": "Salme",
+						"heading": "Salme mellom lesningene",
 						"text": "",
 						"instr": "",
 						"alts": [],
@@ -4998,10 +5030,6 @@ export const DEAKTIVERTE_MALER = [
 						"alts": [],
 						"optional": false,
 						"introAlts": [
-							{
-								"label": "Innledning",
-								"text": "[Andre Lesning]"
-							},
 							{
 								"label": "Innledning",
 								"text": "{{r}}ML | {{/r}}Det står skrevet i..."
@@ -5034,7 +5062,7 @@ export const DEAKTIVERTE_MALER = [
 					{
 						"id": "l-29",
 						"type": "tekst",
-						"heading": "Halleluja",
+						"heading": "Halleluja (977.5)",
 						"text": "{{r}}L |{{/r}} La oss høre det hellige evangelium\n{{r}}M |{{/r}} Halleluja, Halleluja, Halleluja, Halleluja",
 						"instr": "",
 						"alts": [],
@@ -5051,17 +5079,13 @@ export const DEAKTIVERTE_MALER = [
 						"introAlts": [
 							{
 								"label": "Innledning",
-								"text": "[Evangelium]"
-							},
-							{
-								"label": "Innledning",
-								"text": "{{r}}ML | {{/r}}Det står skrevet i evangeliet etter ..."
+								"text": "{{r}}L | {{/r}}Det står skrevet i evangeliet etter ..."
 							}
 						],
 						"avslutningAlts": [
 							{
 								"label": "Avslutning",
-								"text": "{{r}}ML |{{/r}} Slik lyder det Hellige evangelium"
+								"text": "{{r}}L |{{/r}} Slik lyder det Hellige evangelium"
 							}
 						],
 						"selIntro": 0,
@@ -5159,7 +5183,7 @@ export const DEAKTIVERTE_MALER = [
 						"alts": [
 							{
 								"label": "Bakke og Gyland",
-								"text": "{{r}}ML/L |{{/r}} Vår Far i himmelen.\nTakk for at du skapte oss, og jorden vi bor på.\nTakk for at du kjenner og elsker oss alle.\nHjelp oss til å ta vare på hverandre\nog på alt det du har skapt.\nGud, vi ber.\n{{r}}M |{{/r}} Menighetssvar\n\n{{r}}ML/L |{{/r}} Kjære Jesus.\nDu kom til jorden og ble menneske som oss.\nDu fant venner du kunne glede deg sammen med\nog gråte hos.\nTakk for evnen vår til vennskap.\nLa alle mennesker finne noen de kan stole på.\nDu har vist oss at hvert eneste menneske\ner viktig og verdifullt.\nVær hos alle som lider.\nLær oss å kjempe mot undertrykkelse og urett.\nGud, vi ber.\n{{r}}M |{{/r}} Menighetssvar\n\n{{r}}ML/L |{{/r}} Gode hellige Ånd.\nDu har kalt oss til å være din kirke.\nKom til oss med dine gaver,\nså vi kan være lys og salt i verden.\nVis oss veien vi skal gå,\nog gi oss vilje og kraft til å gå den.\nGud, vi ber.\n{{r}}M |{{/r}} Menighetssvar\n\n{{r}}ML/L |{{/r}} Bønnelapp på alteret...\nGud, vi ber.\n{{r}}M |{{/r}} Menighetssvar"
+								"text": "{{r}}ML/L |{{/r}} Vår Far i himmelen.\nTakk for at du skapte oss, og jorden vi bor på.\nTakk for at du kjenner og elsker oss alle.\nHjelp oss til å ta vare på hverandre\nog på alt det du har skapt.\nGud, vi ber.\n{{r}}M |{{/r}} Menighetssvar\n\n{{r}}ML/L |{{/r}} Kjære Jesus.\nDu kom til jorden og ble menneske som oss.\nDu fant venner du kunne glede deg sammen med\nog gråte hos.\nTakk for evnen vår til vennskap.\nLa alle mennesker finne noen de kan stole på.\nDu har vist oss at hvert eneste menneske\ner viktig og verdifullt.\nVær hos alle som lider.\nLær oss å kjempe mot undertrykkelse og urett.\nGud, vi ber.\n{{r}}M |{{/r}} Menighetssvar\n\n{{r}}ML/L |{{/r}} Gode hellige Ånd.\nDu har kalt oss til å være din kirke.\nKom til oss med dine gaver,\nså vi kan være lys og salt i verden.\nVis oss veien vi skal gå,\nog gi oss vilje og kraft til å gå den.\nGud, vi ber.\n{{r}}M |{{/r}} Menighetssvar"
 							},
 							{
 								"label": "Menighetssvar: Herre, hør vår bønn.",
@@ -5189,6 +5213,34 @@ export const DEAKTIVERTE_MALER = [
 						"avslutningAlts": [],
 						"selIntro": 0,
 						"selAvsl": 0
+					},
+					{
+						"id": "i032lh8j",
+						"type": "tekst",
+						"heading": "Siste Forbønn",
+						"text": "{{r}}L/ML | {{/r}}Vi takker for at vi får bo i Norge, \nog ber for våre familier og venner og naboer, \nfor skolen og barnehagen her på Sira og alle som bor og arbeider her. \nGud du ser oss og det vi tenker på, \ndet vi er glade for og synes er vanskelig. \nVær med oss i dag, og hjelp oss å være der for mennesker vi møter.\nGud vi ber.\n{{r}}M | {{/r}}Menighetssvar",
+						"instr": "",
+						"alts": [],
+						"selAlt": null,
+						"enabled": true,
+						"optional": false,
+						"salmeNr": "",
+						"salmeTittel": "",
+						"delGruppe": "bakke"
+					},
+					{
+						"id": "iynztgfe",
+						"type": "tekst",
+						"heading": "Siste Forbønn",
+						"text": "{{r}}L/ML | {{/r}}Vi ber for de som bor og arbeider her i Gyland,\nfor våre familier og venner, for alle i barnehagen og på skolen. \nVi ber om at de som bor her skal ha meningsfulle hverdager, \nog hjelp oss til å være der for menneskene rundt oss som har det vanskelig. \nLa alle finne venner å være sammen med.\nGud vi ber.\n{{r}}M |{{/r}} Menighetssvar",
+						"instr": "",
+						"alts": [],
+						"selAlt": null,
+						"enabled": true,
+						"optional": false,
+						"salmeNr": "",
+						"salmeTittel": "",
+						"delGruppe": "gyland"
 					},
 					{
 						"id": "i349rohs",
@@ -5265,7 +5317,7 @@ export const DEAKTIVERTE_MALER = [
 					{
 						"id": "l-40",
 						"type": "tekst",
-						"heading": "Takkeofferet i dag - Bakke",
+						"heading": "Takkeofferet i dag",
 						"instr": "",
 						"alts": [
 							{
@@ -5288,14 +5340,12 @@ export const DEAKTIVERTE_MALER = [
 						],
 						"selIntro": 0,
 						"text": "",
-						"alternativer": [
-							"bakke"
-						]
+						"delGruppe": "bakke"
 					},
 					{
 						"id": "ivv4cits",
 						"type": "tekst",
-						"heading": "Takkeofferet i dag - Gyland",
+						"heading": "Takkeofferet i dag",
 						"text": "",
 						"instr": "",
 						"enabled": true,
@@ -5320,109 +5370,192 @@ export const DEAKTIVERTE_MALER = [
 							}
 						],
 						"selIntro": 0,
-						"alternativer": [
-							"gyland"
-						]
+						"delGruppe": "gyland"
 					}
 				]
 			},
 			{
 				"title": "III. Nattverd",
+				"alternativer": [
+					"nattverd"
+				],
 				"items": [
 					{
-						"id": "l-41",
-						"type": "salme",
-						"heading": "Nattverdsalme",
-						"text": "",
-						"instr": "Bordet dekkes. Brød og vin settes fram.",
+						"id": "ium2huy8",
+						"type": "instruks",
+						"heading": "Forberedelse",
+						"text": "@NOTAT Bordet dekkes. Brød legges på disken og vin helles i begeret. Takkofferet kan samles inn her. \n@NOTAT Ofringen avsluttes med: L | Velsignet er du, Gud. Din er jorden og alt som fyller den. … Ta imot oss og våre gaver i Jesu navn. Amen.",
+						"instr": " ",
 						"alts": [],
+						"selAlt": null,
+						"enabled": true,
 						"optional": false,
 						"salmeNr": "",
-						"salmeTittel": "",
-						"enabled": true
+						"salmeTittel": ""
 					},
 					{
-						"id": "l-42",
+						"id": "n20",
+						"type": "salme",
+						"heading": "Nattverdsalme",
+						"instr": ""
+					},
+					{
+						"id": "nattverd-prefasjonsdialog",
 						"type": "tekst",
-						"heading": "Hilsen prefasjonsdialog",
-						"text": "{{r}}L |{{/r}} Herren være med dere.\n{{r}}M  reiser seg og synger |{{/r}} Og med deg være Herren.\n{{r}}L |{{/r}} Løft deres hjerter.\n{{r}}M |{{/r}} Vi løfter våre hjerter til Herren.\n{{r}}L |{{/r}} La oss takke Herren vår Gud.\n{{r}}M |{{/r}} Det er verdig og rett.",
-						"instr": "",
-						"alts": [],
+						"heading": "Prefasjonsdialog",
 						"optional": false,
-						"bibDup": true,
-						"selAlt": 0
+						"text": "{{r}}L  synger eller sier |{{/r}} Herren være med dere.\n{{r}}M reiser seg og synger | {{/r}}*Og med deg være Herren.*\n{{r}}L |{{/r}} Løft deres hjerter.\n{{r}}M |{{/r}} *Vi løfter våre hjerter til Herren.*\n{{r}}L |{{/r}} La oss takke Herren vår Gud.\n{{r}}M |{{/r}} *Det er verdig og rett.*",
+						"alts": [],
+						"selAlt": null
 					},
 					{
-						"id": "l-43",
+						"id": "nattverd-prefasjon",
 						"type": "tekst",
-						"heading": "Innledende lovprisning prefasjon",
+						"heading": "21 Prefasjon",
+						"optional": false,
 						"text": "",
-						"instr": "",
 						"alts": [
 							{
-								"label": "Bakke og Gyland",
-								"text": "I sannhet verdig og rett er det at vi alltid og alle steder takker deg, allmektige Gud, evige Far, ved Jesus Kristus, vår Herre, han som du sendte til frelse for verden, for at vi ved hans død skulle få tilgivelse for syndene og ved hans oppstandelse vinne det evige liv. Ved ham lovsynger englene din herlighet, og din menighet i himmelen og på jorden priser ditt navn med samstemmig jubel. Med dem vil også vi forene våre røster og tilbedende synge:",
-								"bibDup": true
+								"label": "Advent",
+								"text": "I sannhet verdig og rett er det at vi alltid og alle steder takker deg, allmektige Gud, evige Far, ved Jesus Kristus, vår Herre, han som du sendte til frelse for verden for å oppfylle de løfter du gav ditt folk gjennom profetene. Ved ham lovsynger englene din herlighet, og din menighet i himmelen og på jorden priser ditt navn med samstemmig jubel. Med dem vil også vi forene våre røster og tilbedende synge:"
+							},
+							{
+								"label": "Jul og Maria budskapsdag",
+								"text": "I sannhet verdig og rett er det at vi alltid og alle steder takker deg, allmektige Gud, evige Far, ved Jesus Kristus, vår Herre, han som for vår skyld ble menneske for at vi skulle bli dine barn, frelst ut av mørket og inn i ditt underfulle lys. Ved ham lovsynger englene din herlighet, og din menighet i himmelen og på jorden priser ditt navn med samstemmig jubel. Med dem vil også vi forene våre røster og tilbedende synge:"
+							},
+							{
+								"label": "Åpenbaringstiden",
+								"text": "I sannhet verdig og rett er det at vi alltid og alle steder takker deg, allmektige Gud, evige Far, ved Jesus Kristus, vår Herre, han som åpenbarte din herlighet for verden, så den som følger ham ikke skal vandre i mørket, men ha lys og evig liv. Ved ham lovsynger englene din herlighet, og din menighet i himmelen og på jorden priser ditt navn med samstemmig jubel. Med dem vil også vi forene våre røster og tilbedende synge:"
+							},
+							{
+								"label": "Faste",
+								"text": "I sannhet verdig og rett er det at vi alltid og alle steder takker deg, allmektige Gud, evige Far, ved Jesus Kristus, vår Herre, han som elsket oss og gav seg selv for oss, så han ble lydig til døden, ja døden på korset. Ved ham lovsynger englene din herlighet, og din menighet i himmelen og på jorden priser ditt navn med samstemmig jubel. Med dem vil også vi forene våre røster og tilbedende synge:"
+							},
+							{
+								"label": "Påske",
+								"text": "I sannhet verdig og rett er det at vi alltid og alle steder takker deg, allmektige Gud, evige Far, ved Jesus Kristus, vår Herre. Han er det rette påskelam, som har båret våre synder, og ved sin oppstandelse har han seiret over døden. Ved ham lovsynger englene din herlighet, og din menighet i himmelen og på jorden priser ditt navn med samstemmig jubel. Med dem vil også vi forene våre røster og tilbedende synge:"
+							},
+							{
+								"label": "Kristi himmelfartsdag og søndag før pinse",
+								"text": "I sannhet verdig og rett er det at vi alltid og alle steder takker deg, allmektige Gud, evige Far, ved Jesus Kristus, vår Herre, han som fór opp til himmelen og nå sitter ved din høyre hånd. Ved ham lovsynger englene din herlighet, og din menighet i himmelen og på jorden priser ditt navn med samstemmig jubel. Med dem vil også vi forene våre røster og tilbedende synge:"
+							},
+							{
+								"label": "Pinse",
+								"text": "I sannhet verdig og rett er det at vi alltid og alle steder takker deg, allmektige Gud, evige Far, ved Jesus Kristus, vår Herre, han som troner ved din høyre hånd og har sendt Den hellige ånd over sine vitner, så ditt folk kan juble av glede og forkynne dine store gjerninger på mange tungemål. Ved ham lovsynger englene din herlighet, og din menighet i himmelen og på jorden priser ditt navn med samstemmig jubel. Med dem vil også vi forene våre røster og tilbedende synge:"
+							},
+							{
+								"label": "Treenighetstiden 1",
+								"text": "I sannhet verdig og rett er det at vi alltid og alle steder takker deg, allmektige Gud, evige Far, ved Jesus Kristus, vår Herre, han som du sendte til frelse for verden, for at vi ved hans død skulle få tilgivelse for syndene og ved hans oppstandelse vinne det evige liv. Ved ham lovsynger englene din herlighet, og din menighet i himmelen og på jorden priser ditt navn med samstemmig jubel. Med dem vil også vi forene våre røster og tilbedende synge:"
+							},
+							{
+								"label": "Treenighetstiden 2",
+								"text": "I sannhet verdig og rett er det at vi alltid og alle steder takker deg, allmektige Gud, evige Far, ved Jesus Kristus, vår Herre. Han er det levende brød som kommer ned fra himmelen og gir verden liv, så den som kommer til ham, ikke skal hungre, og den som tror på ham, aldri skal tørste. Ved ham lovsynger englene din herlighet, og din menighet i himmelen og på jorden priser ditt navn med samstemmig jubel. Med dem vil også vi forene våre røster og tilbedende synge:"
+							},
+							{
+								"label": "Treenighetstiden 3",
+								"text": "I sannhet verdig og rett er det at vi alltid og alle steder takker deg, allmektige Gud, evige Far, ved Jesus Kristus, vår Herre, han som kom til oss med himlenes rike og forkynte det glade budskap, så syndere får sitte til bords i ditt rike. Ved ham lovsynger englene din herlighet, og din menighet i himmelen og på jorden priser ditt navn med samstemmig jubel. Med dem vil også vi forene våre røster og tilbedende synge:"
+							},
+							{
+								"label": "Treenighetstiden 4",
+								"text": "I sannhet verdig og rett er det at vi alltid og alle steder takker deg, allmektige Gud, evige Far, ved Jesus Kristus, vår Herre, han som gjorde oss til sine disipler og lovte å være med oss alle dager inntil verdens ende. Ved ham lovsynger englene din herlighet, og din menighet i himmelen og på jorden priser ditt navn med samstemmig jubel. Med dem vil også vi forene våre røster og tilbedende synge:"
+							},
+							{
+								"label": "Allehelgensdag, martyrdager",
+								"text": "I sannhet verdig og rett er det at vi alltid og alle steder takker deg, allmektige Gud, evige Far, ved Jesus Kristus, vår Herre, han som var frelser og forbilde for alle dine hellige som har fullført løpet og bevart troen. Ved ham lovsynger englene din herlighet, og din menighet i himmelen og på jorden priser ditt navn med samstemmig jubel. Med dem vil også vi forene våre røster og tilbedende synge:"
 							},
 							{
 								"label": "Nattverdbønn a (omarbeidet fra høymessen 1977)",
-								"text": "PREFASJON | I sannhet verdig og rett er det at vi alltid og alle steder takker deg, allmektige Gud, evige Far, ved Jesus Kristus, vår Herre, han som du sendte til frelse for verden, for at vi ved hans død skulle få tilgivelse for syndene og ved hans oppstandelse vinne det evige liv. Ved ham lovsynger englene din herlighet, og din menighet i himmelen og på jorden priser ditt navn med samstemmig jubel. Med dem vil også vi forene våre røster og tilbedende synge:\nSANCTUS\nEPIKLESE | Vi priser deg, hellige Gud, himmelens og jordens Skaper, du som har elsket verden og gitt din Sønn, Jesus Kristus, for at han skulle frelse oss fra synd og død og vinne deg et hellig folk.\n{{r}}L |{{/r}} Vi ber deg: Send din Ånd over disse gaver, så vi kan ta imot Jesus Kristus i brødet og vinen.\nVERBA | Vår Herre Jesus Kristus, i den natt da han ble forrådt, tok han et brød, takket, brøt det, gav disiplene og sa: Ta imot og spis! Dette er min kropp som gis for dere. Gjør dette til minne om meg. Likeså tok han begeret etter måltidet, takket, ga dem og sa: Drikk alle av det! Dette beger er den nye pakt i mitt blod, som utøses for dere så syndene blir tilgitt. Gjør dette så ofte som dere drikker det, til minne om meg.\nTROENS MYSTERIUM\nAVSLUTNING | Nådige Gud, vi feirer dette måltidet med glede og takk for din Sønns fullbrakte offer, i troen på hans seierrike oppstandelse og himmelfart og i forventning om hans gjenkomst i herlighet. Vi ber deg: Fyll oss med din Ånd og kjærlighet, så vi kan gjenkjenne Kristus i den som sulter og tørster. Lær oss å elske hverandre som han har elsket oss, og la oss en gang samles hos deg i ditt fullendte rike."
+								"text": "I sannhet verdig og rett er det at vi alltid og alle steder takker deg, allmektige Gud, evige Far, ved Jesus Kristus, vår Herre, han som du sendte til frelse for verden, for at vi ved hans død skulle få tilgivelse for syndene og ved hans oppstandelse vinne det evige liv. Ved ham lovsynger englene din herlighet, og din menighet i himmelen og på jorden priser ditt navn med samstemmig jubel. Med dem vil også vi forene våre røster og tilbedende synge:"
 							},
 							{
 								"label": "Nattverdbønn b (etter Hippolyt, 200-tallet)",
-								"text": "PREFASJON | Vi takker deg, Gud, ved din elskede Sønn Jesus Kristus. Han er det evige Ord, og ved dette Ord skapte du alt. Da tiden var inne, sendte du ham til verden som frelser og befrier. For dette priser vi deg, sammen med alle dine hellige i himmelen og på jorden:\nSANCTUS\nEPIKLESE | Vi priser deg Gud for Jesus Kristus, din tjener. Han kom fra himmelen, og ved Den hellige ånd og jomfru Maria ble han menneske av kjøtt og blod. Han oppfylte din vilje da han strakte ut sine hender på korsets tre. Slik tilintetgjorde han døden, brøt ondskapens lenker og åpenbarte oppstandelsen fra de døde. Derfor minnes vi hans død og oppstandelse når vi bærer brødet og vinen fram for deg.\n{{r}}L |{{/r}} Vi ber deg: Send din hellige Ånd over disse gaver, så de for oss blir livets brød og frelsens beger.\nVERBA | Vår Herre Jesus Kristus, i den natt da han ble forrådt, tok han et brød, takket, brøt det, gav disiplene og sa: Ta imot og spis! Dette er min kropp som gis for dere. Gjør dette til minne om meg. Likeså tok han begeret etter måltidet, takket, ga dem og sa: Drikk alle av det! Dette beger er den nye pakt i mitt blod, som utøses for dere så syndene blir tilgitt. Gjør dette så ofte som dere drikker det, til minne om meg.\nTROENS MYSTERIUM\nAVSLUTNING | La alle som får del i brødet og vinen, forenes til ett. Fyll oss med din hellige Ånd og grunnfest oss i sannheten, så vi kan prise deg i din hellige kirke nå og i all evighet."
+								"text": "Vi takker deg, Gud, ved din elskede Sønn Jesus Kristus. Han er det evige Ord, og ved dette Ord skapte du alt. Da tiden var inne, sendte du ham til verden som frelser og befrier. For dette priser vi deg, sammen med alle dine hellige i himmelen og på jorden:"
 							},
 							{
 								"label": "Nattverdbønn c (paulinske tekster)",
-								"text": "PREFASJON | Å, dyp av rikdom og visdom og kunnskap hos deg, Gud! Himlene forteller om din herlighet, og jorden vitner om dine henders verk. Sammen med de troende gjennom alle tider vil vi prise ditt hellige navn:\nSANCTUS\nEPIKLESE | Hellig og barmhjertig er du, Gud, som ikke vendte deg bort da mennesket syndet, men gav løfte til Abraham om velsignelse for alle folkeslag. Mektig og trofast er du, som befridde ditt folk fra trelldom, og fornyet løftene gjennom profetene.\nDa tiden var inne, sendte du din Sønn, født av Maria, for å kjøpe oss fri og gi oss retten til å være dine barn.\nVed hans død på korset forsonte du alt med deg selv og skapte fred, og ved hans oppstandelse ble døden overvunnet.\n{{r}}L |{{/r}} Vi ber deg: Send din Ånd over disse dine gaver. Foren oss i troen på din nåde, så vi kan ta imot Jesu legeme og blod til forsoning og fred, og forkynne hans død til han kommer.\nVERBA | Vår Herre Jesus Kristus, i den natt da han ble forrådt, tok han et brød, takket, brøt det, gav disiplene og sa: Ta imot og spis! Dette er min kropp som gis for dere. Gjør dette til minne om meg. Likeså tok han begeret etter måltidet, takket, ga dem og sa: Drikk alle av det! Dette beger er den nye pakt i mitt blod, som utøses for dere så syndene blir tilgitt. Gjør dette så ofte som dere drikker det, til minne om meg.\nTROENS MYSTERIUM\nAVSLUTNING | Evige Gud, forny oss ved din Ånd. Sammen med alt som er skapt, venter vi med lengsel på å bli frigjort fra forgjengelighet og få del i den frihet som dine barn skal eie i herligheten. Fra deg og ved deg og til deg er alle ting. Deg være ære i all evighet!"
+								"text": "Å, dyp av rikdom og visdom og kunnskap hos deg, Gud! Himlene forteller om din herlighet, og jorden vitner om dine henders verk. Sammen med de troende gjennom alle tider vil vi prise ditt hellige navn:"
 							},
 							{
 								"label": "Nattverdbønn d (Emmausfortellingen, Luk 24)",
-								"text": "PREFASJON | Vi priser deg, evige Gud, du som har skapt verden og alt som er i den. Det er i deg vi lever, beveger oss og er til. Sammen med din menighet i himmelen og på jorden lovsynger vi ditt hellige navn:\nSANCTUS\nEPIKLESE | Vi takker deg, all godhets kilde. Du sendte din Sønn. Han ble korsfestet og stod opp fra de døde. Han åpnet skriftene og åpenbarte seg for sine venner da han brøt brødet og gav dem.\n{{r}}L |{{/r}} Nå ber vi deg: La din hellige Ånd komme over brødet og vinen, så våre øyne åpnes, og vi kjenner ham igjen som vår korsfestede og oppstandne Frelser.\nVERBA | Vår Herre Jesus Kristus, i den natt da han ble forrådt, tok han et brød, takket, brøt det, gav disiplene og sa: Ta imot og spis! Dette er min kropp som gis for dere. Gjør dette til minne om meg. Likeså tok han begeret etter måltidet, takket, ga dem og sa: Drikk alle av det! Dette beger er den nye pakt i mitt blod, som utøses for dere så syndene blir tilgitt. Gjør dette så ofte som dere drikker det, til minne om meg.\nTROENS MYSTERIUM\nAVSLUTNING | Hellige Gud, fyll oss med din Ånd. Gi oss brennende hjerter, så vi i undring og glede tar vare på ditt ord og viser barmhjertighet mot den som lider. Bli hos oss, også når vi tviler og sørger. Gå med oss, inntil savn og smerte har veket for evig jubel og lovsang."
+								"text": "Vi priser deg, evige Gud, du som har skapt verden og alt som er i den. Det er i deg vi lever, beveger oss og er til. Sammen med din menighet i himmelen og på jorden lovsynger vi ditt hellige navn:"
 							},
 							{
 								"label": "Nattverdbønn e (bearbeidet etter familiemessen 2003)",
-								"text": "PREFASJON | Vi takker deg, gode Gud, du som holder himmel og jord i dine hender. Du har skapt oss i ditt bilde og gitt oss livet i gave. Sammen med englene og din menighet i himmelen og på jorden lovsynger vi ditt hellige navn:\nSANCTUS\nEPIKLESE | Hellige Gud, vi takker deg for Jesus Kristus, verdens frelser. Han døde og stod opp igjen for å gi oss evig liv. Vi takker deg for dåpens gave, der vi blir født på ny, og for nattverden, der du samler oss som din store familie.\n{{r}}L |{{/r}} Vi ber deg: Send din hellige Ånd over brødet og vinen. Gjør oss til ett med hverandre og med Jesus Kristus.\nVERBA | Vår Herre Jesus Kristus, i den natt da han ble forrådt, tok han et brød, takket, brøt det, gav disiplene og sa: Ta imot og spis! Dette er min kropp som gis for dere. Gjør dette til minne om meg. Likeså tok han begeret etter måltidet, takket, ga dem og sa: Drikk alle av det! Dette beger er den nye pakt i mitt blod, som utøses for dere så syndene blir tilgitt. Gjør dette så ofte som dere drikker det, til minne om meg.\nTROENS MYSTERIUM\nAVSLUTNING | Gud, fyll oss med din Ånd. Ta oss alle i favn, slik en kjærlig mor samler barna sine om seg. La de små bli opphøyet og de sultne bli mettet med gode gaver.\nLiturgen og/eller ett eller flere barn synger eller sier: Sammen med alle dine barn ber vi den bønn som din Sønn har lært oss:"
+								"text": "Vi takker deg, gode Gud, du som holder himmel og jord i dine hender. Du har skapt oss i ditt bilde og gitt oss livet i gave. Sammen med englene og din menighet i himmelen og på jorden lovsynger vi ditt hellige navn:"
 							},
 							{
 								"label": "Nattverdbønn f (kort – ved særskilte anledninger)",
-								"text": "PREFASJON | Gode Gud, du har skapt oss og kalt oss ved navn. Du åpner din hånd og metter alt som lever med det gode. Sammen med din menighet i himmelen og på jorden lovsynger vi ditt hellige navn:\nSANCTUS\nEPIKLESE | Vi takker deg for Jesus Kristus, vår frelser. Han er det levende brød som kommer ned fra himmelen og gir verden liv.\n{{r}}L |{{/r}} Vi ber deg: Send din Ånd over oss og disse gaver, så vi kan ta imot Jesus Kristus i brødet og vinen.\nVERBA | Vår Herre Jesus Kristus, i den natt da han ble forrådt, tok han et brød, takket, brøt det, gav disiplene og sa: Ta imot og spis! Dette er min kropp som gis for dere. Gjør dette til minne om meg. Likeså tok han begeret etter måltidet, takket, ga dem og sa: Drikk alle av det! Dette beger er den nye pakt i mitt blod, som utøses for dere så syndene blir tilgitt. Gjør dette så ofte som dere drikker det, til minne om meg.\nTROENS MYSTERIUM\nAVSLUTNING | Sammen med alle dine barn ber vi den bønn som din Sønn har lært oss:"
+								"text": "Gode Gud, du har skapt oss og kalt oss ved navn. Du åpner din hånd og metter alt som lever med det gode. Sammen med din menighet i himmelen og på jorden lovsynger vi ditt hellige navn:"
 							},
 							{
 								"label": "Nattverdbønn g (Gudstjenesteboken 1992, Johannesordningen)",
-								"text": "PREFASJON | Evige, allmektige Gud, du holder himmel og jord i dine hender, du nevner oss alle ved navn, så vi skal tilhøre deg og være ditt folk på jorden. Sammen med de troende gjennom alle tider og med de himmelske hærskarer vil vi prise ditt hellige navn:\nSANCTUS\nEPIKLESE | Hellige Gud, uten ende er din miskunn, og evig er ditt herredømme. Du har fylt ditt skaperverk med lys og liv; himmelen og jorden er fulle av din herlighet. Gjennom Abraham lovte du å velsigne alle folkeslag. Du berget Israel, ditt utvalgte folk. Gjennom profetene fornyet du ditt løfte. Og da tiden var kommet, sendte du din Sønn, han som i ord og gjerning forkynte ditt rike og var lydig mot din vilje helt til døden.\n{{r}}L |{{/r}} Vi ber deg: Send din Ånd over disse gaver, så vi kan ta imot Jesus Kristus i brødet og vinen.\nVERBA | Vår Herre Jesus Kristus, i den natt da han ble forrådt, tok han et brød, takket, brøt det, gav disiplene og sa: Ta imot og spis! Dette er min kropp som gis for dere. Gjør dette til minne om meg. Likeså tok han begeret etter måltidet, takket, ga dem og sa: Drikk alle av det! Dette beger er den nye pakt i mitt blod, som utøses for dere så syndene blir tilgitt. Gjør dette så ofte som dere drikker det, til minne om meg.\n{{r}}L/ML |{{/r}} Derfor, så ofte som vi spiser dette brødet og drikker av begeret, forkynner vi Herrens død, inntil han kommer.\nTROENS MYSTERIUM\nAVSLUTNING | Derfor, barmhjertige Far, vil vi med dette brødet og dette begeret komme i hu at Herren gav sitt liv for oss. Og i troen på hans oppstandelse venter vi på at han kommer igjen i makt og herlighet og vil holde sitt store gjestebud sammen med sitt folk.\n{{r}}A |{{/r}} Amen, ja, kom, Herre Jesus.\n{{r}}L |{{/r}} Vi ber deg, allmektige Gud, gi oss din hellige Ånd. La oss kjenne kraften av Kristi oppstandelse, så vi som tar imot hans legeme og blod, kan leve til pris og ære for din herlighet og få del i den arven som de hellige får i lyset.\n{{r}}A |{{/r}} Amen, ja, kom, du Hellige Ånd.\n{{r}}L/ML |{{/r}} Foren vår bønn med bønnene fra dine tjenere alle steder og gjennom alle tider, og med forbønnen fra vår store øversteprest, som alltid ber for oss, inntil han kommer med seier, som Herren over alle ting. Ved ham og i ham og i samfunn med Den hellige ånd skal du ha all herlighet og ære, allmektige Far, evige Gud, nå og til evig tid."
+								"text": "Evige, allmektige Gud, du holder himmel og jord i dine hender, du nevner oss alle ved navn, så vi skal tilhøre deg og være ditt folk på jorden. Sammen med de troende gjennom alle tider og med de himmelske hærskarer vil vi prise ditt hellige navn:"
 							}
 						],
-						"optional": false,
 						"selAlt": 0
 					},
 					{
-						"id": "l-44",
+						"id": "nattverd-sanctus",
 						"type": "tekst",
-						"heading": "Hellig sanctus",
-						"text": "{{r}}A  synger |{{/r}} Hellig, hellig, hellig er Herren Sebaot.\nAll jorden er full av din herlighet. Hosianna i det høyeste.\nVelsignet være han som kommer i Herrens navn. Hosianna i det høyeste.",
-						"instr": "",
-						"alts": [],
+						"heading": "Sanctus",
 						"optional": false,
-						"bibDup": true,
+						"text": "",
+						"alts": [
+							{
+								"label": "Allmenn serie 1, 2, fest- og fasteserien",
+								"text": "{{r}}A |{{/r}} synger: Hellig, hellig, hellig, er Herren Sebaot. All jorden er full\nav din herlighet. Hosianna i det høyeste. Velsignet være han som kommer i Herrens navn. Hosianna i det høyeste."
+							},
+							{
+								"label": "Allmenn serie 3",
+								"text": "ML og A synger\n{{r}}ML |{{/r}} Hellig, hellig, hellig er Herren vår Gud.\n{{r}}A |{{/r}} Omkved: Hellig, hellig, hellig er Herren vår Gud.\n{{r}}ML |{{/r}} Du er Herre over himmel og jord.\n{{r}}A |{{/r}} Omkved\n{{r}}ML |{{/r}} Du er herlig og mektig og stor.\n{{r}}A |{{/r}} Omkved\n{{r}}ML |{{/r}} Du har sendt oss Jesus Kristus, din Sønn.\n{{r}}A |{{/r}} Omkved\n{{r}}ML |{{/r}} Velsignet han som kommer i Herrens navn.\n{{r}}A |{{/r}} Omkved"
+							}
+						],
 						"selAlt": 0
 					},
 					{
-						"id": "l-45",
+						"id": "nattverd-epiklese",
 						"type": "tekst",
-						"heading": "Påkallelse epiklese",
-						"text": "{{r}}L |{{/r}} Vi priser deg, hellige Gud, himmelens og jordens Skaper, du som har elsket verden og gitt din Sønn, Jesus Kristus,\nfor at han skulle frelse oss fra synd og død og vinne deg et hellig folk. Vi ber deg: Send din Ånd over disse gaver, så vi kan ta imot Jesus Kristus i brødet og vinen.",
-						"instr": "",
-						"alts": [],
+						"heading": "Epiklese",
 						"optional": false,
-						"bibDup": true,
+						"text": "",
+						"alts": [
+							{
+								"label": "Nattverdbønn a (omarbeidet fra høymessen 1977)",
+								"text": "Vi priser deg, hellige Gud, himmelens og jordens Skaper, du som har elsket verden og gitt din Sønn, Jesus Kristus, for at han skulle frelse oss fra synd og død og vinne deg et hellig folk.\n{{r}}L |{{/r}} Vi ber deg: Send din Ånd over disse gaver, så vi kan ta imot Jesus Kristus i brødet og vinen."
+							},
+							{
+								"label": "Nattverdbønn b (etter Hippolyt, 200-tallet)",
+								"text": "Vi priser deg Gud for Jesus Kristus, din tjener. Han kom fra himmelen, og ved Den hellige ånd og jomfru Maria ble han menneske av kjøtt og blod. Han oppfylte din vilje da han strakte ut sine hender på korsets tre. Slik tilintetgjorde han døden, brøt ondskapens lenker og åpenbarte oppstandelsen fra de døde. Derfor minnes vi hans død og oppstandelse når vi bærer brødet og vinen fram for deg.\n{{r}}L |{{/r}} Vi ber deg: Send din hellige Ånd over disse gaver, så de for oss blir livets brød og frelsens beger."
+							},
+							{
+								"label": "Nattverdbønn c (paulinske tekster)",
+								"text": "Hellig og barmhjertig er du, Gud, som ikke vendte deg bort da mennesket syndet, men gav løfte til Abraham om velsignelse for alle folkeslag. Mektig og trofast er du, som befridde ditt folk fra trelldom, og fornyet løftene gjennom profetene.\nDa tiden var inne, sendte du din Sønn, født av Maria, for å kjøpe oss fri og gi oss retten til å være dine barn.\nVed hans død på korset forsonte du alt med deg selv og skapte fred, og ved hans oppstandelse ble døden overvunnet.\n{{r}}L |{{/r}} Vi ber deg: Send din Ånd over disse dine gaver. Foren oss i troen på din nåde, så vi kan ta imot Jesu legeme og blod til forsoning og fred, og forkynne hans død til han kommer."
+							},
+							{
+								"label": "Nattverdbønn d (Emmausfortellingen, Luk 24)",
+								"text": "Vi takker deg, all godhets kilde. Du sendte din Sønn. Han ble korsfestet og stod opp fra de døde. Han åpnet skriftene og åpenbarte seg for sine venner da han brøt brødet og gav dem.\n{{r}}L |{{/r}} Nå ber vi deg: La din hellige Ånd komme over brødet og vinen, så våre øyne åpnes, og vi kjenner ham igjen som vår korsfestede og oppstandne Frelser."
+							},
+							{
+								"label": "Nattverdbønn e (bearbeidet etter familiemessen 2003)",
+								"text": "Hellige Gud, vi takker deg for Jesus Kristus, verdens frelser. Han døde og stod opp igjen for å gi oss evig liv. Vi takker deg for dåpens gave, der vi blir født på ny, og for nattverden, der du samler oss som din store familie.\n{{r}}L |{{/r}} Vi ber deg: Send din hellige Ånd over brødet og vinen. Gjør oss til ett med hverandre og med Jesus Kristus."
+							},
+							{
+								"label": "Nattverdbønn f (kort – ved særskilte anledninger)",
+								"text": "Vi takker deg for Jesus Kristus, vår frelser. Han er det levende brød som kommer ned fra himmelen og gir verden liv.\n{{r}}L |{{/r}} Vi ber deg: Send din Ånd over oss og disse gaver, så vi kan ta imot Jesus Kristus i brødet og vinen."
+							},
+							{
+								"label": "Nattverdbønn g (Gudstjenesteboken 1992, Johannesordningen)",
+								"text": "Hellige Gud, uten ende er din miskunn, og evig er ditt herredømme. Du har fylt ditt skaperverk med lys og liv; himmelen og jorden er fulle av din herlighet. Gjennom Abraham lovte du å velsigne alle folkeslag. Du berget Israel, ditt utvalgte folk. Gjennom profetene fornyet du ditt løfte. Og da tiden var kommet, sendte du din Sønn, han som i ord og gjerning forkynte ditt rike og var lydig mot din vilje helt til døden.\n{{r}}L |{{/r}} Vi ber deg: Send din Ånd over disse gaver, så vi kan ta imot Jesus Kristus i brødet og vinen."
+							}
+						],
 						"selAlt": 0
 					},
 					{
-						"id": "l-46",
+						"id": "nattverd-verba",
 						"type": "tekst",
-						"heading": "Innstiftelsesordene verba",
-						"instr": "",
+						"heading": "Innstiftelsesordene VERBA",
+						"optional": false,
+						"text": "",
 						"alts": [
 							{
 								"label": "Nattverdbønn a (omarbeidet fra høymessen 1977)",
@@ -5453,146 +5586,158 @@ export const DEAKTIVERTE_MALER = [
 								"text": "Vår Herre Jesus Kristus, i den natt da han ble forrådt, tok han et brød, takket, brøt det, gav disiplene og sa: Ta imot og spis! Dette er min kropp som gis for dere. Gjør dette til minne om meg. Likeså tok han begeret etter måltidet, takket, ga dem og sa: Drikk alle av det! Dette beger er den nye pakt i mitt blod, som utøses for dere så syndene blir tilgitt. Gjør dette så ofte som dere drikker det, til minne om meg.\n{{r}}L/ML |{{/r}} Derfor, så ofte som vi spiser dette brødet og drikker av begeret, forkynner vi Herrens død, inntil han kommer."
 							}
 						],
-						"optional": false,
-						"selAlt": 0,
-						"introAlts": [
-							{
-								"label": "Innledning",
-								"text": "{{r}}L |{{/r}} Vår Herre Jesus Kristus, i den natt da han ble forrådt, tok han et brød, takket, brøt det, gav disiplene og sa: Ta imot og spis! Dette er min kropp som gis for dere. Gjør dette til minne om meg. Likeså tok han begeret etter måltidet, takket, ga dem og sa: Drikk alle av det! Dette beger er den nye pakt i mitt blod som utøses for dere så syndene blir tilgitt. Gjør dette så ofte som dere drikker det, til minne om meg."
-							}
-						],
-						"selIntro": 0,
-						"text": ""
+						"selAlt": 0
 					},
 					{
-						"id": "l-47",
+						"id": "nattverd-troens-mysterium",
 						"type": "tekst",
 						"heading": "Troens mysterium",
-						"text": "{{r}}L |{{/r}} Stort er troens mysterium.\n{{r}}A |{{/r}} Kristus døde. Kristus stod opp. Kristus skal komme igjen.\n{{r}}A |{{/r}} Ham være ære for kjærligheten som er sterkere enn døden.",
-						"instr": "",
-						"alts": [],
 						"optional": false,
-						"bibDup": true,
-						"selAlt": 0
+						"text": "{{r}}L |{{/r}} Stort er troens mysterium.\n{{r}}A |{{/r}} Kristus døde. Kristus stod opp. Kristus skal komme igjen. Ham være ære for kjærligheten som er sterkere enn døden.",
+						"instr": "Synges eller fremsies.",
+						"alts": [],
+						"selAlt": null
 					},
 					{
-						"id": "l-48",
+						"id": "nattverd-avslutning",
 						"type": "tekst",
-						"heading": "Nattverdbønn",
-						"text": "{{r}}L |{{/r}} Nådige Gud, vi feirer dette måltid med glede og takk for din Sønns fullbrakte offer, i troen på hans seierrike oppstandelse og himmelfart og i forventning om hans gjenkomst i herlighet.\nVi ber deg: Fyll oss med din Ånd og kjærlighet, så vi kan gjenkjenne Kristus i den som sulter og tørster. Lær oss å elske hverandre som han har elsket oss, og la oss en gang samles hos deg i ditt fullendte rike.",
-						"instr": "",
-						"alts": [],
+						"heading": "Avslutning",
 						"optional": false,
-						"bibDup": true,
-						"selAlt": 0
-					},
-					{
-						"id": "l-49",
-						"type": "tekst",
-						"heading": "Fadervår (nattverden)",
-						"text": "{{r}}A |{{/r}} Vår Far i himmelen.\nLa navnet ditt helliges.\nLa riket ditt komme.\nLa viljen din skje på jorden slik som i himmelen.\nGi oss i dag vårt daglige brød,\nog tilgi oss vår skyld,\nslik også vi tilgir våre skyldnere.\nOg la oss ikke komme i fristelse,\nmen frels oss fra det onde.\nFor riket er ditt,\nog makten og æren i evighet.\nAmen.",
-						"instr": "",
-						"alts": [],
-						"optional": false,
-						"bibDup": true,
-						"selAlt": 0
-					},
-					{
-						"id": "l-50",
-						"type": "tekst",
-						"heading": "Fredshilsen pax",
-						"text": "{{r}}L |{{/r}} Guds fred være med dere.\n{{r}}M |{{/r}} Guds fred være med deg.",
-						"instr": "",
-						"alts": [],
-						"optional": false,
-						"bibDup": true,
-						"selAlt": 0
-					},
-					{
-						"id": "l-51",
-						"type": "tekst",
-						"heading": "Du Guds Lam agnus dei",
 						"text": "",
-						"instr": "",
 						"alts": [
 							{
-								"label": "Bakke og Gyland",
-								"text": "{{r}}A  synger | {{/r}}Du Guds Lam, som bærer verdens synder,\nmiskunne deg over oss.\nDu Guds Lam, som bærer verdens synder,\nmiskunne deg over oss.\nDu Guds Lam, som bærer verdens synder,\ngi oss din fred.",
-								"bibDup": true
+								"label": "Nattverdbønn a (omarbeidet fra høymessen 1977)",
+								"text": "Nådige Gud, vi feirer dette måltidet med glede og takk for din Sønns fullbrakte offer, i troen på hans seierrike oppstandelse og himmelfart og i forventning om hans gjenkomst i herlighet. Vi ber deg: Fyll oss med din Ånd og kjærlighet, så vi kan gjenkjenne Kristus i den som sulter og tørster. Lær oss å elske hverandre som han har elsket oss, og la oss en gang samles hos deg i ditt fullendte rike."
 							},
 							{
+								"label": "Nattverdbønn b (etter Hippolyt, 200-tallet)",
+								"text": "La alle som får del i brødet og vinen, forenes til ett. Fyll oss med din hellige Ånd og grunnfest oss i sannheten, så vi kan prise deg i din hellige kirke nå og i all evighet."
+							},
+							{
+								"label": "Nattverdbønn c (paulinske tekster)",
+								"text": "Evige Gud, forny oss ved din Ånd. Sammen med alt som er skapt, venter vi med lengsel på å bli frigjort fra forgjengelighet og få del i den frihet som dine barn skal eie i herligheten. Fra deg og ved deg og til deg er alle ting. Deg være ære i all evighet!"
+							},
+							{
+								"label": "Nattverdbønn d (Emmausfortellingen, Luk 24)",
+								"text": "Hellige Gud, fyll oss med din Ånd. Gi oss brennende hjerter, så vi i undring og glede tar vare på ditt ord og viser barmhjertighet mot den som lider. Bli hos oss, også når vi tviler og sørger. Gå med oss, inntil savn og smerte har veket for evig jubel og lovsang."
+							},
+							{
+								"label": "Nattverdbønn e (bearbeidet etter familiemessen 2003)",
+								"text": "Gud, fyll oss med din Ånd. Ta oss alle i favn, slik en kjærlig mor samler barna sine om seg. La de små bli opphøyet og de sultne bli mettet med gode gaver.\nLiturgen og/eller ett eller flere barn synger eller sier: Sammen med alle dine barn ber vi den bønn som din Sønn har lært oss:"
+							},
+							{
+								"label": "Nattverdbønn f (kort – ved særskilte anledninger)",
+								"text": "Sammen med alle dine barn ber vi den bønn som din Sønn har lært oss:"
+							},
+							{
+								"label": "Nattverdbønn g (Gudstjenesteboken 1992, Johannesordningen)",
+								"text": "Derfor, barmhjertige Far, vil vi med dette brødet og dette begeret komme i hu at Herren gav sitt liv for oss. Og i troen på hans oppstandelse venter vi på at han kommer igjen i makt og herlighet og vil holde sitt store gjestebud sammen med sitt folk.\n{{r}}A |{{/r}} Amen, ja, kom, Herre Jesus.\n{{r}}L |{{/r}} Vi ber deg, allmektige Gud, gi oss din hellige Ånd. La oss kjenne kraften av Kristi oppstandelse, så vi som tar imot hans legeme og blod, kan leve til pris og ære for din herlighet og få del i den arven som de hellige får i lyset.\n{{r}}A |{{/r}} Amen, ja, kom, du Hellige Ånd.\n{{r}}L/ML |{{/r}} Foren vår bønn med bønnene fra dine tjenere alle steder og gjennom alle tider, og med forbønnen fra vår store øversteprest, som alltid ber for oss, inntil han kommer med seier, som Herren over alle ting. Ved ham og i ham og i samfunn med Den hellige ånd skal du ha all herlighet og ære, allmektige Far, evige Gud, nå og til evig tid."
+							}
+						],
+						"selAlt": 0
+					},
+					{
+						"id": "n21b",
+						"type": "tekst",
+						"heading": "Fadervår",
+						"instr": "Fremsies eller synges (N13: 984.1 og 3, 985.1 og 3). Kan erstattes av Fadervår etter 1977- eller 1920-liturgiene.",
+						"text": "{{r}}A |{{/r}} Vår Far i himmelen! \nLa navnet ditt helliges. \nLa riket ditt komme.\nLa viljen din skje på jorden slik som i himmelen. \nGi oss i dag vårt daglige brød,\nog tilgi oss vår skyld, slik også vi tilgir våre skyldnere. \nOg la oss ikke komme i fristelse, \nmen frels oss fra det onde.\nFor riket er ditt og makten og æren i evighet. \nAmen.",
+						"alts": [],
+						"selAlt": 0
+					},
+					{
+						"id": "n22a",
+						"type": "tekst",
+						"heading": "Fredshilsen PAX",
+						"instr": "Menigheten står helt til de første går fram til nattverd. Her kan en føye til: L/ML | La oss hilse hverandre med et tegn på fred. Menigheten hilser hverandre med håndtrykk.",
+						"text": "{{r}}L |{{/r}} Guds fred være med dere.\n{{r}}M |{{/r}} Guds fred være med deg.",
+						"alts": [],
+						"selAlt": 0
+					},
+					{
+						"id": "n22b",
+						"type": "tekst",
+						"heading": "Du Guds Lam AGNUS DEI",
+						"alts": [
+							{
 								"label": "Allmenn serie 1, 2, fest- og fasteserien",
-								"text": "{{r}}A |{{/r}} Du Guds Lam, som bærer verdens synder, miskunne deg over oss.\nDu Guds Lam, som bærer verdens synder, miskunne deg over oss.\nDu Guds Lam, som bærer verdens synder, gi oss din fred.",
-								"bibDup": true
+								"text": "{{r}}A |{{/r}} Du Guds Lam, som bærer verdens synder, miskunne deg over oss.\nDu Guds Lam, som bærer verdens synder, miskunne deg over oss.\nDu Guds Lam, som bærer verdens synder, gi oss din fred."
 							},
 							{
 								"label": "Allmenn serie 3",
-								"text": "{{r}}ML |{{/r}} Amen, kom, Herre Jesus. A | Omkved: Amen, kom, Herre Jesus.\n{{r}}ML |{{/r}} Du er Lammet som bærer vår synd. A | Omkved\n{{r}}ML |{{/r}} Du er Lammet som gir oss din fred. A | Omkved\n{{r}}ML |{{/r}} Du er brødet som gir oss ditt liv. A | Omkved",
-								"bibDup": true
+								"text": "{{r}}ML |{{/r}} Amen, kom, Herre Jesus. A | Omkved: Amen, kom, Herre Jesus.\n{{r}}ML |{{/r}} Du er Lammet som bærer vår synd. A | Omkved\n{{r}}ML |{{/r}} Du er Lammet som gir oss din fred. A | Omkved\n{{r}}ML |{{/r}} Du er brødet som gir oss ditt liv. A | Omkved"
 							}
 						],
-						"optional": false,
-						"selAlt": 0
-					},
-					{
-						"id": "l-52",
-						"type": "tekst",
-						"heading": "Utdeling",
-						"text": "{{r}}L |{{/r}} Når vi nå skal feire nattverd sammen, (ta beger og kom til alterringen/få brød og dypp i begeret).\nKom for alt er gjort ferdig.\n{{r}}L |{{/r}} Kristi kropp, gitt for deg.\n{{r}}ML |{{/r}} Kristi blod, gitt for deg.",
-						"instr": "",
-						"alts": [],
-						"optional": false,
-						"selAlt": 0
-					},
-					{
-						"id": "l-53",
-						"type": "tekst",
-						"heading": "Fredsønske",
-						"text": "{{r}}L |{{/r}} Den korsfestede og oppstandne Jesus Kristus har nå gitt oss sin kropp og sitt blod som han gav til soning for alle våre synder.\nHan styrke oss og holde oss oppe i en sann tro til det evige liv.\n{{r}}L |{{/r}} Fred være med dere.",
-						"instr": "",
-						"alts": [],
-						"optional": false,
-						"selAlt": 0
-					},
-					{
-						"id": "l-54",
-						"type": "tekst",
-						"heading": "Måltidets avslutning",
 						"text": "",
+						"selAlt": 0
+					},
+					{
+						"id": "n22c",
+						"type": "tekst",
+						"heading": "Invitasjon og utdeling",
 						"instr": "",
+						"text": "",
 						"alts": [
 							{
-								"label": "Bakke og Gyland",
-								"text": "{{r}}L |{{/r}} La oss takke og be.\nVi takker deg, himmelske Far, for dine velsignede gaver.\nVi ber deg at du ved disse gavene vil bevare oss i troen på deg, forene oss i din kjærlighet og stadfeste i oss håpet om det evige liv, for Jesu Kristi skyld.\nAmen",
-								"bibDup": true
+								"label": "Kristi kropp",
+								"text": "{{r}}L |{{/r}} Kristi kropp, gitt for deg. \n{{r}}ML |{{/r}} Kristi blod, gitt for deg."
 							},
 							{
-								"label": "Takkebønn 1 (kan synges)",
-								"text": "{{r}}L/ML |{{/r}} Vi takker deg, himmelske Far, for dine velsignede gaver.\nVi ber deg at du ved disse gavene vil bevare oss i troen på deg, forene oss i din kjærlighet og stadfeste i oss håpet om det evige liv, for Jesu Kristi skyld.\n{{r}}M |{{/r}} Amen.",
-								"bibDup": true
-							},
-							{
-								"label": "Takkebønn 2",
-								"text": "{{r}}L/ML |{{/r}} Vi takker deg, visdommens Gud, for ditt måltids dype hemmelighet: Brødet vi har brutt, er ett. Din Sønn har gitt sitt liv for én verden og én menneskehet. Vi ber:\nA/L/ML | Hjelp oss å høre det ropet du har hørt, å se den nøden du har sett, og å elske vår neste som oss selv.",
-								"bibDup": true
-							},
-							{
-								"label": "Takkebønn 3",
-								"text": "{{r}}L/ML |{{/r}} Vi takker deg, nådige Gud, du som gjennom brødet og vinen har gitt oss del i Jesu Kristi seierrike død og oppstandelse. Vi ber:\nA/L/ML | Styrk oss ved din Ånd til vitnesbyrd og tjeneste i verden.",
-								"bibDup": true
-							},
-							{
-								"label": "Takkebønn 4",
-								"text": "{{r}}L/ML |{{/r}} Trofaste Gud, du som i dåpen har gitt oss barnekår og gjort oss til arvinger i ditt rike. Vi takker deg for dette måltidet, hvor du har gitt oss syndenes forlatelse og fornyet i oss troen på dine løfter. Vi ber:\nA/L/ML | Styrk oss ved din Ånd til vitnesbyrd og tjeneste i verden.",
-								"bibDup": true
+								"label": "Jesu legeme",
+								"text": "{{r}}L |{{/r}} Dette er Jesu legeme\n{{r}}ML |{{/r}} Dette er Jesu blod."
 							}
 						],
-						"optional": false,
 						"selAlt": 0,
 						"introAlts": [
 							{
 								"label": "Innledning",
-								"text": "{{r}}L/ML |{{/r}} La oss takke og be"
+								"text": "L | Kom, for alt er gjort ferdig.\nKan alternativt gis før Du Guds Lam synges.Instruks"
+							}
+						],
+						"selIntro": 0
+					},
+					{
+						"id": "ihzq5zi0",
+						"type": "tekst",
+						"heading": "Etter utdeling",
+						"text": "{{r}}L |{{/r}} Den korsfestede og oppstandne Jesus Kristus har nå gitt oss sin kropp og sitt blod som han gav til soning for alle våre synder.\n{{r}}A (eller L) | {{/r}}Han styrke oss og holde oss oppe i en sann tro til det evige liv.\n{{r}}L |{{/r}} Fred være med dere.",
+						"instr": "",
+						"alts": [],
+						"selAlt": null,
+						"enabled": true,
+						"optional": false,
+						"salmeNr": "",
+						"salmeTittel": ""
+					},
+					{
+						"id": "n23",
+						"type": "tekst",
+						"heading": "Måltidets avslutning – Takkebønn",
+						"instr": "Innledes med L/ML | La oss takke og be. Alteret ryddes.",
+						"alts": [
+							{
+								"label": "Takkebønn 1 (kan synges)",
+								"text": "{{r}}L/ML |{{/r}} Vi takker deg, himmelske Far, for dine velsignede gaver.\nVi ber deg at du ved disse gavene vil bevare oss i troen på deg, forene oss i din kjærlighet og stadfeste i oss håpet om det evige liv, for Jesu Kristi skyld.\n{{r}}M |{{/r}} Amen."
+							},
+							{
+								"label": "Takkebønn 2",
+								"text": "{{r}}L/ML |{{/r}} Vi takker deg, visdommens Gud, for ditt måltids dype hemmelighet: Brødet vi har brutt, er ett. Din Sønn har gitt sitt liv for én verden og én menneskehet. Vi ber:\nA/L/ML | Hjelp oss å høre det ropet du har hørt, å se den nøden du har sett, og å elske vår neste som oss selv."
+							},
+							{
+								"label": "Takkebønn 3",
+								"text": "{{r}}L/ML |{{/r}} Vi takker deg, nådige Gud, du som gjennom brødet og vinen har gitt oss del i Jesu Kristi seierrike død og oppstandelse. Vi ber:\nA/L/ML | Styrk oss ved din Ånd til vitnesbyrd og tjeneste i verden."
+							},
+							{
+								"label": "Takkebønn 4",
+								"text": "{{r}}L/ML |{{/r}} Trofaste Gud, du som i dåpen har gitt oss barnekår og gjort oss til arvinger i ditt rike. Vi takker deg for dette måltidet, hvor du har gitt oss syndenes forlatelse og fornyet i oss troen på dine løfter. Vi ber:\nA/L/ML | Styrk oss ved din Ånd til vitnesbyrd og tjeneste i verden."
+							}
+						],
+						"text": "",
+						"selAlt": 0,
+						"introAlts": [
+							{
+								"label": "Innledning",
+								"text": "{{r}}L/ML | {{/r}}La oss takke og be\n@NOTAT Alteret ryddes."
 							}
 						],
 						"selIntro": 0
@@ -5637,31 +5782,44 @@ export const DEAKTIVERTE_MALER = [
 						"id": "l-58",
 						"type": "tekst",
 						"heading": "Velsignelse",
-						"instr": "3x3 Bønneslag ved hver velsignelse.",
+						"instr": "",
 						"alts": [
 							{
 								"label": "Med lovprisning BENEDICAMUS",
-								"text": "{{r}}L/ML |{{/r}} La oss prise Herren.\n{{r}}M |{{/r}} Gud være lovet. Halleluja. Halleluja. Halleluja.\n{{r}}L |{{/r}} Herren velsigne deg og bevare deg.\nHerren la sitt ansikt lyse over deg og være deg nådig. Herren løfte sitt åsyn på deg og gi deg fred.\n{{r}}M |{{/r}} Amen. Amen. Amen."
-							},
-							{
-								"label": "Med hilsen SALUTATIO",
-								"text": "{{r}}L |{{/r}} Herren være med dere.\n{{r}}M |{{/r}} Og med deg være Herren.\n{{r}}L |{{/r}} Herren velsigne deg og bevare deg.\nHerren la sitt ansikt lyse over deg og være deg nådig. Herren løfte sitt åsyn på deg og gi deg fred.\n{{r}}M |{{/r}} Amen. Amen. Amen."
-							},
-							{
-								"label": "Ta imot velsignelsen",
-								"text": "{{r}}L |{{/r}} Ta imot velsignelsen.\n{{r}}L |{{/r}} Herren velsigne deg og bevare deg.\nHerren la sitt ansikt lyse over deg og være deg nådig. Herren løfte sitt åsyn på deg og gi deg fred.\n{{r}}M |{{/r}} Amen. Amen. Amen."
+								"text": "{{r}}L |{{/r}} Herren velsigne deg og bevare deg.\nHerren la sitt ansikt lyse over deg og være deg nådig. Herren løfte sitt åsyn på deg og gi deg fred.\n{{r}}M |{{/r}} Amen. Amen. Amen."
 							}
 						],
 						"optional": false,
 						"selAlt": 0,
 						"introAlts": [
 							{
-								"label": "Innledning",
-								"text": "{{r}}L |{{/r}} Herren velsigne deg og bevare deg.\nHerren la sitt ansikt lyse over deg og være deg nådig. \nHerren løfte sitt åsyn på deg og gi deg fred. ✝\n{{r}}M |{{/r}} Amen. Amen. Amen"
+								"label": "Med lovprisning BENEDICAMUS",
+								"text": "{{r}}L/ML |{{/r}} La oss prise Herren.\n{{r}}M |{{/r}} Gud være lovet. Halleluja. Halleluja. Halleluja."
+							},
+							{
+								"label": "Med hilsen SALUTATIO",
+								"text": "L | Herren være med dere.\nM | Og med deg være Herren."
+							},
+							{
+								"label": "Ta imot velsignelsen",
+								"text": "L | Ta imot velsignelsen.\n"
 							}
 						],
-						"selIntro": 0,
+						"selIntro": 2,
 						"text": ""
+					},
+					{
+						"id": "i9lyf47t",
+						"type": "tekst",
+						"heading": "3x3 Bønneslag",
+						"text": "",
+						"instr": "",
+						"alts": [],
+						"selAlt": null,
+						"enabled": true,
+						"optional": false,
+						"salmeNr": "",
+						"salmeTittel": ""
 					},
 					{
 						"id": "l-59",
@@ -5703,7 +5861,32 @@ export const DEAKTIVERTE_MALER = [
 				]
 			}
 		],
-		"malForm": "bokmål"
+		"visInstr": true,
+		"visRoles": true,
+		"visSalmeinfo": true,
+		"malForm": "bokmål",
+		"bibeltekster": [
+			{
+				"lesning": "L1",
+				"leddId": "l-26"
+			},
+			{
+				"lesning": "L2",
+				"leddId": "l-28"
+			},
+			{
+				"lesning": "E",
+				"leddId": "l-30"
+			}
+		],
+		"alternativer": [
+			"dåp",
+			"nattverd"
+		],
+		"delGrupper": [
+			"bakke",
+			"gyland"
+		]
 	},
 ]
 
