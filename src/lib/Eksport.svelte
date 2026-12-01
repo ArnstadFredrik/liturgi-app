@@ -4,6 +4,7 @@
 	import { saveCurrent, saveCurrentToFile } from '$lib/fileio.svelte.js';
 	import { exportWord, exportPptx, buildPdfBase64, byggSlidePlan, byggPdfSider, nlDate, safeName, roleSegments, splitChunks, delPptSider, delPptSegs, flytAvsnitt, stripNotat, lysbildeTallFor } from '$lib/export.js';
 	import { lookupKirkeaar } from '$lib/kirkeaar.js';
+	import { tilKode, lesKode, kodeFor, standardFor, skrivKode, nesteKode } from '$lib/eksport-valg.js';
 	import { prompt } from '$lib/modal.svelte.js';
 	import { openContextMenu } from '$lib/contextmenu.svelte.js';
 	import { litHtml, leddTekst, salmeTekst } from '$lib/lit.js';
@@ -14,8 +15,6 @@
 	const isElectron = typeof window !== 'undefined' && !!window.liturgi?.isElectron;
 
 	const INNBYGGET = ['Prest', 'Medarbeider', 'Menighet', 'Skjerm'];
-	const PREKEN_RE = /preken|preker|tale|andakt|formidling|homili/i;
-	const LESNING_RE = /lesning|evangelium/i;
 
 	let egneProfiler = $state([]);   // egendefinerte profilnavn (i databasen)
 	// eksport-profilen huskes mellom undermodulene (og mellom skter): bytt gjerne
@@ -294,6 +293,8 @@
 				o.eksportInnstV2 = true;
 				markDirty();
 			}
+			// MIGRERING V3: tri-state utvalg ('hode' klar). Gamle booler uendret.
+			if (!o.eksportValgV3) { o.eksportValgV3 = true; markDirty(); }
 			// lagrede leddvalg per profil (persistert i .liturgi-filen, nklet p ledd-id)
 			if (o.eksportValg) valg = JSON.parse(JSON.stringify(o.eksportValg));
 		}
@@ -509,20 +510,28 @@ function lagreMeny(e) {
 		return sammensatt;
 	}
 
-	function erLesning(it) { return LESNING_RE.test(it.heading || ''); }
 
-	/** Standardmarkering per profil. */
-	function standard(it) {
-		if (aktiv === 'Medarbeider') return !PREKEN_RE.test(it.heading || '');
-		// Skjerm følger menighetens utvalg — endringer i en gjelder begge
-		if (aktiv === 'Menighet' || aktiv === 'Skjerm') {
-			if (it.type === 'salme') return true;
-			if (erLesning(it)) return true; // bibellesingene er med (kun referanse som standard)
-			const tekst = (it.alts?.length ? it.alts[it.selAlt ?? 0]?.text ?? '' : it.text) || '';
-			// ledd med A-rollen (A |, M/A | osv.) eller {{r}}A
-			return /(^|\n)\s*(?:[A-Z]+\/)?A\s*\|/.test(tekst) || /\{\{r\}\}A/.test(tekst);
-		}
-		return true;
+	/** Tri-state per ledd for den aktive profilen: 'alt' | 'hode' | 'borte'.
+	 *  Kilden er eksport-valg.js (leses også av Eksportoversikten). */
+	function tilstand(si, ii, it) {
+		return kodeFor(lesValg(valgProfil()), aktiv, it);
+	}
+
+	/** Er leddet med i den aktive profilen? ('borte' = ikke med). */
+	function erMed(si, ii, it) {
+		return tilstand(si, ii, it) !== 'borte';
+	}
+
+	/** Skal leddets overskrift være med? Tri-state: bare 'borte' tar den bort. */
+	function visHode(si, ii) {
+		return tilstand(si, ii, {}) !== 'borte';
+	}
+
+	/** Skal leddets innhold være med? 'hode'-tilstanden = nei; ellers ':t'-nøkkelen. */
+	function visTekstDel(it) {
+		if (lesKode(lesValg(valgProfil()), it) === 'hode') return false;
+		const v = lesValg(valgProfil())?.[nokkel(it) + ':t'];
+		return v !== undefined ? v : true;
 	}
 
 	/** Innstillinger for aktiv profil (per dokument). */
@@ -554,24 +563,6 @@ function lagreMeny(e) {
 		if (k === 'storrelse') return 'A5';
 		if (k === 'marger') return profil === 'Menighet' ? 'smal' : 'normal';
 		return def;
-	}
-
-	/** Er leddet med i den aktive profilen? */
-	function erMed(si, ii, it) {
-		const v = lesValg(valgProfil())?.[nokkel(it)];
-		if (v !== undefined) return v;
-		return standard(it);
-	}
-
-	/** Skal leddets overskrift være med? Hovedboksen for leddet styrer også overskriften. */
-	function visHode(si, ii) {
-		return erMed(si, ii, {});
-	}
-
-	/** Skal leddets innhold være med? (default ja, lagres med «:t»-nøkkel) */
-	function visTekstDel(it) {
-		const v = lesValg(valgProfil())?.[nokkel(it) + ':t'];
-		return v !== undefined ? v : true;
 	}
 
 	/** Skal leddets innledning ('i') eller avslutning ('a') være med?
@@ -663,7 +654,7 @@ function lagreMeny(e) {
 	function sett(it, m) {
 		const vp = valgProfil();
 		if (!valg[vp]) valg[vp] = {};
-		valg[vp][nokkel(it)] = m;
+		skrivKode(valg[vp], it, m);
 		if (o) {
 			o.eksportValg = o.eksportValg ?? {};
 			o.eksportValg[vp] = { ...valg[vp] };
@@ -854,15 +845,24 @@ function lagreMeny(e) {
 	}
 	/** Høyreklikkmeny for et ledd (Skjerm): ny manuell side over/under leddet. */
 	function menyLedd(e, si, ii) {
-		if (aktiv !== 'Skjerm') return;
 		e.preventDefault();
-		openContextMenu(e.clientX, e.clientY, [
-			{ label: 'Ny side over leddet', action: () => nyPptSideVed(slot(si, ii), 'over') },
-			{ label: 'Ny side under leddet', action: () => nyPptSideVed(slot(si, ii), 'under') }
-		]);
+		const it = o.sections[si]?.items?.[ii];
+		if (!it) return;
+		const k = tilstand(si, ii, it);
+		const punkter = [
+			{ label: 'Ta med alt (overskrift + innhold)', checked: k === 'alt', action: () => sett(it, 'alt') },
+			{ label: 'Kun overskrift', checked: k === 'hode', action: () => sett(it, 'hode') },
+			{ label: 'Helt borte fra eksporten', checked: k === 'borte', action: () => sett(it, 'borte') },
+			{ label: 'Følg standarden for profilen', action: () => sett(it, 'standard') }
+		];
+		if (aktiv === 'Skjerm') {
+			punkter.push(
+				{ label: 'Ny side over leddet', action: () => nyPptSideVed(slot(si, ii), 'over') },
+				{ label: 'Ny side under leddet', action: () => nyPptSideVed(slot(si, ii), 'under') }
+			);
+		}
+		openContextMenu(e.clientX, e.clientY, punkter);
 	}
-
-	/** Zoom på lysbildevisningen — første synlige slide holder seg synlig. */
 	function pptZoomTil(v) {
 		const liste = document.querySelector('.ppt-side-liste');
 		let anker = null;
@@ -942,19 +942,6 @@ function lagreMeny(e) {
 		setInnst('ekstra', getInnst('ekstra', []).map((e, idx) => idx === i ? { ...e, [k]: v } : e));
 	}
 
-	/** Standardmarkering uavhengig av aktiv fane (brukes ved kloning). */
-	function standardFor(profil, it) {
-		if (profil === 'Medarbeider') return !PREKEN_RE.test(it.heading || '');
-		// NB: må være lik standard(it) (UI-ens standardmarkering) for samme profil,
-		// ellers matcher ikke eksporten/forhåndsvisningen leddoversikten.
-		if (profil === 'Menighet' || profil === 'Skjerm') {
-			if (it.type === 'salme') return true;
-			if (erLesning(it)) return true;
-			const tekst = (it.alts?.length ? it.alts[it.selAlt ?? 0]?.text ?? '' : it.text) || '';
-			return /(^|\n)\s*(?:[A-Z]+\/)?A\s*\|/.test(tekst) || /\{\{r\}\}A/.test(tekst);
-		}
-		return true;
-	}
 
 
 	/** Profiler kan deaktiveres for DENNE gudstjenesten (hoyreklikk p profilen):
@@ -999,8 +986,8 @@ function lagreMeny(e) {
 					it.text = stripSalmeinfo(it.text);
 					if (it.alts?.length) it.alts.forEach((a) => { a.text = stripSalmeinfo(a.text); });
 				}
-				const v = lagret?.[it.id];
-				it.enabled = v !== undefined ? v : standardFor(brProfil ?? profil, it);
+				const kode = tilKode(lagret?.[it.id] ?? standardFor(brProfil ?? profil, it));
+				it.enabled = kode !== 'borte';
 				// «Korte titler»: salmetittelen vises uten leddets navn (f.eks. uten
 				// 'Inngangssalme:') - frst og fremst for plass i 2-kolonne-visningen.
 				it.__kortTittel = false;
@@ -1018,7 +1005,7 @@ function lagreMeny(e) {
 				if (lagret?.[it.id + ':i'] === false) { it.introAlts = []; it.__skjultIntro = true; }
 				if (lagret?.[it.id + ':a'] === false) { it.avslutningAlts = []; it.__skjultAvsl = true; }
 				it.__visOverskrift = it.enabled;
-				it.__visInnhold = (!erB && lagret?.[it.id + ':t'] !== undefined) ? lagret[it.id + ':t'] : true;
+				it.__visInnhold = kode === 'alt' && ((!erB && lagret?.[it.id + ':t'] !== undefined) ? lagret[it.id + ':t'] : true);
 				// per-ledd bibelreferanse: er Bibelreferanse-valgt, skift innholdet til referansen
 				// og legg referansen til overskriften
 				const bref = brProfil ? (brLagret?.[it.id + ':br'] ?? false)
@@ -1369,8 +1356,10 @@ function lagreMeny(e) {
 							{#if it.enabled === false}
 								<span class="eksport-fjernet-tag" title="Fjernet fra gudstjenesten i kontekstmenyen — kommer ikke med i eksport">fjernet</span>
 							{:else}
-								<label class="eksport-hovedchk" title="Leddet (inkl. overskriften) med i eksporten?">
-									<input type="checkbox" checked={erMed(si, ii, it)} onchange={(e) => sett(it, e.currentTarget.checked)} />
+								<label class="eksport-hovedchk" title={'Eksportutvalg: ' + (tilstand(si, ii, it) === 'alt' ? 'alt med — neste klikk: kun overskrift' : tilstand(si, ii, it) === 'hode' ? 'kun overskrift — neste klikk: helt borte' : 'ikke med — neste klikk: ta med alt')}>
+									<input type="checkbox" checked={tilstand(si, ii, it) !== 'borte'}
+										indeterminate={tilstand(si, ii, it) === 'hode'}
+										onchange={(e) => sett(it, nesteKode(tilstand(si, ii, it)))} />
 									<span class="eksport-hoved-ikon">{@html mdi('format-title')}</span>
 								</label>
 							{/if}
