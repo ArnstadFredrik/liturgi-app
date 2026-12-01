@@ -1,6 +1,6 @@
 import { BUILTIN_TEMPLATES } from './data.js';
 import { fyllLesning } from './lit.js';
-import { lookupKirkeaar, hentTekster, lesTeksterCache } from './kirkeaar.js';
+import { hentTekster, lesTeksterCache, dagForTjeneste } from './kirkeaar.js';
 import { lesForbFiler } from './forb-filer.js';
 
 const LS_KEY = 'liturgi-store-v1';
@@ -660,7 +660,9 @@ export function applyKirkeaar(svc, k, tekster) {
  *  Returnerer antall fylte lesninger; kaster hvis kirkeårsdagen ikke finnes. */
 export async function hentBibelteksterPåNytt(svc) {
 	if (!svc) return 0;
-	const k = lookupKirkeaar(svc.date);
+	// Manuelt valgt kirkeårsdag (svc.kirkeaar) vinner over datoens nærmeste
+	// dag — ellers overskrives f.eks. Julaften med 4. s. i advent på 18. des.
+	const k = dagForTjeneste(svc);
 	if (!k) throw new Error('Ingen kirkeårsdag funnet for ' + (svc.date ?? 'ukjent dato'));
 	const tekster = await hentTekster(k.day, await lesTeksterCache(), k.series);
 	const erLesningsLedd = (x) => {

@@ -73,6 +73,24 @@ export function forbRekkeForDag(dag, dager) {
 	return best ? HOVED[best.series] : HOVED.I;
 }
 
+/** Løs gudstjenestens gjeldende kirkeårsdag. Manuelt valgt dag
+ *  (svc.kirkeaar.name, f.eks. Julaften på en dato som normalt peker på 4. s.
+ *  i advent) vinner over datoens nærmeste dag — «Hent bibeltekster på nytt»
+ *  må aldri overskrive det manuelle valget. Returnerer et helt kirkeårs-
+ *  objekt (med day- og tekstepptreferanser), eller null ved ugyldig dato. */
+export function dagForTjeneste(svc) {
+	const dato = svc?.date ?? '';
+	let k = lookupKirkeaar(dato);
+	const valgt = (svc?.kirkeaar?.name ?? '').trim();
+	if (!valgt || !k || k.name === valgt) return k;
+	const dager = kirkeaarDager(dato);
+	if (!dager.length) return k;
+	const deler = valgt.split(' + ').map((d) => d.trim());
+	const treff = dager.find((d) => d.name === valgt)
+		?? dager.find((d) => deler.includes(d.name));
+	return treff || k;
+}
+
  /** Hent selve bibeltekstene fra bibel.no for en kirkeårsdag.
  * URL-mønster: /nettbibelen/kirkearets-tekster/nb-2024/{startår}/{dag-id}
  * Returnerer { E, L1, L2, F } der hver er { ref, title, text } – eller null.
