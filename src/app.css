@@ -2451,3 +2451,34 @@ sub { font-size: 0.75em; }
 	.eks-baand { max-width: 100%; }
 	.eks-baand-rad { overflow-x: auto; }
 }
+
+/* Eksportoversikt (#eksoversikt) — alle ledd i én matrise: rader = ledd, kolonner = profiler */
+#eksoversikt { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+#eksoversikt .eo-body { overflow: auto; padding: 10px 24px 30px; }
+#eksoversikt .eo-tabell { width: 100%; font-size: 13px; }
+#eksoversikt .eo-hoved { display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--eo-k), minmax(70px, 110px)); gap: 2px 4px; align-items: center; }
+#eksoversikt .eo-hode { position: sticky; top: 0; z-index: 2; background: var(--panel); padding: 8px 8px 6px; font-weight: 700; border-bottom: 1px solid var(--border); }
+#eksoversikt .eo-profil { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 11.5px; }
+#eksoversikt .eo-tell { font-weight: 400; font-size: 10.5px; color: var(--muted-foreground); }
+#eksoversikt .eo-seksjon { margin: 14px 0 4px; font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted-foreground); }
+#eksoversikt .eo-rad { padding: 3px 8px; border-radius: var(--radius); }
+#eksoversikt .eo-rad:nth-child(odd) { background: var(--panel); }
+#eksoversikt .eo-rad.fjernet .eo-navn { color: var(--muted-foreground); text-decoration: line-through; }
+#eksoversikt .eo-rad.fjernet .eo-celle { opacity: 0.35; pointer-events: none; }
+#eksoversikt .eo-rad.avv { outline: 1.5px solid var(--accent); }
+#eksoversikt .eo-navn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#eksoversikt .eo-celle { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 26px; border: 0; border-radius: var(--radius); background: transparent; color: var(--text); padding: 0; }
+#eksoversikt .eo-celle:hover { background: var(--hover); }
+#eksoversikt .eo-celle.k-borte { color: var(--muted-foreground); opacity: 0.4; }
+#eksoversikt .eo-celle.k-hode { color: var(--accent); }
+#eksoversikt .eo-celle.std svg { opacity: 0.45; }
+#eksoversikt .eo-hint { font-size: 12px; color: var(--muted-foreground); }
+#eksoversikt .eo-avv { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; white-space: nowrap; }
+#eksoversikt .eo-tom { color: var(--muted-foreground); padding: 24px 0; }
+@media (max-width: 640px) {
+	#eksoversikt .eo-body { padding: 8px 12px 24px; }
+	#eksoversikt .eo-hoved { display: block; }
+	#eksoversikt .eo-navn { display: block; white-space: normal; }
+	#eksoversikt .eo-profil { display: none; }
+	#eksoversikt .eo-celle { display: inline-flex; width: auto; min-width: 34px; margin: 2px 2px 0 0; }
+}

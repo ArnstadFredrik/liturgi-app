@@ -11,6 +11,7 @@
 	import Maler from '$lib/Maler.svelte';
 	import Bibliotek from '$lib/Bibliotek.svelte';
 	import Eksport from '$lib/Eksport.svelte';
+	import EksOversikt from '../lib/EksOversikt.svelte';
 	import Salmer from '$lib/Salmer.svelte';
 	import Oversikt from '$lib/Oversikt.svelte';
 	import MalAlternativer from '$lib/MalAlternativer.svelte';
@@ -161,12 +162,13 @@
 		if (app.current && app.kind === 'service' && !andre.includes(app.visning)) {
 			return {
 				tittel: 'Gudstjeneste',
-				aktiv: app.visning === 'salmer' ? 'salmer' : app.visning === 'eksport' ? 'eksport' : app.visning === 'oversikt' ? 'oversikt' : 'redigering',
+				aktiv: app.visning === 'salmer' ? 'salmer' : app.visning === 'eksport' ? 'eksport' : app.visning === 'eksoversikt' ? 'eksoversikt' : app.visning === 'oversikt' ? 'oversikt' : 'redigering',
 				faner: [
 					{ id: 'redigering', navn: 'Redigering', velg: () => { app.visning = 'editor'; } },
 					{ id: 'oversikt', navn: 'Oversikt', velg: () => { app.visning = 'oversikt'; } },
 					{ id: 'salmer', navn: 'Salmer', velg: () => { app.visning = 'salmer'; } },
-					{ id: 'eksport', navn: 'Eksport', velg: () => { app.visning = 'eksport'; } }
+					{ id: 'eksport', navn: 'Eksport', velg: () => { app.visning = 'eksport'; } },
+					{ id: 'eksoversikt', navn: 'Eksportoversikt', velg: () => { app.visning = 'eksoversikt'; } }
 				]
 			};
 		}
@@ -179,12 +181,13 @@
 		if (app.current && app.kind === 'template' && !andre.includes(app.visning)) {
 			return {
 				tittel: 'Mal',
-				aktiv: app.visning === 'maldeler' ? 'alternativer' : app.visning === 'eksport' ? 'eksport' : app.visning === 'oversikt' ? 'oversikt' : 'mal',
+				aktiv: app.visning === 'maldeler' ? 'alternativer' : app.visning === 'eksport' ? 'eksport' : app.visning === 'eksoversikt' ? 'eksoversikt' : app.visning === 'oversikt' ? 'oversikt' : 'mal',
 				faner: [
 					{ id: 'mal', navn: 'Mal', velg: () => { app.visning = 'editor'; } },
 					{ id: 'alternativer', navn: 'Innstillinger', velg: () => { app.visning = 'maldeler'; } },
 					{ id: 'oversikt', navn: 'Oversikt', velg: () => { app.visning = 'oversikt'; } },
-					{ id: 'eksport', navn: 'Eksport', velg: () => { app.visning = 'eksport'; } }
+					{ id: 'eksport', navn: 'Eksport', velg: () => { app.visning = 'eksport'; } },
+					{ id: 'eksoversikt', navn: 'Eksportoversikt', velg: () => { app.visning = 'eksoversikt'; } }
 				]
 			};
 		}
@@ -259,6 +262,8 @@
 		{/if}
 		{#if app.visning === 'eksport' && app.current}
 			<Eksport />
+		{:else if app.visning === 'eksoversikt' && app.current}
+			<EksOversikt />
 		{:else if app.visning === 'maldeler' && app.current && app.kind === 'template'}
 			<MalAlternativer />
 		{:else if app.visning === 'oversikt' && app.current}

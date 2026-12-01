@@ -130,6 +130,17 @@ try {
 		ok(`malen «${mal}» åpner i editoren (ledd montert)`, r.items > 0, 'items=' + r.items + ' tittel=' + r.tittel);
 	}
 
+	// ---- 4b. Eksportoversikten (ny undermodul): matrisen monteres med ledd x profiler ----
+	const ekso = await ev(`(async () => {
+		const klikk = (t) => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === t)?.click();
+		klikk('Eksportoversikt'); await new Promise(r => setTimeout(r, 500));
+		const rader = document.querySelectorAll('#eksoversikt .eo-rad').length;
+		const celler = document.querySelectorAll('#eksoversikt .eo-celle').length;
+		return JSON.stringify({ rader, celler });
+	})()`, true);
+	const ekr = JSON.parse(ekso ?? '{}');
+	ok('Eksportoversikten monterer matrisen (ledd x profiler)', (ekr.rader ?? 0) > 0 && (ekr.celler ?? 0) >= (ekr.rader ?? 0), 'rader=' + ekr.rader + ' celler=' + ekr.celler);
+
 	// ---- 5. biblioteket: søk gir treff ----
 	await ev(`(async () => {
 		const klikk = (t) => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === t)?.click();
