@@ -974,6 +974,65 @@ ipcMain.on('app:meny-tilstand', (e, st) => {
 	if (win) byggMeny(win, st);
 });
 
+// ---------- notatvindu ----------
+// Notater i et lite eget vindu (alwaysOnTop). Hovedvinduet har sannheten
+// (app.current.notater); notatvinduet er en skrivbar visning der tastetrykk
+// sendes tilbake over IPC og innhold sendes ut ved endringer i hovedvinduet.
+let notatWin = null;
+let mainPort = 0;
+let notatTittel = '';
+let notatTekst = '';
+function createNotatWin() {
+	if (notatWin) { notatWin.show(); notatWin.focus(); return true; }
+	notatWin = new BrowserWindow({
+		width: 380,
+		height: 460,
+		minWidth: 300,
+		minHeight: 240,
+		title: 'Notater — Liturgi',
+		alwaysOnTop: true,
+		webPreferences: { contextIsolation: true, sandbox: false },
+		backgroundColor: '#211d1a',
+		show: false
+	});
+	notatWin.setMenuBarVisibility(false);
+	notatWin.loadURL(`http://localhost:${mainPort}/?notat=1`);
+	notatWin.once('ready-to-show', () => {
+		notatWin.show();
+		notatWin.webContents.send('notat:innhold', { navn: notatTittel, tekst: notatTekst });
+	});
+	notatWin.on('closed', () => { notatWin = null; });
+	return true;
+}
+ipcMain.handle('notat:aapne', (e, p) => {
+	if (e.sender !== mainWin?.webContents) return false;
+	notatTittel = typeof p?.navn === 'string' ? p.navn : '';
+	notatTekst = typeof p?.tekst === 'string' ? p.tekst : '';
+	if (notatWin) {
+		// vinduet finnes fra før — vis og synk innholdet til GJELDENDE gudstjeneste
+		notatWin.setTitle('Notater — ' + (notatTittel || 'Liturgi'));
+		notatWin.webContents.send('notat:innhold', { navn: notatTittel, tekst: notatTekst });
+		notatWin.show();
+		notatWin.focus();
+		return true;
+	}
+	return createNotatWin();
+});
+// notatvindu → hovedvindu (brukeren skriver i notatvinduet)
+ipcMain.on('notat:tekst', (e, t) => {
+	if (mainWin && e.sender === notatWin?.webContents) mainWin.webContents.send('notat:oppdater', t ?? '');
+});
+// hovedvindu → notatvindu (innhold/valgt gudstjeneste endret seg)
+ipcMain.on('notat:til-notat', (e, p) => {
+	if (e.sender !== mainWin?.webContents) return;
+	notatTittel = typeof p?.navn === 'string' ? p.navn : notatTittel;
+	notatTekst = typeof p?.tekst === 'string' ? p.tekst : notatTekst;
+	if (notatWin) {
+		notatWin.setTitle('Notater — ' + (notatTittel || 'Liturgi'));
+		notatWin.webContents.send('notat:innhold', { navn: notatTittel, tekst: notatTekst });
+	}
+});
+
 // ---------- vindu ----------
 function createWindow(port) {
 	const win = new BrowserWindow({
@@ -1018,6 +1077,7 @@ function createWindow(port) {
 
 	byggMeny(win);
 	mainWin = win;
+	mainPort = port; // notatvinduet laster samme dev-server/port
 	win.loadURL(`http://localhost:${port}/`);
 	// merknad: filer som åpnes ved oppstart leveres når rendereren melder 'liturgi:renderer-ready'
 	// (did-finish-load fyrer før SPA-modulene har registrert lytteren)
@@ -1056,6 +1116,11 @@ function createWindow(port) {
 			// app.quit() virker ikke etter at quit er kansellert med preventDefault — avslutt hardt
 			app.exit(0);
 		}
+	});
+	win.on('closed', () => {
+		// notatvinduet hører til hovedvinduets dokument — uten det er det ubrukelig
+		if (notatWin) try { notatWin.close(); } catch { }
+		notatWin = null;
 	});
 	return win;
 }

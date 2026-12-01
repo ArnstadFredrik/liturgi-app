@@ -4,7 +4,8 @@
 	import ModulTopp from '$lib/ModulTopp.svelte';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
-	import { app, veksleSidebar, veksleToc, loadStore, huskFane, dokNoekkel } from '$lib/store.svelte.js';
+	import { app, veksleSidebar, veksleToc, loadStore, huskFane, dokNoekkel, markDirty } from '$lib/store.svelte.js';
+	import NotatSkjerm from '$lib/NotatSkjerm.svelte';
 	import { mdi } from '$lib/mdi.js';
 	import Editor from '$lib/Editor.svelte';
 	import Welcome from '$lib/Welcome.svelte';
@@ -51,8 +52,13 @@
 
 	loadStore();
 
+	/** Notatvinduet (Electron, alwaysOnTop) laster samme app med ?notat=1:
+	 * da vises BARE NotatSkjerm-en, uten sidebar/store-start. */
+	const notatModus = typeof window !== 'undefined' && window.location.search.includes('notat=1');
+
 	// mac-menylinjen: dokumenthandlinger av/på etter tilstand
 	$effect(() => {
+		if (notatModus) return;
 		window.liturgi?.sendMenyTilstand?.({ dokumentÅpen: !!app.current, kind: app.kind, tema: app.theme, visning: app.visning, visInnhold: !!app.eksVisInnhold, koblet: app.eksKoblet !== false, harFil: !!app.current?.filePath, forbModul: app.forbModul, forbRediger: app.forbRediger, malKilde: app.kind === 'template' ? (app.current?.__devMal ? 'dev' : (erOriginalMal(app.current) ? 'original' : 'bruker')) : undefined, eks: app.eksMenyTilstand ? JSON.parse(JSON.stringify(app.eksMenyTilstand)) : undefined });
 	});
 
@@ -150,9 +156,27 @@
 	});
 	/* husk siste aktive fane per dokument (persistert i db/localStorage) */
 	$effect(() => {
+		if (notatModus) return;
 		const v = app.visning;
 		const ok = ['editor', 'oversikt', 'salmer', 'eksport', 'maldeler'];
 		if (app.current && ok.includes(v)) huskFane(dokNoekkel(app.current, app.kind), v);
+	});
+
+	/* ---------- notatvindu (hovedvindus-siden) ---------- */
+	if (!notatModus && typeof window !== 'undefined' && window.liturgi?.onNotatOppdater) {
+		// tekst skrevet i notatvinduet → inn i dokumentet (hovedvinduet eier sannheten)
+		window.liturgi.onNotatOppdater((t) => {
+			if (!app.current || app.kind !== 'service') return;
+			if ((app.current.notater ?? '') === (t ?? '')) return;
+			app.current.notater = t ?? '';
+			markDirty();
+		});
+	}
+	$effect(() => {
+		// innhold/navn endret i hovedvinduet (redigering på Oversikt, ny fil, …)
+		// → speil til notatvinduet (sist-verdi-vakten der svelger ekoet)
+		if (notatModus || !window.liturgi?.notatTil) return;
+		window.liturgi.notatTil({ navn: app.current?.name ?? '', tekst: app.current?.notater ?? '' });
 	});
 
 	const modul = $derived.by(() => {
@@ -215,7 +239,7 @@
 	});
 
 	onMount(() => {
-		if (!window.liturgi?.isElectron) return;
+		if (!window.liturgi?.isElectron || notatModus) return;
 		startTekstCacheBakgrunn();
 		// salmeregistreringer gjort offline kjres nr appen kommer online;
 		// markeringen 'Ikke registrert' p salmeleddene tmmes nr ken er utfrt
@@ -243,6 +267,9 @@
 </script>
 
 
+{#if notatModus}
+	<NotatSkjerm />
+{:else}
 <div id="app" class:sidebar-skjult={app.sidebarSkjult} class:toc-skjult={app.tocSkjult} class:toc-aktiv={!!app.current || app.portalToc}>
 	<button class="ikon-btn sidebar-toggle" onclick={veksleSidebar}
 		title={app.sidebarSkjult ? 'Vis sidemenyen' : 'Skjul sidemenyen'}>
@@ -337,12 +364,15 @@
 		{/if}
 	</aside>
 </div>
+{/if}
 
 {#key (app.modal?.type ?? '') + ':' + (app.modal?.id ?? '')}
 	<Modal />
 {/key}
 
-<Kommandopalett />
-<KirkeaarCache />
+{#if !notatModus}
+	<Kommandopalett />
+	<KirkeaarCache />
+{/if}
 
-<svelte:window onbeforeunload={(e) => { if (app.dirty) e.preventDefault(); }} onkeydown={globalTaster} />
+<svelte:window onbeforeunload={(e) => { if (app.dirty && !notatModus) e.preventDefault(); }} onkeydown={globalTaster} />

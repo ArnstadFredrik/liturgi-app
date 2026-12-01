@@ -34,6 +34,12 @@ contextBridge.exposeInMainWorld('liturgi', {
 	onSaveThenClose: (cb) => ipcRenderer.on('app:save-then-close', () => cb()),
 	forceClose: () => ipcRenderer.send('app:force-close'),
 	appInfo: () => ipcRenderer.invoke('app:info'),
+	// notater i eget lite vindu (alwaysOnTop): hovedvinduet eier innholdet
+	notatAapne: (payload) => ipcRenderer.invoke('notat:aapne', payload),
+	notatSend: (tekst) => ipcRenderer.send('notat:tekst', tekst),   // notatvindu → hovedvindu
+	notatTil: (payload) => ipcRenderer.send('notat:til-notat', payload), // hovedvindu → notatvindu
+	onNotatInnhold: (cb) => ipcRenderer.on('notat:innhold', (_e, p) => cb(p)),
+	onNotatOppdater: (cb) => ipcRenderer.on('notat:oppdater', (_e, t) => cb(t)),
 	lagrePdf: (base64, filnavn, sti) => ipcRenderer.invoke('eksport:lagre-pdf', { base64, filnavn, sti }),
 	// lokale maler som filer i ~/.config/Liturgi/maler
 	listTemplates: () => ipcRenderer.invoke('tpl:list'),
