@@ -4,7 +4,7 @@
 	import { saveCurrent, saveCurrentToFile } from '$lib/fileio.svelte.js';
 	import { exportWord, exportPptx, buildPdfBase64, byggSlidePlan, byggPdfSider, nlDate, safeName, roleSegments, splitChunks, delPptSider, delPptSegs, flytAvsnitt, stripNotat, lysbildeTallFor } from '$lib/export.js';
 	import { lookupKirkeaar } from '$lib/kirkeaar.js';
-	import { tilKode, lesKode, kodeFor, standardFor, skrivKode, nesteKode } from '$lib/eksport-valg.js';
+	import { tilKode, lesKode, kodeFor, standardFor, skrivKode, nesteKode, speilInnhold } from '$lib/eksport-valg.js';
 	import { prompt } from '$lib/modal.svelte.js';
 	import { openContextMenu } from '$lib/contextmenu.svelte.js';
 	import { litHtml, leddTekst, salmeTekst } from '$lib/lit.js';
@@ -494,13 +494,17 @@ function lagreMeny(e) {
 	/** Skjerm-profilen deler utvalg med Menighet — endringer gjelder begge. */
 	function valgProfil() { return aktiv; }
 
-	/** Valgene for en profil. Skjerm arver hovedboks-valg som den ikke har egne
-	 *  verdier for fra det delte Menighet-utvalget (startpunkt), men egne
-	 *  Skjerm-valg vinner alltid. Del-nøklene (:t/:i/:a/:br) arves ikke. */
+	/** Valgene for en profil. Kilden er o.eksportValg (persistert i .liturgi-
+	 *  filen og skrevet av BÅDE denne modulen og Eksportoversikten) — leses
+	 *  fortrinnsvis derfra så boksen alltid gjenspeiler utvalget der det ble
+	 *  satt. `valg` er kun et reaktivt speil/fallback. Skjerm arver
+	 *  hovedboks-valg som den ikke har egne verdier for fra det delte
+	 *  Menighet-utvalget (startpunkt), men egne Skjerm-valg vinner alltid.
+	 *  Del-nøklene (:t/:i/:a/:br) arves ikke. */
 	function lesValg(p) {
-		if (p !== 'Skjerm') return valg[p] ?? o?.eksportValg?.[p];
-		const egen = valg['Skjerm'] ?? o?.eksportValg?.['Skjerm'];
-		const delt = valg['Menighet'] ?? o?.eksportValg?.['Menighet'];
+		if (p !== 'Skjerm') return o?.eksportValg?.[p] ?? valg[p];
+		const egen = o?.eksportValg?.['Skjerm'] ?? valg['Skjerm'];
+		const delt = o?.eksportValg?.['Menighet'] ?? valg['Menighet'];
 		if (!egen) return delt;
 		if (!delt) return egen;
 		const sammensatt = { ...egen };
@@ -532,6 +536,35 @@ function lagreMeny(e) {
 		if (lesKode(lesValg(valgProfil()), it) === 'hode') return false;
 		const v = lesValg(valgProfil())?.[nokkel(it) + ':t'];
 		return v !== undefined ? v : true;
+	}
+
+	/** Koden boksen og kontekstmenyen skal VISE: hovedvalget speilet mot
+	 *  dele-valgene (speilInnhold i eksport-valg.js). Når innholdet er tatt
+	 *  bort vises «alt» som «hode», slik at boksen alltid gjenspeiler det som
+	 *  faktisk kommer med i eksporten. */
+	function visningsKode(si, ii, it) {
+		const k = tilstand(si, ii, it);
+		if (k !== 'alt') return k;
+		return speilInnhold(k, visInnholdStatus(si, ii, it));
+	}
+
+	/** Hovedboks-sykkelen: sykler fra den VISTE koden, ikke bare det lagrede
+	 *  hovedvalget. «alt» etter at innholdet er tatt bort rydder ':t' slik
+	 *  at lovet «ta med alt» faktisk slår til. */
+	function sykleHoved(si, ii, it) {
+		const neste = nesteKode(visningsKode(si, ii, it));
+		sett(it, neste);
+		if (neste === 'alt' && lesValg(valgProfil())?.[nokkel(it) + ':t'] === false) settDel(it, ':t', true);
+	}
+
+
+	/** Tittel-teksten på hovedboksen: beskriver den viste tilstanden
+	 *  og hva neste klikk gir. */
+	function hovedchkTittel(si, ii, it) {
+		const vises = visningsKode(si, ii, it);
+		if (vises === 'alt') return 'Eksportutvalg: alt med — neste klikk: kun overskrift';
+		if (vises === 'hode') return 'Eksportutvalg: kun overskrift' + (tilstand(si, ii, it) === 'alt' ? ' (innholdet er tatt bort)' : '') + ' — neste klikk: helt borte';
+		return 'Eksportutvalg: ikke med — neste klikk: ta med alt';
 	}
 
 	/** Innstillinger for aktiv profil (per dokument). */
@@ -848,7 +881,7 @@ function lagreMeny(e) {
 		e.preventDefault();
 		const it = o.sections[si]?.items?.[ii];
 		if (!it) return;
-		const k = tilstand(si, ii, it);
+		const k = visningsKode(si, ii, it);
 		const punkter = [
 			{ label: 'Ta med alt (overskrift + innhold)', checked: k === 'alt', action: () => sett(it, 'alt') },
 			{ label: 'Kun overskrift', checked: k === 'hode', action: () => sett(it, 'hode') },
@@ -1356,10 +1389,10 @@ function lagreMeny(e) {
 							{#if it.enabled === false}
 								<span class="eksport-fjernet-tag" title="Fjernet fra gudstjenesten i kontekstmenyen — kommer ikke med i eksport">fjernet</span>
 							{:else}
-								<label class="eksport-hovedchk" title={'Eksportutvalg: ' + (tilstand(si, ii, it) === 'alt' ? 'alt med — neste klikk: kun overskrift' : tilstand(si, ii, it) === 'hode' ? 'kun overskrift — neste klikk: helt borte' : 'ikke med — neste klikk: ta med alt')}>
-									<input type="checkbox" checked={tilstand(si, ii, it) !== 'borte'}
-										indeterminate={tilstand(si, ii, it) === 'hode'}
-										onchange={(e) => sett(it, nesteKode(tilstand(si, ii, it)))} />
+								<label class="eksport-hovedchk" title={hovedchkTittel(si, ii, it)}>
+									<input type="checkbox" checked={visningsKode(si, ii, it) !== 'borte'}
+										indeterminate={visningsKode(si, ii, it) === 'hode'}
+										onchange={() => sykleHoved(si, ii, it)} />
 									<span class="eksport-hoved-ikon">{@html mdi('format-title')}</span>
 								</label>
 							{/if}

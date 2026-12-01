@@ -63,5 +63,14 @@ export function skrivKode(valgsatt, it, neste) {
 	else valgsatt[id] = true;
 }
 
+/** Boks- og meny-visning: «alt» med innholdet tatt bort (':t'=false eller
+ *  bibelref-modus) kommer bare med overskriften og skal derfor VISES som
+ *  «hode» — boksen gjenspeiler det som faktisk sammenstilles i eksporten,
+ *  ikke bare det lagrede hovedvalget. */
+export function speilInnhold(kode, innholdMed) {
+	if (kode === "alt" && !innholdMed) return "hode";
+	return kode;
+}
+
 /** Klikk-syklusen: alt -> hode -> borte -> alt. */
 export function nesteKode(kode) { return kode === "alt" ? "hode" : kode === "hode" ? "borte" : "alt"; }

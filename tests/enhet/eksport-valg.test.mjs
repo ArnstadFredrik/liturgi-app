@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tilKode, lesKode, standardFor, kodeFor, skrivKode, nesteKode, erPreken } from '../../src/lib/eksport-valg.js';
+import { tilKode, lesKode, standardFor, kodeFor, skrivKode, nesteKode, erPreken, speilInnhold } from '../../src/lib/eksport-valg.js';
 import { buildOutline } from '../../src/lib/export.js';
 
 const preken = { id: 'p1', heading: 'Preken', type: 'tekst', text: 'A | Lang tale{{r}}M |{{/r}}' };
@@ -49,6 +49,15 @@ test('nesteKode sykler alt -> hode -> borte -> alt', () => {
 	assert.equal(nesteKode('alt'), 'hode');
 	assert.equal(nesteKode('hode'), 'borte');
 	assert.equal(nesteKode('borte'), 'alt');
+});
+
+test('speilInnhold: innhold tatt bort («alt») vises som hode, ellers uendret', () => {
+	assert.equal(speilInnhold('alt', true), 'alt');
+	assert.equal(speilInnhold('alt', false), 'hode'); // «Innhold uten»/bibelref: bare overskriften kommer ut
+	assert.equal(speilInnhold('hode', true), 'hode');
+	assert.equal(speilInnhold('hode', false), 'hode');
+	assert.equal(speilInnhold('borte', true), 'borte');
+	assert.equal(speilInnhold('borte', false), 'borte');
 });
 
 test('erPreken fanger varianter i malene', () => {
