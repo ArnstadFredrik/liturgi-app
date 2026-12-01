@@ -149,7 +149,7 @@ export function toggleTheme() {
 	setTheme(app.theme === 'dark' ? 'light' : 'dark');
 }
 
-import { secAlternativer, includeSection, includeItem, malAlternativer, filterTemplateItems, filterValgfrie } from '$lib/deler-logikk.js';
+import { secAlternativer, includeSection, includeItem, malAlternativer, filterTemplateItems, markValgtBorte } from '$lib/deler-logikk.js';
 
 /* ---------- instansiering ---------- */
 
@@ -196,8 +196,14 @@ export function newServiceFromTemplate(tpl, include, valgLedd = null, valgtGrupp
 				// hoveddelen styrt av alternativ/variasjon? da folger ALLE leddene;
 				// ellers gjelder alternativ/variasjon per enkeltledd
 				const styrt = secAlternativer(sec).length > 0 || !!sec.delGruppe;
-				const items = filterValgfrie(styrt ? (sec.items ?? []) : filterTemplateItems(sec.items, include, valgtGruppe), valgLedd);
-				return { title: sec.title, delGruppe: sec.delGruppe, alternativer: secAlternativer(sec), items: items.map(instantiate) };
+				// valgfrie ledd som ikke er valgt med kommer med som «valgt bort»
+				// (enabled=false) — id-en ligger i dokumentet og kan hentes frem
+				// igjen fra «Valgfrie ledd»-menyen i Oversikten
+				const items = markValgtBorte(
+					(styrt ? (sec.items ?? []) : filterTemplateItems(sec.items, include, valgtGruppe)).map(instantiate),
+					valgLedd
+				);
+				return { title: sec.title, delGruppe: sec.delGruppe, alternativer: secAlternativer(sec), items };
 			}),
 		// malens egne eksport-standarder følger med til den nye gudstjenesten
 		...(tpl.eksportFormater ? { eksportFormater: { ...tpl.eksportFormater } } : {}),
@@ -231,7 +237,7 @@ export function finnSkriftlesningSeksjon(dok) {
 
 // secAlternativer / malAlternativer / includeSection ligger i deler-logikk.js
 // (ren logikk — testbar) og re-eksporteres her for eksisterende import-steder.
-export { secAlternativer, includeSection, includeItem, malAlternativer, filterTemplateItems, filterValgfrie };
+export { secAlternativer, includeSection, includeItem, malAlternativer, filterTemplateItems, markValgtBorte };
 
 /* Dåp og Nattverd kan slås av ved oppretting. To mekanismer:
  *  1. tittel-regler (hardkodet): seksjon «Dåp» / tittel med nattverd

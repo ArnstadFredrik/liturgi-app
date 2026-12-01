@@ -47,28 +47,47 @@
 		}
 		return null;
 	}
+	/** mal-leddet fra gudstjenestens mal (etter id). */
+	function malLedd(id) {
+		for (const sec of tpl?.sections ?? []) {
+			const hit = (sec.items ?? []).find((it) => it.id === id);
+			if (hit) return hit;
+		}
+		return null;
+	}
 	function settValgLedd(id, paa) {
+		const naverende = leddIDok(id);
 		if (paa) {
-			if (leddIDok(id)) return;
-			for (let si = 0; si < (tpl?.sections ?? []).length; si++) {
-				const tsec = tpl.sections[si];
-				const idx = (tsec.items ?? []).findIndex((it) => it.id === id);
-				if (idx === -1) continue;
-				const sec = app.current.sections.find((s2) => s2.title === tsec.title) ?? app.current.sections[si];
-				if (!sec) return;
-				// sett inn etter siste mal-ledd som kommer foer dette i malen
-				let at = 0;
-				(sec.items ?? []).forEach((it, i) => {
-					const ti = (tsec.items ?? []).findIndex((x) => x.id === it.tplId);
-					if (ti !== -1 && ti < idx) at = i + 1;
-				});
-				sec.items.splice(at, 0, instantiate(tsec.items[idx]));
-				break;
+			if (naverende && naverende.enabled !== false) return;
+			if (naverende) {
+				// leddet ligger i dokumentet men er valgt bort — hent det
+				// FERSKT fra malen på den plassen det allerede ligger
+				const fersk = malLedd(id) ? instantiate(malLedd(id)) : null;
+				if (!fersk) return;
+				const sec = app.current.sections.find((s2) => (s2.items ?? []).includes(naverende));
+				const ii = sec.items.indexOf(naverende);
+				sec.items.splice(ii, 1, fersk);
+			} else {
+				for (let si = 0; si < (tpl?.sections ?? []).length; si++) {
+					const tsec = tpl.sections[si];
+					const idx = (tsec.items ?? []).findIndex((it) => it.id === id);
+					if (idx === -1) continue;
+					const sec = app.current.sections.find((s2) => s2.title === tsec.title) ?? app.current.sections[si];
+					if (!sec) return;
+					// sett inn etter siste mal-ledd som kommer foer dette i malen
+					let at = 0;
+					(sec.items ?? []).forEach((it, i) => {
+						const ti = (tsec.items ?? []).findIndex((x) => x.id === it.tplId);
+						if (ti !== -1 && ti < idx) at = i + 1;
+					});
+					sec.items.splice(at, 0, instantiate(tsec.items[idx]));
+					break;
+				}
 			}
 		} else {
-			for (const sec of app.current?.sections ?? []) {
-				sec.items = (sec.items ?? []).filter((it) => it.tplId !== id);
-			}
+			// «fjern» for et valgfritt mal-ledd = valgt bort (enabled=false),
+			// aldri hard sletting — leddet hentes ferskt fra malen ved behov
+			if (naverende) naverende.enabled = false;
 		}
 		markDirty();
 		persist?.();
@@ -78,7 +97,8 @@
 	}
 	let valgLeddRot = $state(null);
 	function valgLedeTeller() {
-		return valgLeddListe.filter((vl) => leddIDok(vl.id)).length;
+		// teller leddene som er MED (ikke de som er valgt bort)
+		return valgLeddListe.filter((vl) => !!leddIDok(vl.id)?.enabled).length;
 	}
 
 	// lenkede hoveddeler fornyes fra malene hver gang Oversikten besøkes
@@ -318,7 +338,7 @@ function leddTekst(it) {
 				<div class="ovr-valgledd-meny" role="menu">
 					{#each valgLeddListe as vl (vl.id)}
 						<label class="ovr-valgledd-rad">
-							<input type="checkbox" checked={!!leddIDok(vl.id)} onchange={(e) => settValgLedd(vl.id, e.currentTarget.checked)} />
+							<input type="checkbox" checked={!!leddIDok(vl.id)?.enabled} onchange={(e) => settValgLedd(vl.id, e.currentTarget.checked)} />
 							<span>{vl.sec} · {vl.navn}</span>
 						</label>
 					{/each}

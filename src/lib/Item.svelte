@@ -259,6 +259,13 @@
 	}
 
 	function del() {
+		// valgfrie mal-ledd slettes aldri hardt — de markeres «valgt bort»
+		// (enabled=false) og hentes ferskt fra malen via «Valgfrie ledd»-menyen
+		if (it.optional && it.tplId) {
+			it.enabled = false;
+			markDirty();
+			return;
+		}
 		items.splice(ii, 1);
 		markDirty();
 	}

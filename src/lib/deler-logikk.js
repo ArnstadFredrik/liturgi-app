@@ -77,10 +77,15 @@ export function filterTemplateItems(items, include, valgtGruppe) {
 	);
 }
 
-/** Valgfrie ledd (optional) tas ikke med automatisk — de som er valgt i
- *  «Opprett»-dialogen (valgLedd = Set med ledd-id) følger med. */
-export function filterValgfrie(items, valgLedd) {
-	return (items ?? []).filter((it) => !it.optional || (valgLedd?.has?.(it.id) ?? false));
+/** Valgfrie ledd som IKKE er valgt med (valgLedd = Set med MAL-ledd-id-er)
+ *  kommer med som «valgt bort» (enabled=false) i stedet for å forsvinne fra
+ *  gudstjenesten — leddet kan hentes frem igjen fra «Valgfrie ledd»-menyen.
+ *  Tar imot INSTANSIERTE kopier (tplId) og muterer dem i stedet. */
+export function markValgtBorte(items, valgLedd) {
+	for (const it of items ?? []) {
+		if (it.optional && !(valgLedd?.has?.(it.tplId) ?? false)) it.enabled = false;
+	}
+	return items;
 }
 
 /** Standardvalg ved oppretting: hvilke valgfrie ledd er førvalgt?

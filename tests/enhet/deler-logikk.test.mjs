@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	secAlternativer, erStyrt, includeItem, includeSection,
-	malAlternativer, filterTemplateItems, filterValgfrie, valgLeddStandard
+	malAlternativer, filterTemplateItems, markValgtBorte, valgLeddStandard
 } from '../../src/lib/deler-logikk.js';
 
 /** Alternativ/variasjon-logikk for hoveddeler OG enkeltledd:
@@ -64,10 +64,27 @@ test('alternativ av ved oppretting fjerner merkede enkeltledd', () => {
 	);
 });
 
-test('valgfrie ledd tas bare med når de er valgt', () => {
-	const items = mal.sections[1].items;
-	assert.deepEqual(filterValgfrie(items, new Set(['b4'])).map((i) => i.id), ['b1', 'b2', 'b3', 'b4']);
-	assert.deepEqual(filterValgfrie(items, null).map((i) => i.id), ['b1', 'b2', 'b3']);
+test('markValgtBorte: valgfrie ledd som ikke er valgt markeres valgt bort (enabled=false)', () => {
+	// instansierte kopier (som newServiceFromTemplate lager): tplId + optional
+	const instansiert = mal.sections[1].items.map((it) => ({
+		id: 'i' + it.id, tplId: it.id, optional: !!it.optional, enabled: true, heading: it.heading
+	}));
+	markValgtBorte(instansiert, new Set(['b4']));
+	assert.ok(instansiert[3].enabled, 'b4 valgt — med');          // b4 = Valgfritt ledd
+	assert.equal(instansiert[0].enabled, true, 'b1 er ikke optional');
+	assert.equal(instansiert[1].enabled, true, 'b2 er ikke optional');
+});
+
+test('markValgtBorte: uten valgLedd-sett kommer alle valgfrie ledd valgt bort', () => {
+	const instansiert = mal.sections[1].items.map((it) => ({
+		id: 'i' + it.id, tplId: it.id, optional: !!it.optional, enabled: true, heading: it.heading
+	}));
+	markValgtBorte(instansiert, null);
+	assert.equal(instansiert[3].enabled, false, 'b4 valgt bort');
+	// styrt hoveddel: a2 er valgfri der — samme logikk
+	const a = [{ id: 'x', tplId: 'a2', optional: true, enabled: true }];
+	markValgtBorte(a, new Set());
+	assert.equal(a[0].enabled, false, 'a2 valgt bort i styrt hoveddel også');
 });
 
 test('malAlternativer samler merker fra hoveddeler OG enkeltledd', () => {

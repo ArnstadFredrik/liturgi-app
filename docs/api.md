@@ -110,7 +110,7 @@ Samme struktur som `.liturgi`, pluss mal-metadata. Formatet er dokumentert fulls
 | `fileio.svelte.js` | Lagre/åpne filer, `saveCurrent`, `kjorMenyId` (menylinje/kommandopalett → handling), siste-gudstjenester, maler på disk |
 | `export.js` | Hele eksportmotoren (se [Eksportarkitekturen](#eksportarkitekturen)) |
 | `lit.js` | Tekstrendering og -hjelpere: `roleSegments` (rolle/markdown/sup-segmenter), `litHtml`/`litLinjeHtml` (HTML-render), `leddTekst` (komponert ledtekst m/ innledning+avslutning), `salmeTekst`, `fyllLesning` (bibeltekst-struktur), `referanseIInnledning` |
-| `deler-logikk.js` | Ren logikk for eksportlistens utvalg (`secAlternativer`, `includeSection`, `filterValgfrie`) – re-eksportert av store |
+| `deler-logikk.js` | Ren logikk for eksportlistens utvalg (`secAlternativer`, `includeSection`, `markValgtBorte`) – re-eksportert av store |
 | `kirkeaar.js` | Kirkeårsdata, oppslag av dag fra dato (`lookupKirkeaar`), bibeltekst-henting fra bibel.no (`hentTekster`), cache (`lesTeksterCache`) |
 | `data.js` | Innebygde maler (BUILTIN_TEMPLATES) – generert fra originalene |
 | `malverktoy.svelte.js` | Dev: åpne/lagre originalmaler, seed-skriving til `data.js` + seed-fil |
