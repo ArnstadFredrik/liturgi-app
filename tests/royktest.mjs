@@ -141,6 +141,21 @@ try {
 	const ekr = JSON.parse(ekso ?? '{}');
 	ok('Eksportoversikten monterer matrisen (ledd x profiler)', (ekr.rader ?? 0) > 0 && (ekr.celler ?? 0) >= (ekr.rader ?? 0), 'rader=' + ekr.rader + ' celler=' + ekr.celler);
 
+	// celle-klikk l endre rendret tilstand — dbGet-Promise-fellen slapp gjennom 2026-12-01
+	// (Promise i $state -> [...egneProfiler]-spread kastet -> effektene dr -> frys)
+	const sykl = await ev(`(async () => {
+		const rad = document.querySelector('#eksoversikt .eo-rad:not(.fjernet) .eo-celle');
+		if (!rad) return 'ingen-celle';
+		const kk = (el) => (el.className.match(/k-(alt|hode|borte)/) || ['', '?'])[1];
+		const kj = [kk(rad)];
+		for (let i = 0; i < 3; i++) { rad.click(); await new Promise(r => setTimeout(r, 400)); kj.push(kk(document.querySelector('#eksoversikt .eo-rad:not(.fjernet) .eo-celle'))); }
+		return JSON.stringify(kj);
+	})()`, true);
+	let kj = null;
+	try { kj = JSON.parse(sykl ?? 'null'); } catch { kj = null; }
+	ok('Eksportoversikt: celle-klikk sykler tilstand (reaktivitet lever)', Array.isArray(kj)
+		&& kj[0] === 'alt' && kj[1] === 'hode' && kj[2] === 'borte' && kj[3] === 'alt', 'kjede=' + JSON.stringify(kj));
+
 	// ---- 5. biblioteket: søk gir treff ----
 	await ev(`(async () => {
 		const klikk = (t) => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === t)?.click();

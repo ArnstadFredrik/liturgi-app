@@ -16,7 +16,12 @@
 	const profilerVis = $derived(profiler.filter((p) => !(o?.eksProfilerAv ?? {})[p]));
 
 	$effect(() => {
-		try { egneProfiler = window?.liturgi?.dbGet?.('eksportProfiler') ?? []; } catch { /* nettvisning */ }
+		// NB: dbGet er ASYNKRON (Promise) — en sync tildeling ga Promise i $state
+		// og krasjet [...egneProfiler]-spreaden (app-fryste). Mønsteret = Eksport: .then().
+		try {
+			const pr = window?.liturgi?.dbGet?.('eksportProfiler');
+			pr?.then?.((r) => { egneProfiler = Array.isArray(r) ? r : []; });
+		} catch { /* nettvisning */ }
 	});
 
 	/** Valgsettet for profilen — Skjerm deler utvalg med Menighet (samme
