@@ -957,6 +957,7 @@ function byggMeny(win, st = {}) {
 				{ label: 'Eksport …', accelerator: 'CmdOrCtrl+E', enabled: dok && erTjeneste, click: () => send('eksport') },
 				{ label: 'Vis leddinnhold', type: 'checkbox', checked: !!st.visInnhold, enabled: dok && erTjeneste && st.visning === 'eksport', click: () => send('vis-leddinnhold') },
 				{ label: 'Koblet visning (liste + forhåndsvisning)', type: 'checkbox', checked: st.koblet !== false, enabled: dok && erTjeneste && st.visning === 'eksport', click: () => send('koblet-visning') },
+				{ label: 'Notater i eget vindu', accelerator: 'Shift+CmdOrCtrl+N', enabled: dok && erTjeneste, click: () => send('notat-vindu') },
 				{ label: 'Åpne mappe', accelerator: 'CmdOrCtrl+M', enabled: dok && erTjeneste && st.harFil, click: () => send('apne-mappe') }
 			]
 		},
@@ -1029,6 +1030,13 @@ ipcMain.on('notat:til-notat', (e, p) => {
 	notatTekst = typeof p?.tekst === 'string' ? p.tekst : notatTekst;
 	if (notatWin) {
 		notatWin.setTitle('Notater — ' + (notatTittel || 'Liturgi'));
+		notatWin.webContents.send('notat:innhold', { navn: notatTittel, tekst: notatTekst });
+	}
+});
+// notatvinduet melder at det er klart — ready-to-show fyrer før Svelte-komponenten
+// har registrert sin lytter, så innholdet leveres på nytt her
+ipcMain.on('notat:klar', (e) => {
+	if (e.sender === notatWin?.webContents) {
 		notatWin.webContents.send('notat:innhold', { navn: notatTittel, tekst: notatTekst });
 	}
 });

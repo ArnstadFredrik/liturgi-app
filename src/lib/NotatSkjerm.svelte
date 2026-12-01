@@ -1,4 +1,5 @@
 <script>
+	import { onMount } from 'svelte';
 	/** NotatSkjerm — rendereren for notatvinduet (?notat=1): en enkel tekst-
 	 *  boks som mottar innholdet fra hovedvinduet og sender tastetrykk tilbake
 	 *  over IPC («notat:tekst»). Hovedvinduet er eier av o.notater. */
@@ -19,6 +20,11 @@
 			sist = t;
 		});
 	} catch { /* ikke Electron */ }
+
+	onMount(() => {
+		// be om innholdet når lytteren er registrert (ready-to-show kan fyre først)
+		try { window.liturgi?.notatKlar?.(); } catch { }
+	});
 
 	function send() {
 		if (tid) { clearTimeout(tid); tid = null; }
