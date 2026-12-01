@@ -992,9 +992,19 @@ function createNotatWin() {
 		minHeight: 240,
 		title: 'Notater — Liturgi',
 		alwaysOnTop: true,
-		webPreferences: { contextIsolation: true, sandbox: false },
+		webPreferences: {
+			contextIsolation: true,
+			sandbox: false,
+			// UTEN denne er window.liturgi udefinert i notatvinduet og alt av
+			// IPC (innhold, klar-handshake, tastetrykk) dør stille
+			preload: path.join(__dirname, 'preload.cjs')
+		},
 		backgroundColor: '#211d1a',
 		show: false
+	});
+	// diagnostikk: notatvinduets konsoll → stdout (samme mønster som hovedvinduet)
+	notatWin.webContents.on('console-message', (_e, level, message, line, sourceId) => {
+		console.log('[notat]', level, message.slice(0, 300), sourceId.split('/').pop() + ':' + line);
 	});
 	notatWin.setMenuBarVisibility(false);
 	notatWin.loadURL(`http://localhost:${mainPort}/?notat=1`);
