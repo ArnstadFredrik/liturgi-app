@@ -16,6 +16,7 @@
 	--success: #6ca47a;
 	--focus: #e0a45f;
 	--ui-overlay: rgba(0, 0, 0, 0.55);          /* fokusring — lysnet oker for synlighet på mørkt */
+	--hover: rgba(240, 233, 222, 0.09);        /* generell rad/knapp-hover (EksOversikt m.fl.) */
 	--shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
 	--radius: 8px;
 	--radius-kort: 12px;
@@ -50,6 +51,7 @@
 	--success: #2e6b45;
 	--focus: #a34e2a;
 	--ui-overlay: rgba(0, 0, 0, 0.55);          /* fokusring — aksentfargen, avstandsregelen gir synlighet */
+	--hover: rgba(43, 38, 34, 0.06);           /* generell rad/knapp-hover (EksOversikt m.fl.) */
 	--shadow: 0 1px 2px rgba(80, 60, 30, 0.06), 0 8px 24px rgba(80, 60, 30, 0.12);
 	--radius: 8px;
 	--radius-kort: 12px;
@@ -2455,7 +2457,7 @@ sub { font-size: 0.75em; }
 /* Eksportoversikt (#eksoversikt) — alle ledd i én matrise: rader = ledd, kolonner = profiler */
 #eksoversikt { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 #eksoversikt .eo-body { overflow: auto; padding: 10px 24px 30px; }
-#eksoversikt .eo-tabell { width: 100%; font-size: 13px; }
+#eksoversikt .eo-tabell { width: 100%; max-width: 720px; margin: 0 auto; font-size: 13px; }
 #eksoversikt .eo-hoved { display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--eo-k), minmax(70px, 110px)); gap: 2px 4px; align-items: center; }
 #eksoversikt .eo-hode { position: sticky; top: 0; z-index: 2; background: var(--panel); padding: 8px 8px 6px; font-weight: 700; border-bottom: 1px solid var(--border); }
 #eksoversikt .eo-profil { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 11.5px; }
@@ -2463,6 +2465,7 @@ sub { font-size: 0.75em; }
 #eksoversikt .eo-seksjon { margin: 14px 0 4px; font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted-foreground); }
 #eksoversikt .eo-rad { padding: 3px 8px; border-radius: var(--radius); }
 #eksoversikt .eo-rad:nth-child(odd) { background: var(--panel); }
+#eksoversikt .eo-rad:hover { background: var(--hover); }
 #eksoversikt .eo-rad.fjernet .eo-navn { color: var(--muted-foreground); text-decoration: line-through; }
 #eksoversikt .eo-rad.fjernet .eo-celle { opacity: 0.35; pointer-events: none; }
 #eksoversikt .eo-rad.avv { outline: 1.5px solid var(--accent); }
