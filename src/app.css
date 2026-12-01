@@ -1160,6 +1160,10 @@ textarea {
 .ovr-valgledd-rad span { overflow-wrap: anywhere; }
 .ovr-vis-led { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--panel); color: var(--muted); border-radius: 8px; padding: 5px 12px; font: inherit; font-size: 12.5px; cursor: pointer; }
 .ovr-vis-led:hover { color: var(--foreground); background: var(--accent-dim); }
+/* Notater: fritekst om gudstjenesten samlet på ett sted (Oversikt-fanen) */
+.ovr-notater { margin-top: 18px; background: var(--panel2); border: 1px solid var(--border); border-radius: var(--radius-kort); padding: 10px 14px 12px; }
+.ovr-notater-tittel { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+.ovr-notater-tittel svg { color: var(--muted); }
 .ovr-liste { display: flex; flex-direction: column; gap: 14px; }
 .ovr-seksjon { position: relative; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); }
 .ovr-sec-rad { display: flex; align-items: center; gap: 10px; padding: 9px 12px; }

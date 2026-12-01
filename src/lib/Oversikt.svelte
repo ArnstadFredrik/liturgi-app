@@ -7,6 +7,7 @@
 	import { instantiate } from '$lib/store.svelte.js';
 	import { hentDelerModal, confirmBox } from '$lib/modal.svelte.js';
 	import { mdi } from '$lib/mdi.js';
+	import EditableText from '$lib/EditableText.svelte';
 	import SlettKnap from '$lib/SlettKnap.svelte';
 	import Chevron from '$lib/Chevron.svelte';
 	import DraHandel from '$lib/DraHandel.svelte';
@@ -84,6 +85,8 @@
 	$effect(() => {
 		if (app.visning === 'oversikt' && app.kind === 'service') {
 			synkLenkedeSeksjoner(app.current);
+			// notatfeltet: tom streng som utgangspunkt (EditableText forventer tekst)
+			app.current.notater = app.current.notater ?? '';
 		}
 	});
 	let visningForklart = $state(true);
@@ -376,5 +379,13 @@ function leddTekst(it) {
 		</div>
 	{:else}
 		<p class="muted">Gudstjenesten har ingen hoveddeler ennå.</p>
+	{/if}
+
+	{#if app.kind === 'service' && app.current}
+		<div class="ovr-notater">
+			<span class="ovr-notater-tittel">{@html mdi('notebook', 14)} Notater</span>
+			<EditableText bind:value={app.current.notater}
+				plassholder="Klikk for å skrive notater om gudstjenesten — info, linker, huskeliste …" />
+		</div>
 	{/if}
 </div>
