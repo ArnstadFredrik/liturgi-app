@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { finnDelPunkt, delPptSegs } from '../../src/lib/export.js';
+import { finnDelPunkt, delPptSegs, byggSlidePlan } from '../../src/lib/export.js';
 
 test('finnDelPunkt: foretrekker setningsslutt, ellers komma, ellers bindeord', () => {
 	const t1 = 'Herren er min hyrde. Jeg mangler ingen ting, for han sørger for meg.';
@@ -92,5 +92,24 @@ test('delPptSegs: ingenting dele ord over slidegrenser (evangelium-lignende teks
 		const b = sider[i].map((s) => s.text).join('');
 		assert.ok(!/\p{L}$/.test(a) || !/^\p{L}/.test(b),
 			'orddel mellom slide ' + (i - 1) + ' og ' + i + ': ...' + a.slice(-12) + ' | ' + b.slice(0, 12) + '...');
+	}
+});
+
+test('byggSlidePlan: refrengen i «En stjerne skinner i natt» deler aldri «V»/«erden» (regresjon)', () => {
+	const svc = { name: 'T', date: '', sections: [{ title: 'I. Samling', items: [
+		{ id: 's1', type: 'salme', enabled: true, heading: 'Salme', salmeNr: '', salmeTittel: '',
+			text: '1 Nå er den hellige time.\nVi står i stjerneskinn\nog hører klokkene kime.\nNå ringes julen inn.\n\n{{refreng}}\nEnglene synger høyt i kor,\nsynger om fred på vår jord.\nVerden var aldri helt forlatt.\nEn stjerne skinner i natt.\n{{/refreng}}',
+			alts: [] }] }] };
+	const plan = byggSlidePlan(svc, { tomSlideModus: 'av', tekstSkala: 1 });
+	const tekster = plan.filter((p) => !p.blank && !p.big && Array.isArray(p.segs)).map((p) => p.segs.map((s) => s.text).join(''));
+	assert.ok(tekster.length >= 2);
+	for (let i = 1; i < tekster.length; i++) {
+		assert.ok(!/\p{L}$/.test(tekster[i - 1]) || !/^\p{L}/.test(tekster[i]),
+			'orddel: ' + JSON.stringify(tekster[i - 1].slice(-16)) + ' | ' + JSON.stringify(tekster[i].slice(0, 16)));
+	}
+	// hele teksten bevares
+	const alt = tekster.join(' ');
+	for (const ord of ['Nå er den hellige time.', 'Englene synger høyt i kor,', 'Verden var aldri helt forlatt.', 'En stjerne skinner i natt.']) {
+		assert.ok(alt.replace(/\s+/g, ' ').includes(ord.replace(/\s+/g, ' ')), 'mangler: ' + ord);
 	}
 });

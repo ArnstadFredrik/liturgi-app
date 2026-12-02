@@ -745,15 +745,29 @@ export function delPptSegs(segs, fs, opts = {}) {
 			const g1 = [], g2 = [];
 			let l1 = 0;
 			for (const s of alle) {
-				if (l1 >= halv) { g2.push(s); continue; }
-				if (l1 + s.text.length <= halv) { g1.push(s); l1 += s.text.length; continue; }
-				// segmentet spenner over delepunktet — del ved setning/komma/bindeord,
-				// aldri så en enslig ordbit blir alene på en av sidene
-				let k = finnDelPunkt(s.text, Math.max(1, halv - l1));
-				if (k <= 0) k = Math.max(1, halv - l1);
-				g1.push({ ...s, text: s.text.slice(0, k) });
-				g2.push({ ...s, text: s.text.slice(k).replace(/^\s+/, '') });
-				l1 += s.text.length;
+				if (s.text.length > halv) {
+					// overdimensionert segment (større enn hele balansemålet):
+					// dele på setning/komma/bindeord + ord- og sup-vakt
+					let k = finnDelPunkt(s.text, halv - l1);
+					if (k <= 0) k = halv - l1;
+					if (k < s.text.length && /\S$/.test(s.text.slice(0, k)) && !/^\s/.test(s.text.slice(k))) {
+						const forrige = s.text.lastIndexOf(' ', k);
+						k = forrige > 0 ? forrige : (s.text.indexOf(' ', k) !== -1 ? s.text.indexOf(' ', k) + 1 : s.text.length);
+					}
+					const supM = /\^\{[^}]*\}\s*$/.exec(s.text.slice(0, k));
+					if (supM) { const re = k - supM[0].length; if (re > 0) k = re; }
+					g1.push({ ...s, text: s.text.slice(0, k) });
+					g2.push({ ...s, text: s.text.slice(k).replace(/^\s+/, '') });
+					l1 += s.text.length;
+					continue;
+				}
+				// hel segment: følg nærmest halvparten — aldri dele ord over grensen
+				if (Math.abs((l1 + s.text.length) - halv) <= Math.abs(l1 - halv)) {
+					g1.push(s);
+					l1 += s.text.length;
+				} else {
+					g2.push(s);
+				}
 			}
 			if (g1.length && g2.length) sider.splice(sider.length - 2, 2, g1, g2);
 		}
