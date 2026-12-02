@@ -82,7 +82,12 @@
 			it.salmeTittel = it.salmeTittel || (r.tittel ?? '');
 			const d = salmeAlts(formaterSalme(r.tekst));
 			it.text = d.text;
-			if (d.alts.length > 1) { it.alts = d.alts; it.selAlt = 0; }
+			if (d.alts.length > 1) {
+				it.alts = d.alts;
+				// forvalg: Bokmål når den finnes (flerspråklige NOS13-salmer)
+				const bok = d.alts.findIndex((a) => /^bokmål$/i.test(a.label));
+				it.selAlt = bok !== -1 ? bok : 0;
+			}
 			it.showSalmeTekst = true;
 			it.salmeIkkeRegistrert = !!r.ikkeRegistrert;
 			markDirty();

@@ -302,7 +302,20 @@ export function formaterSalme(raa) {
 		i++;
 	}
 	// språknavn som står alene på en linje (NOS13: Bokmål/Nynorsk/samiske varianter/…)
-	const SPRÅK = /^(bokmål|nynorsk|sørsamisk|nordsamisk|lulesamisk|samisk|norsk|engelsk|svensk|tysk|fransk|spansk|latin)$/i;
+	const SPRÅK = /^(bokmål|nynorsk|sørsamisk|nordsamisk|lulesamisk|samisk|kvensk|norsk|engelsk|svensk|tysk|fransk|spansk|latin)$/i;
+	// NOS13-filersprimærseksjon kommer UTEN overskrift (Bokmål-teksten står først,
+	// alternative språk har tekstlinje-overskrifter). Uten overskrift havner den i
+	// «hodet» og forsvinner fra språkvelgeren («Deilig er jorden»: bare Nordsamisk +
+	// Sørsamisk som alternativer, bokmål-teksten reknet som copyright-hode). Sett inn
+	// '## Bokmål' før primærseksjonen når det finnes senere språklinjer — appens
+	// registrering bestiller primærspråket med lang='B' (bokmål).
+	const overListe = linjer.findIndex((l, j) => j >= i && SPRÅK.test(l.trim()));
+	if (overListe !== -1) {
+		for (let j = i; j < overListe; j++) {
+			const t = linjer[j].trim();
+			if (t && !/^©/.test(t)) { linjer.splice(j, 0, '## Bokmål'); break; }
+		}
+	}
 	let iRef = false;
 	for (; i < linjer.length; i++) {
 		const t = linjer[i].trim();

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formaterSalme } from '../../src/lib/lit.js';
+import { formaterSalme, salmeAlts } from '../../src/lib/lit.js';
 
 test('formaterSalme: både Refreng- og Omkved-linjer pakkes i {{refreng}}', () => {
 	const raa = [
@@ -33,4 +33,45 @@ test('formaterSalme: idempotent på allerede formatert salme', () => {
 	const f1 = formaterSalme('1. Vers\nOmkved\nTekst');
 	const f2 = formaterSalme(f1);
 	assert.equal(f2, f1);
+});
+
+test('formaterSalme: NOS13-flerspråklig salme — hodeløs primårseksjon får ' + '«## Bokmål»-header (ingen tekst forsvinner)', () => {
+	// eksakt struktur fra gudstjeneste.no for NOS13 nr 48 «Deilig er jorden»:
+	// bokmål UTEN overskrift først, så tekstlinje-overskrifter for alternativene
+	const raa = [
+		'T: 1850 B.S. Ingemann',
+		'O: 1906 Hilja Haahti, 2011 Terje Aronsen',
+		'M: Breslau 1842',
+		'',
+		'1 Deilig er jorden,',
+		'prektig er Guds himmel,',
+		'skjønn er sjelenes pilgrimsgang!',
+		'',
+		'Nordsamisk',
+		'1 Hávski lea eanan,',
+		'hávski Ipmil albmi,',
+		'',
+		'Sørsamisk',
+		'1 Eatneme tjaebpies,',
+		'',
+		'Kvensk',
+		'1 Maa oon niin kaunis,',
+		'',
+		'© O: Terje Aronsen, Bierna Leine Bientie'
+	].join('\n');
+	const f = formaterSalme(raa);
+	// bokmål = egen ## -seksjon (var sprunget ut i copyright-hodet før)
+	assert.ok(f.includes('## Bokmål\n1 Deilig er jorden'), f);
+	assert.ok(f.includes('## Nordsamisk'), f);
+	assert.ok(f.includes('## Sørsamisk'), f);
+	assert.ok(f.includes('## Kvensk'), f); // kvensk manglet i SPRÅK-listen før
+	const d = salmeAlts(f);
+	assert.equal(d.alts.length, 4);
+	assert.equal(d.alts[0].label, 'Bokmål');
+	assert.ok(d.alts[0].text.startsWith('1 Deilig er jorden'));
+	assert.equal(d.alts[3].label, 'Kvensk');
+	assert.ok(d.alts[3].text.includes('Maa oon niin kaunis'));
+	assert.ok(d.text.startsWith('@COPYRIGHT'), d.text); // hodet = kun copyright
+	// idempotent (## -linjene røres ikke av re-run)
+	assert.equal(formaterSalme(f), f);
 });
