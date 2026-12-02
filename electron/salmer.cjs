@@ -21,7 +21,7 @@ let innloggetTid = 0;
 // Salmer som brukes ofte (3+ ganger de siste 3 mnedene) beholdes i 90 dager.
 // Alle bruk registreres likevel mot gudstjeneste.no (TONO), også ved cache-treff.
 const { cacheNoekkel, registrerBruk, cacheTekst, cacheTreff } = require('./salme-cache.cjs');
-const { lesCache, lesBruk, erLiteBrukt, isoDato } = require('./salme-cache.cjs');
+const { lesCache, lesBruk, erLiteBrukt, isoDato, nos13Nr, filtrerPaaNummer } = require('./salme-cache.cjs');
 const { net } = require('electron');
 
 /** Registrer salmebruk i bakgrunnen (TONO) — tekst kommer fra cachen, men
@@ -182,9 +182,14 @@ async function soek(q) {
 	return { ok: true, treff };
 }
 
-/** Velg best treff blant søkeresultatene (tittel-ord-overlap). */
+/** Velg best treff blant søkeresultatene (tittel-ord-overlap). Med nummer-
+ *  søk: hovedarrangementet først (productno 70xxx, ikke II/III-variantene). */
 function velgTreff(treff, q) {
 	if (!treff.length) return null;
+	if (q.nr) {
+		const hoved = treff.find((t) => /^70\d{3}(\.\d+)?$/.test(String(t.productno ?? '').trim()));
+		return hoved ?? treff[0];
+	}
 	if (!q.tittel) return treff[0];
 	const ord = q.tittel.toLowerCase().split(/\s+/).filter(Boolean);
  let best = null, bestPoeng = -1;
@@ -203,12 +208,19 @@ function tilSkjemaDato(iso) {
 	return iso || '';
 }
 
-/** Søk og velg best treff for én salme (nr først, tittel-fallback). */
+/** Søk og velg best treff for én salme (nr først, tittel-fallback).
+ *  Nummersøket på serveren er prefix-basert (48 ga 348/148/948 i reelt
+ *  funn) — treffene filtreres på EKSAKT NOS13-nummer først; får vi ingen
+ *  eksakte og har tittel, søkes på nytt på tittel (aldri nærmatch sendes
+ *  til registrering). */
 async function soekOgVelg(q) {
 	let soekRes = q.nr ? await soek({ nr: q.nr }) : { ok: true, treff: [] };
 	if (!soekRes.ok) return soekRes;
+	if (q.nr) soekRes.treff = filtrerPaaNummer(soekRes.treff, q.nr);
 	if (!soekRes.treff.length && q.tittel) soekRes = await soek({ tittel: q.tittel });
-	if (!soekRes.treff.length) return { ok: false, error: 'Ingen treff i salmedatabasen' };
+	if (!soekRes.treff.length) {
+		return { ok: false, error: q.nr && !q.tittel ? 'Ingen salme med nummer ' + q.nr + ' i salmedatabasen' : 'Ingen treff i salmedatabasen' };
+	}
 	return { ok: true, valgt: velgTreff(soekRes.treff, q) };
 }
 
@@ -355,6 +367,7 @@ ipcMain.handle('salme:hent', async (_e, payload = {}) => {
 				return {
 					ok: true, cachet: true,
 					tittel: cachet.tittel, tittel2: cachet.tittel2,
+					nr: cachet.productno ? (nos13Nr(cachet.productno) || (cachet.nr ?? '')) : (cachet.nr ?? ''),
 					tekst: cachet.tekst,
 					tekstForfatter: cachet.tekstForfatter, melodi: cachet.melodi,
 					rettighet: cachet.rettighet, mediaid: cachet.mediaid
@@ -365,6 +378,7 @@ ipcMain.handle('salme:hent', async (_e, payload = {}) => {
 			return {
 				ok: true, cachet: true, ikkeRegistrert: true,
 				tittel: cachet.tittel, tittel2: cachet.tittel2,
+				nr: cachet.productno ? (nos13Nr(cachet.productno) || (cachet.nr ?? '')) : (cachet.nr ?? ''),
 				tekst: cachet.tekst,
 				tekstForfatter: cachet.tekstForfatter, melodi: cachet.melodi,
 				rettighet: cachet.rettighet, mediaid: cachet.mediaid
@@ -386,6 +400,8 @@ ipcMain.handle('salme:hent', async (_e, payload = {}) => {
 			ok: true,
 			tittel: valgt.title,
 			tittel2: valgt.title2,
+			// utled salmenummeret så renderer kan fylle det inn (tittelsøk)
+			nr: nos13Nr(valgt.productno) || q.nr,
 			tekst: reg.tekst, // hele salmeteksten fra den genererte tekstfilen
 			tekstForfatter: valgt.tekst, // «T: <navn>»
 			melodi: valgt.melodi, // «M: <navn>»
@@ -420,6 +436,7 @@ ipcMain.handle('salme:hent-flere', async (_e, payload = {}) => {
 				cachetListe.push(cachet);
 				resultater.push({
 					key: s.key, ok: true, cachet: true, ikkeRegistrert: !online,
+					nr: cachet.productno ? (nos13Nr(cachet.productno) || (cachet.nr ?? '')) : (cachet.nr ?? ''),
 					tekst: cachet.tekst, tittel: cachet.tittel, tittel2: cachet.tittel2,
 					tekstForfatter: cachet.tekstForfatter, melodi: cachet.melodi,
 					rettighet: cachet.rettighet, mediaid: cachet.mediaid
@@ -459,6 +476,7 @@ ipcMain.handle('salme:hent-flere', async (_e, payload = {}) => {
 				tekst: innhold ? innhold + '\n' : undefined,
 				tittel: valgt.title,
 				tittel2: valgt.title2,
+				nr: nos13Nr(valgt.productno) || (valgte.find((v) => v.key === key)?.q?.nr ?? ''),
 				tekstForfatter: valgt.tekst,
 				melodi: valgt.melodi,
 				mediaid: valgt.mediaid,

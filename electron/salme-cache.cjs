@@ -82,6 +82,7 @@ function cacheTekst(q, valgt, tekst) {
 		tekst, tittel: valgt?.title ?? '', tittel2: valgt?.title2 ?? '',
 		tekstForfatter: valgt?.tekst ?? '', melodi: valgt?.melodi ?? '',
 		rettighet: valgt?.rettighet ?? '', mediaid: valgt?.mediaid,
+		productno: valgt?.productno ?? '', // nos13Nr() kan utlede salmenummeret
 		nr: q?.nr ?? '', hentet: isoDato(new Date())
 	};
 	lagreCache(c);
@@ -95,4 +96,21 @@ function cacheTreff(q) {
 	return e ?? null;
 }
 
-module.exports = { isoDato, cacheNoekkel, gyldighet, registrerBruk, cacheTekst, cacheTreff, lesCache, lesBruk, erLiteBrukt, erOfteBrukt, ryddCache };
+/** NOS13-nummer fra gudstjeneste.no-productno: '70048' → '48', '70048II' → '48',
+ *  '70948.1N' → '948.1'. NOS13-media har publikasjonsprefiks '70'. */
+function nos13Nr(productno) {
+	const m = /^70\s*0*(\d{1,4}(?:\.\d+)?)/.exec(String(productno ?? '').trim());
+	return m ? m[1] : '';
+}
+
+/** Filtrer treff på EKSAKT NOS13-nummer — serverens nummersøk er et
+ *  prefix-match (48 ga også 348/148/748/948 i reelt funn). Ikke-exakte
+ *  kastes så tittelfallback/søkemeldingen kan ta over; aldri nærmatch. */
+function filtrerPaaNummer(treff, nr) {
+	const n = String(nr ?? '').trim().replace(/^0+/, '').toLowerCase();
+	if (!n) return treff ?? [];
+	const eks = (treff ?? []).filter((t) => nos13Nr(t.productno).replace(/^0+/, '').toLowerCase() === n);
+	return eks;
+}
+
+module.exports = { isoDato, cacheNoekkel, gyldighet, registrerBruk, cacheTekst, cacheTreff, lesCache, lesBruk, erLiteBrukt, erOfteBrukt, ryddCache, nos13Nr, filtrerPaaNummer };

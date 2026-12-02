@@ -50,6 +50,7 @@
 				return;
 			}
 			it.salmeTittel = it.salmeTittel || (r.tittel ?? '');
+			if (!String(it.salmeNr ?? '').trim() && r.nr) it.salmeNr = r.nr;
 			const d = salmeAlts(formaterSalme(r.tekst));
 			it.text = d.text;
 			if (d.alts.length > 1) {
@@ -96,9 +97,15 @@
 				if (!rad) continue;
 				if (res.ok) {
 					rad.it.salmeTittel = rad.it.salmeTittel || (res.tittel ?? '');
+					// tittelsøk: fyll inn salmenummeret fra treffet
+					if (!String(rad.it.salmeNr ?? '').trim() && res.nr) rad.it.salmeNr = res.nr;
 					const d = salmeAlts(formaterSalme(res.tekst));
 					rad.it.text = d.text;
-					if (d.alts.length > 1) { rad.it.alts = d.alts; rad.it.selAlt = 0; }
+					if (d.alts.length > 1) {
+						rad.it.alts = d.alts;
+						const bok = d.alts.findIndex((a) => /^bokmål$/i.test(a.label));
+						rad.it.selAlt = bok !== -1 ? bok : 0;
+					}
 					antall++;
 				} else {
 					feil.push((rad.it.heading || '') + ': ' + (res.error ?? 'ukjent feil'));

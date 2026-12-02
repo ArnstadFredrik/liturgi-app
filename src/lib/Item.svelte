@@ -80,6 +80,8 @@
 				return;
 			}
 			it.salmeTittel = it.salmeTittel || (r.tittel ?? '');
+			// tittelsøk: fyll inn salmenummeret fra treffet
+			if (!String(it.salmeNr ?? '').trim() && r.nr) it.salmeNr = r.nr;
 			const d = salmeAlts(formaterSalme(r.tekst));
 			it.text = d.text;
 			if (d.alts.length > 1) {
