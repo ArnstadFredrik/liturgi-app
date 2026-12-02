@@ -907,6 +907,8 @@ function byggMeny(win, st = {}) {
 				{ label: 'Ny gudstjeneste …', accelerator: 'CmdOrCtrl+N', click: () => send('ny-gudstjeneste') },
 			{ label: 'Ny gravferd …', accelerator: 'CmdOrCtrl+Shift+G', click: () => send('ny-gravferd') },
 				{ label: 'Åpne fil …', accelerator: 'CmdOrCtrl+O', click: () => send('apne-fil') },
+				{ label: 'Åpne sist brukte …', accelerator: 'Shift+CmdOrCtrl+O', click: () => send('apne-sist') },
+				{ label: 'Sist brukte: fjern fra lista …', click: () => send('fjern-sist') },
 				{ type: 'separator' },
 				// Lagre-etiketten følger dokumenttypen: gudstjeneste/brukermal → Lagre,
 				// originalmal → Lagre som kopi, dev-original → Lagre til prosjektet

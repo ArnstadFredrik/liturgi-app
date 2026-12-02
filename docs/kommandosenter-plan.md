@@ -4,7 +4,20 @@ Mål: «det meste» i appen skal kunne gjøres fra kommandosenteret (⌘K), inkl
 kommandoer som åpner undermenyer/underutvalg, og dynamiske lister som f.eks.
 **sist brukte filer** man kan søke i.
 
-## Status i dag
+## Levert (fc68246, 2026-12-02)
+
+- **Fase 1:** «Åpne sist brukte …» (⇧⌘O, også i Fil-menyen) + «Sist brukte:
+  fjern fra lista …»; søkbare rader fra `app.recentServices`; fallback til
+  `app.åpneTjenester` uten Electron.
+- **Fase 2:** Underutvalg-API (`under()` + nivå-stack, brødsmuler, Esc popper):
+  «EksPort: innstillinger/profil/Eksporter til …» (samme eks-kommandoene, ✓/●-tilstand), «Gå til visning …», «Innstillinger: åpne fanen …».
+- **Fase 3:** «Nytt dokument fra mal …» (favoritter først, Ny-gudtjeneste-
+  modal forhåndsvalgt via preserve.tplId), «Gå til ledd …» (seksjon → ledd via
+  `__gaaTilLedd`/`__gaaTilSec`).
+- Ren logikk i `src/lib/kommandosenter.js` (søk/etiketter/stack) + 6
+  enhetstester; røyktest 5b (⌘K → underutvalg → esc-pop × 2).
+
+## Status i dag (per plan-tidspunktet)## Status i dag
 
 `src/lib/Kommandopalett.svelte` (⌘K):
 
@@ -123,7 +136,7 @@ omvendt. Ikke blokerende; ta når fase 1–3 er stabile.
 - Alt som åpner filer skal respektere kopi-regelen (test-instanser åpner
   KOPI i /tmp, aldri originalen).
 
-## Faseplan
+## Faseplan (fase 4 gjenstår — valgfri meny-konsolidering)
 
 | Fase | Leveranse | Fil(er) | Test |
 | --- | --- | --- | --- |

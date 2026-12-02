@@ -177,6 +177,37 @@ try {
 	const sk = JSON.parse(sok ?? '{}');
 	ok('bibliotekssøket gir treff', (sk.rader ?? 0) > 0, 'rader=' + sk.rader);
 
+	// ---- 5b. kommandosenteret (⌥K): underutvalg (nesting) + esc-pop ----
+	const kpAapen = await ev(`(() => {
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true, cancelable: true }));
+		return !!document.querySelector('.kp-boks');
+	})()`);
+	ok('⌥K åpner kommandosenteret', kpAapen === true);
+
+	const kpUnder = await ev(`(async () => {
+		const rad = [...document.querySelectorAll('.kp-rad')].find((r) => r.textContent.includes('G\u00e5 til visning'));
+		if (!rad) return 'fant-ikke';
+		rad.click();
+		await new Promise((r) => setTimeout(r, 350));
+		const brod = document.querySelector('.kp-brod')?.textContent ?? '';
+		const rader = document.querySelectorAll('.kp-rad').length;
+		return JSON.stringify({ brod: brod.includes('G\u00e5 til visning'), rader });
+	})()`, true);
+	let kp = null;
+	try { kp = JSON.parse(kpUnder ?? 'null'); } catch { kp = null; }
+	ok('underutvalg åpner med brødsmule og dynamiske rader', !!kp && kp.brod && kp.rader > 0, JSON.stringify(kpUnder ?? kp));
+
+	const kpEsc = await ev(`(() => {
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+		const tilBake = !document.querySelector('.kp-brod') && !!document.querySelector('.kp-boks');
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+		const lukket = !document.querySelector('.kp-bakgrunn');
+		return JSON.stringify({ tilBake, lukket });
+	})()`);
+	let ke = null;
+	try { ke = JSON.parse(kpEsc ?? 'null'); } catch { ke = null; }
+	ok('esc popper ett nivå og lukker så paletten', !!ke && ke.tilBake && ke.lukket, JSON.stringify(kpEsc ?? ke));
+
 	// ---- 6. reaktiviteten lever fortsatt (frys-prøven) ----
 	const lever = await ev(`(async () => {
 		const f = () => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Maler');

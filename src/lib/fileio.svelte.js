@@ -1037,6 +1037,9 @@ export async function kjorMenyId(id) {
 		case 'vis-leddinnhold': app.eksVisInnhold = !app.eksVisInnhold; try { localStorage.setItem('eks-visInnhold', app.eksVisInnhold ? '1' : '0'); } catch {} break;
 		case 'koblet-visning': app.eksKoblet = !app.eksKoblet; try { localStorage.setItem('eks-koblet', app.eksKoblet ? '1' : '0'); } catch {} break;
 		case 'apne-mappe': if (app.current?.filePath) window.liturgi?.apneMappe?.(app.current.filePath); break;
+		// kommandosenteret i menyen: åpner paletten direkte i underutvalget
+		case 'apne-sist': window.dispatchEvent(new CustomEvent('apen-palett', { detail: { under: 'apne-sist' } })); break;
+		case 'fjern-sist': window.dispatchEvent(new CustomEvent('apen-palett', { detail: { under: 'fjern-sist' } })); break;
 		case 'notat-vindu': try { await window.liturgi?.notatAapne?.({ navn: app.current?.name ?? '', tekst: app.current?.notater ?? '' }); } catch { } break;
 		case 'lukk-dok': lukkRedigering(); break;
 		case 'hjem': app.current = null; app.kind = null; app.visning = 'hjem'; break;
