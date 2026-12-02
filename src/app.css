@@ -1765,6 +1765,12 @@ svg.sf-ikon { vertical-align: -0.35em; }
 .kp-taster { color: var(--muted); font-size: 12px; background: var(--panel2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; }
 .kp-tom { padding: 18px; color: var(--muted); text-align: center; font-size: 13px; }
 .kp-bunn { padding: 7px 14px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12.5px; }
+.kp-brod { display: flex; align-items: center; gap: 6px; padding: 8px 18px 0; color: var(--muted); font-size: 12.5px; }
+.kp-brod-lenke { border: none; background: none; padding: 0; cursor: pointer; color: var(--accent, var(--text)); font: inherit; font-size: 12.5px; }
+.kp-brod-lenke:hover { text-decoration: underline; }
+.kp-brod-skille { opacity: 0.5; }
+.kp-rad.fare .kp-navn { color: var(--danger); }
+.kp-rad.fare.sel { background: rgba(208, 82, 69, 0.14); }
 
 /* Kirkeåret-modulen */
 #kirkeaar-modul { width: 100%; padding: 0 0 20px; box-sizing: border-box; }

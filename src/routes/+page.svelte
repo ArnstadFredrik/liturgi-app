@@ -104,6 +104,9 @@
 		if (el) el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
 		else gotoSec(si);
 	}
+	// kommandosenter: gå til ledd/seksjon fra ⌥K-paletten
+	window.__gaaTilLedd = (si, ii) => gotoLedd(si, app.current?.sections?.[si]?.items?.[ii]);
+	window.__gaaTilSec = (i) => gotoSec(i);
 	function gotoSec(i) {
 		// i eksportmodulen ruller Avsnitt-listen forhåndsvisningen til seksjonens side
 		// (manuell scrollTop — scrollIntoView ville også forskjøvet foreldre-containerne)

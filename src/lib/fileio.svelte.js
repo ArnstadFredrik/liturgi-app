@@ -266,6 +266,13 @@ async function lagreOriginalSomBrukerKopi(o) {
 	}
 }
 
+/** Fjern en fil fra sist-brukte-lista (og oppfrisk). */
+export async function fjernFraRecent(p) {
+	if (!isElectron) return;
+	try { await window.liturgi.removeRecent(p); } catch {}
+	await refreshRecentServices();
+}
+
 /** Siste åpnede gudstjenester (fra SQLite — filbaner uansett mappe). */
 export async function refreshRecentServices() {
 	if (!isElectron) return [];

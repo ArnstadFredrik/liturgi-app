@@ -424,7 +424,14 @@ function lagreMeny(e) {
 			? { skjerm: true, leddtitler: getInnst('leddtitler', false), blank: getInnst('tomSlide', 'av') !== 'av', tittelslide: getInnst('visTittel', true), instr: getInnst('instr', true), salmeinfo: getInnst('salmeinfo', true), lys: getInnst('lysBakgrunn', false), justering: getInnst('justering', 'center') }
 			: { tittel: getInnst('tittel', true), avsnitt: getInnst('visAvsnittstitler', true), korteTitler: getInnst('korteTitler', false), instr: getInnst('instr', true), salmeinfo: getInnst('salmeinfo', true), format: getInnst('storrelse', 'A5'), kolonner: getInnst('kolonner', 1), marger: getInnst('marger', 'normal'), avstand: getInnst('avstand', 'normal') };
 	});
-	$effect(() => () => { window.__eksMeny = null; window.__eksTilLedd = null; });
+	// kommandosenter: profiler + eksportkjøring (fra paletten)
+	window.__eksProfilInfo = () => ({ aktiv, profiler: [...profiler] });
+	window.__eksByttProfil = (p) => { try { byttProfil(p); } catch {} };
+	window.__eksKjor = (p) => {
+		const n = p === 'alle' ? eksporterAlle() : eksporterProfil(p);
+		Promise.resolve(n).catch((e) => toast.error('Klarte ikke eksportere: ' + (e?.message ?? e)));
+	};
+	$effect(() => () => { window.__eksMeny = null; window.__eksTilLedd = null; window.__eksProfilInfo = null; window.__eksByttProfil = null; window.__eksKjor = null; });
 
 	/** Portal: flytt panel-noden inn i høyre sidemeny (#toc-side) mens eksportvisningen er åpen. */
 	function portal(node, target) {
