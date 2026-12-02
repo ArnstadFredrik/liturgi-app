@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { finnDelPunkt, delPptSegs, byggSlidePlan } from '../../src/lib/export.js';
+import { byggSlidePlan, delPptSegs, finnDelPunkt } from '../../src/lib/export.js';
 
 test('finnDelPunkt: foretrekker setningsslutt, ellers komma, ellers bindeord', () => {
 	const t1 = 'Herren er min hyrde. Jeg mangler ingen ting, for han sørger for meg.';
@@ -92,6 +92,31 @@ test('delPptSegs: ingenting dele ord over slidegrenser (evangelium-lignende teks
 		const b = sider[i].map((s) => s.text).join('');
 		assert.ok(!/\p{L}$/.test(a) || !/^\p{L}/.test(b),
 			'orddel mellom slide ' + (i - 1) + ' og ' + i + ': ...' + a.slice(-12) + ' | ' + b.slice(0, 12) + '...');
+	}
+});
+
+test('delPptSegs: rollemørkør kommer aldri alene på slutten av en gruppe', () => {
+	const segs = [
+		{ text: 'Prest | ', red: true },
+		{ text: 'Jeg tror på Gud Fader, skaperen min\n\n' },
+		{ text: 'Alle |', red: true },
+		{ text: ' *Jeg tror på Gud Fader, skaperen min*' },
+		{ text: '\n\nPrest |', red: true },
+		{ text: ' Jeg tror på Jesus Kristus, Frelseren min.\n\n' },
+	];
+	const erRolle = (seg) => !!seg.red && /[^|\n]{1,30}\|\s*$/.test(seg.text);
+	const sider = delPptSegs(segs, 38);
+	for (const g of sider) {
+		const innhold = g.filter((s) => s.text.trim());
+		assert.ok(!innhold.length || !erRolle(innhold.at(-1)),
+			'rolle alene på gruppe-slutt: ' + JSON.stringify(g.map((s) => s.text)));
+		// rollen følger alltid minst startet innhold på SAMME gruppe
+		for (let i = 0; i < g.length - 1; i++) {
+			if (erRolle(g[i])) {
+				const etter = g.slice(i + 1).find((s) => s.text.trim());
+				assert.ok(etter, 'rolle uten innhold: ' + JSON.stringify(g.map((s) => s.text)));
+			}
+		}
 	}
 });
 

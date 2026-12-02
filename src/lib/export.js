@@ -673,7 +673,17 @@ export function delPptSegs(segs, fs, opts = {}) {
 	const maxLinjer = Math.max(4, Math.floor(302 / (fs * 1.15)));
 	// antall rendrete linjer en tekst blokker til (korte verslinjer teller som
 	// hele linjer — tegnbudsjett alene ga tekstoverflyt på slidene)
-	const linjerITekst = (t) => t.split('\n').reduce((sum, l) => sum + Math.max(1, Math.ceil(l.length / cpl)), 0);
+	const linjerITekst = (t) => {
+		// hvert linjeskift avslutter en linje; TOMME rader (avsnittsgrenser)
+		// teller 1, og en avsluttende tom rad teller ikke (ingen fantomlinjer)
+		const rader = t.split('\n');
+		let sum = 0;
+		for (let i = 0; i < rader.length; i++) {
+			if (rader[i] === '') { if (i < rader.length - 1) sum += 1; continue; }
+			sum += Math.max(1, Math.ceil(rader[i].length / cpl));
+		}
+		return sum;
+	};
 	// tegnposisjon som holder seg innenfor maksl rendrete linjer
 	const delVedLinjer = (t, maksl) => {
 		let brukt = 0, pos = 0;
@@ -695,9 +705,22 @@ export function delPptSegs(segs, fs, opts = {}) {
 	const sider = [];
 	let grp = [], linjer = 0;
 	const pushGrp = () => { if (grp.length) { sider.push(grp); grp = []; linjer = 0; } };
+	// rollemarkør ('L |', 'Prest |', 'Alle |') — er rød og slutter med '|'
+	const erRolle = (seg) => !!seg.red && /[^|\n]{1,30}\|\s*$/.test(seg.text);
+	// gruppe-tail som rolle (hopp over hvit/newline-seg på slutten)
+	const tailRolle = () => {
+		for (let i = grp.length - 1; i >= 0; i--) {
+			if (grp[i].text === '\n' || !grp[i].text.trim()) continue;
+			return erRolle(grp[i]);
+		}
+		return false;
+	};
 	for (const s of segs) {
 		let rest = s.text;
 		if (!rest) continue;
+		// ren hvit-mellomrom (f.eks. ' ' mellom rolle og innhold): følger med
+		// til rendering (rolle + innhold på samme linje), men tar ingen linje
+		if (!rest.includes('\n') && !rest.trim()) { grp.push({ ...s, text: rest }); rest = ''; continue; }
 		while (rest.length) {
 			const ledig = maxLinjer - linjer;
 			if (linjerITekst(rest) <= ledig) {
@@ -712,6 +735,10 @@ export function delPptSegs(segs, fs, opts = {}) {
 				const deler = Math.ceil(totLinjer / maxLinjer);
 				const mal = deler > 1 ? Math.min(ledig, Math.max(1, Math.ceil(totLinjer / deler))) : ledig;
 				if (ledig <= 0) { pushGrp(); continue; } // full slide: pakk først
+				// rolle-vakt: løp gruppen aldri av på en rollemarkør uten noe
+				// innhold etter den — avslutt gruppen, post-pass flytter rollen
+				// sammen med innholdet sitt til neste slide
+				if (tailRolle()) { pushGrp(); continue; }
 				let kutt = delVedLinjer(rest, mal);
 				if (kutt <= 0) { pushGrp(); continue; }
 				// unngå å kutte midt i hevet versnummer ^{N}
@@ -770,6 +797,18 @@ export function delPptSegs(segs, fs, opts = {}) {
 				}
 			}
 			if (g1.length && g2.length) sider.splice(sider.length - 2, 2, g1, g2);
+		}
+	}
+	// rolle-kohesivitet: en rollemarkør ('L |', 'Prest |', 'Alle |') hører til
+	// sin setning/avsnitt og må aldri stå alene på slutten av en slide — den
+	// flyttes foran innholdet sitt på neste slide (Skolegudstjenesten)
+	for (let i = sider.length - 1; i > 0; i--) {
+		const g = sider[i], f = sider[i - 1];
+		while (f.length) {
+			if (erRolle(f.at(-1))) { g.unshift(f.pop()); continue; }
+			// rolle + følgende hvit/newline-seg flyttes som ett
+			if (f.length > 1 && erRolle(f.at(-2)) && (f.at(-1).text === '\n' || !f.at(-1).text.trim())) { g.unshift(f.pop()); g.unshift(f.pop()); continue; }
+			break;
 		}
 	}
 	return sider;
@@ -980,23 +1019,40 @@ export async function exportPptx(svc, valg = {}, tilDisk = false) {
 		const parts = typeof segs === 'string'
 			? [{ text: segs, options: { fontSize: big ? tittelStorrelse : tekstStorrelse, bold: big, color: fTekst } }]
 			: (() => {
+				// linjer bygges som egne run'er med breakLine; TOMME linjer blir
+				// ikke rendret — de markerer avsnitt og gis som paragrafavstand
+				// (paraSpaceAfter) i stedet (Skolegudstjenesten: ingen tomme linjer)
 				const ut = [];
+				let brudd = 0; // antall linjeskift siden forrige tekst
+				const riv = () => {
+					if (ut.length && brudd > 0) {
+						ut[ut.length - 1].options.breakLine = true;
+						if (brudd > 1) ut[ut.length - 1].options.paraSpaceAfter = Math.round((big ? tittelStorrelse : tekstStorrelse) * 0.85);
+					}
+					brudd = 0;
+				};
+				const options = (seg) => ({
+					// versnummer i hevet skrift: redusert strrelse (som i PDF-manuset)
+					fontSize: Math.round((big ? tittelStorrelse : tekstStorrelse) * (seg.sup ? 0.72 : 1)),
+					bold: big || !!seg.red || !!seg.bold,
+					italics: !!seg.italics || !!seg.small,
+					superscript: !!seg.sup,
+					color: seg.red ? fRod : seg.small ? fGraa : fTekst, breakLine: false
+				});
 				for (const seg of segs) {
-					if (seg.text === '\n') { if (ut.length) ut[ut.length - 1].options.breakLine = true; continue; }
-					ut.push({
-						text: seg.text,
-						options: {
-							// versnummer i hevet skrift: redusert strrelse (som i PDF-manuset)
-							fontSize: Math.round((big ? tittelStorrelse : tekstStorrelse) * (seg.sup ? 0.72 : 1)),
-							bold: big || !!seg.red || !!seg.bold,
-							italics: !!seg.italics || !!seg.small,
-							superscript: !!seg.sup,
-							color: seg.red ? fRod : seg.small ? fGraa : fTekst, breakLine: false
-						}
+					if (seg.text === '\n' || seg.text === '') { brudd += 1; continue; }
+					// innebygde linjeskift i seg-tekst splittes i egne run'er
+					const linjer = seg.text.split('\n');
+					linjer.forEach((linje, li) => {
+						if (linje === '') { brudd += 1; return; }
+						if (li > 0 && brudd === 0) brudd = 1;
+						riv();
+						ut.push({ text: linje, options: options(seg) });
 					});
 				}
 				return ut;
 			})();
+		if (Array.isArray(parts) && !parts.length) return; // ingenting rendrerbart (kun \n\n-levninger)
 		s.addText(parts, {
 			x: 0.6, y: 0.6, w: 8.8, h: 4.2, fontFace: 'Arial',
 			align: justering, valign: 'top', lineSpacingMultiple: 1.15,
