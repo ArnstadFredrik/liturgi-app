@@ -630,6 +630,35 @@ export function finnDelPunkt(t, maksl, opts = {}) {
 			if (tidligere.length) kutt = Math.max(...tidligere);
 		}
 	}
+	// superskript-vakt: et hevet versnummer er EMNE for seg og hører til
+	// NESTE ord — kutt kan hverken ligge inni ^{...}-markøren eller etterlate
+	// den alene (versnummeret følger ordet sitt over på neste slide).
+	const forbiSup = (k) => {
+		const slutt = t.indexOf('}', k);
+		if (slutt === -1) return k;
+		const m = /^\s*\S+/.exec(t.slice(slutt + 1));
+		return slutt + 1 + (m ? m[0].length : 0);
+	};
+	const supVakt = (k) => {
+		if (k <= 0 || k >= t.length) return k;
+		const before = t.slice(0, k);
+		const sistSup = before.lastIndexOf('^{');
+		if (sistSup !== -1 && !before.slice(sistSup).includes('}')) {
+			// kuttet ligger INNI markøren — flytt foran den; starter markøren
+			// teksten, flyttes kuttet bak markøren + første ord i stedet
+			if (sistSup > 0) return sistSup;
+			return forbiSup(k);
+		}
+		// markøren komplett men isolert på slutten: nummeret hører til neste ord
+		const m = /\^\{[^}]*\}\s*$/.exec(before);
+		if (m) {
+			const re = before.length - m[0].length;
+			if (re > 0) return re;
+			return forbiSup(k);
+		}
+		return k;
+	};
+	kutt = supVakt(kutt);
 	return kutt;
 }
 
@@ -676,7 +705,14 @@ export function delPptSegs(segs, fs, opts = {}) {
 				linjer += linjerITekst(rest);
 				rest = '';
 			} else {
-				let kutt = delVedLinjer(rest, ledig);
+				// fordel resten i omtrent like store deler: antall slides resten
+				// trenger og mål per slide — ikke fyll første til bristen og la
+				// resten stå igjen som en spinkel sluteslide
+				const totLinjer = linjerITekst(rest);
+				const deler = Math.ceil(totLinjer / maxLinjer);
+				const mal = deler > 1 ? Math.min(ledig, Math.max(1, Math.ceil(totLinjer / deler))) : ledig;
+				if (ledig <= 0) { pushGrp(); continue; } // full slide: pakk først
+				let kutt = delVedLinjer(rest, mal);
 				if (kutt <= 0) { pushGrp(); continue; }
 				// unngå å kutte midt i hevet versnummer ^{N}
 				const supStart = rest.lastIndexOf('^{', kutt);

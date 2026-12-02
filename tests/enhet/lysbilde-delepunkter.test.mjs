@@ -40,3 +40,57 @@ test('delPptSegs: segmentgrenser og deling bevarer formateringen (segmenter kan 
 	assert.ok(alt.length >= 2);
 	for (const s of alt) assert.ok(typeof s.text === 'string');
 });
+
+test('finnDelPunkt: versnummer ^{N} hører til neste ord — aldri alene eller inni markøren', () => {
+	const t = 'Det skjedde i de dager at det gikk ut befaling. ^{2 } Denne første innskrivningen ble holdt mens Kvirinius var landshøvding.';
+	// kutt midt i/rett etter markøren må ryddes: ingen slide slutter med ^{N} eller del av den
+	for (const maksl of [44, 45, 46, 50, 55, 60, 70]) {
+		const k = finnDelPunkt(t, maksl);
+		const slutt = t.slice(0, k).trimEnd();
+		assert.ok(!/\^\{[^}]*$/.test(slutt), 'uferdig markør ved maksl ' + maksl + ': ...' + slutt.slice(-16));
+		assert.ok(!/\^\{[^}]*\}$/.test(slutt), 'isolert markør ved maksl ' + maksl + ': ...' + slutt.slice(-16));
+		// kuttet skal ikke dele et ord
+		if (k < t.length && /\p{L}$/.test(slutt) && /^\p{L}/.test(t.slice(k))) {
+			assert.fail('orddel ved maksl ' + maksl + ': ...' + slutt.slice(-12) + ' | ' + t.slice(k, k + 12));
+		}
+	}
+});
+
+test('delPptSegs: vers-numrene følger ordene sine over slidegrensene (Luk 2-tekst)', () => {
+	const t = '^{' + '1 ' + '} Det skjedde i de dager at det gikk ut befaling fra keiser Augustus om at hele verden skulle innskrives i manntall. '
+		+ '^{' + '2 ' + '} Denne første innskrivningen ble holdt mens Kvirinius var landshøvding i Syria. '
+		+ '^{' + '3 ' + '} Og alle dro av sted for å la seg innskrive, hver til sin by. '
+		+ '^{' + '4 ' + '} Josef dro da fra byen Nasaret i Galilea opp til Judea, til Davids by Betlehem, siden han var av Davids hus og ætt.';
+	const sider = delPptSegs([{ text: t }], 38); // samme font som Skjerm-standard
+	assert.ok(sider.length >= 2);
+	for (const g of sider) {
+		const txt = g.map((s) => s.text).join('');
+		const slutt = txt.trimEnd();
+		assert.ok(!/\^\{[^}]*$/.test(slutt), 'uferdig markør: ...' + slutt.slice(-18));
+		assert.ok(!/\^\{[^}]*\}\s*$/.test(slutt), 'isolert versnummer: ...' + slutt.slice(-18));
+	}
+	// hele teksten bevares (joinet, ikke-mellomromsnormalisert)
+	const alt = sider.map((g) => g.map((s) => s.text).join('')).join('');
+	assert.equal(alt.replace(/\s+/g, ' ').trim(), t.replace(/\s+/g, ' ').trim());
+});
+
+test('delPptSegs: omtrent like store slides — spinkel sluteslide balanseres inn', () => {
+	// 13 verslinjer à 40 tegn: gammel fyllstakk ga 10 + 3 rendrete linjer
+	const linjer = Array.from({ length: 13 }, (_, i) => (i + 1) + ' '.repeat(Math.max(0, 4 - String(i + 1).length)) + 'Tider skal komme, tider skal henrulle over jorden').join('\n');
+	const sider = delPptSegs([{ text: linjer }], 24); // cpl=52: hver linje = 1 rendret linje, maxLinjer=10
+	assert.ok(sider.length >= 2, 'minst to sider');
+	const fyll = sider.map((g) => g.map((s) => s.text).join('').length);
+	// fordelingen skal være jevnere enn 10+3: største slide ikke mer enn 2× minste
+	assert.ok(Math.max(...fyll) <= Math.min(...fyll) * 2 + 5, 'skjev fordeling: ' + fyll.join(' + '));
+});
+
+test('delPptSegs: ingenting dele ord over slidegrenser (evangelium-lignende tekst)', () => {
+	const t = 'Det skjedde i de dager at det gikk ut befaling fra keiser Augustus om at hele verden skulle innskrives i manntall. '.repeat(8);
+	const sider = delPptSegs([{ text: t }], 38);
+	for (let i = 1; i < sider.length; i++) {
+		const a = sider[i - 1].map((s) => s.text).join('');
+		const b = sider[i].map((s) => s.text).join('');
+		assert.ok(!/\p{L}$/.test(a) || !/^\p{L}/.test(b),
+			'orddel mellom slide ' + (i - 1) + ' og ' + i + ': ...' + a.slice(-12) + ' | ' + b.slice(0, 12) + '...');
+	}
+});
