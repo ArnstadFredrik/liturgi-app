@@ -1079,17 +1079,31 @@ export function lysbildeTallFor(plan, manuscript, ppt = null) {
 	return tall;
 }
 
+let __pdfWorkerPort = null; // gjenbrukes mellom dokumenter
 /** Rasteriser en PDF (base64) til side-dataURLs — gjenbrukt av PPTX-vedlegg
  *  og av print-thumbnailene (pdf/pptx-sider i Word/PDF). */
 export async function rasteriserPdf(dataB64, mime, sider = null) {
 	const pdfjs = await import('pdfjs-dist');
 	const åpneTilførsel = async () => {
+		// 1) vite-bundlet worker (fungerer i pakkede bygg); 2) URL-variant;
+		// 3) fake worker på hovedtråden
 		try {
+			if (!__pdfWorkerPort) {
+				const { default: WorkerKlasse } = await import('pdfjs-dist/build/pdf.worker.min.mjs?worker');
+				__pdfWorkerPort = new WorkerKlasse();
+			}
+			pdfjs.GlobalWorkerOptions.workerPort = __pdfWorkerPort;
+			return await pdfjs.getDocument({ data: bytes }).promise;
+		} catch (e1) {
+			console.error('pdfjs vite-worker feila — prøver URL-variant:', e1?.message ?? e1);
+		}
+		try {
+			pdfjs.GlobalWorkerOptions.workerPort = null;
 			pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).href;
 			return await pdfjs.getDocument({ data: bytes }).promise;
-		} catch (e) {
-			console.error('pdfjs worker feila — prøver fake worker:', e?.message ?? e);
-			try { pdfjs.GlobalWorkerOptions.workerSrc = ''; } catch { }
+		} catch (e2) {
+			console.error('pdfjs URL-worker feila — prøver fake worker:', e2?.message ?? e2);
+			try { pdfjs.GlobalWorkerOptions.workerPort = null; pdfjs.GlobalWorkerOptions.workerSrc = ''; } catch { }
 			return await pdfjs.getDocument({ data: bytes }).promise;
 		}
 	};

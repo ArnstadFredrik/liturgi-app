@@ -682,6 +682,21 @@ function lagreMeny(e) {
 
 	/** Enten-eller for bibelledd: Bibelreferanse (innholdet bort) ↔ Hele teksten.
 	 *  Skjerm lagrer sitt eget valg; Menighet deler som før. */
+	/** Tri-state for bibelknappene: trykk på den AKNIVE knappen igjen = 'hode'
+	 *  (kun overskrift + vedlegg); trykk på den andre gjenoppretter tekst. */
+	function bibelKlikk(si, ii, it, tilRef) {
+		const aktivRef = visBibel(si, ii, it);
+		const denneErMed = tilRef ? aktivRef : !aktivRef;
+		if (!denneErMed) {
+			// bytt modus; ledd i 'hode' vakter teksten tilbake
+			byttBibelmodus(si, ii, it);
+			if (tilstand(si, ii, it) === 'hode') sett(si, ii, it, 'alt');
+			return;
+		}
+		// knappen var allerede aktiv: trykk igjen = 'hode' (kun merke + vedlegg)
+		sett(si, ii, it, tilstand(si, ii, it) === 'hode' ? 'alt' : 'hode');
+	}
+
 	function byttBibelmodus(si, ii, it) {
 		const ref = !visBibel(si, ii, it);
 		if (aktiv === 'Skjerm') {
@@ -1580,13 +1595,13 @@ function lagreMeny(e) {
 										{#if erBibel(it)}
 <button type="button" class="eksport-innhold-indi" class:av={visBibel(si, ii, it)}
 	title={visBibel(si, ii, it) ? 'Hele bibelteksten brukes — klikk for bare bibelreferansen' : 'Hele bibelteksten'}
-	onclick={() => { if (visBibel(si, ii, it)) byttBibelmodus(si, ii, it); }}>
+	onclick={() => bibelKlikk(si, ii, it, false)}>
 	{@html mdi('book-open-variant')}
 	<span>Hele teksten</span>
 	</button>
 	<button type="button" class="eksport-innhold-indi" class:av={!visBibel(si, ii, it)}
 	title={!visBibel(si, ii, it) ? 'Bare bibelreferansen brukes — klikk for hele bibelteksten' : 'Bibelreferanse'}
-	onclick={() => { if (!visBibel(si, ii, it)) byttBibelmodus(si, ii, it); }}>
+	onclick={() => bibelKlikk(si, ii, it, true)}>
 	{@html mdi('book-open-variant')}
 	<span>Bibelref.</span>
 	</button>
@@ -1608,13 +1623,13 @@ function lagreMeny(e) {
 											{#if erBibel(it)}
 <button type="button" class="eksport-innhold-indi" class:av={visBibel(si, ii, it)}
 	title={visBibel(si, ii, it) ? 'Hele bibelteksten brukes — klikk for bare bibelreferansen' : 'Hele bibelteksten'}
-	onclick={() => { if (visBibel(si, ii, it)) byttBibelmodus(si, ii, it); }}>
+	onclick={() => bibelKlikk(si, ii, it, false)}>
 	{@html mdi('book-open-variant')}
 	<span>Hele teksten</span>
 	</button>
 	<button type="button" class="eksport-innhold-indi" class:av={!visBibel(si, ii, it)}
 	title={!visBibel(si, ii, it) ? 'Bare bibelreferansen brukes — klikk for hele bibelteksten' : 'Bibelreferanse'}
-	onclick={() => { if (!visBibel(si, ii, it)) byttBibelmodus(si, ii, it); }}>
+	onclick={() => bibelKlikk(si, ii, it, true)}>
 	{@html mdi('book-open-variant')}
 	<span>Bibelref.</span>
 	</button>
