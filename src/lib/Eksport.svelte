@@ -1231,7 +1231,9 @@ function lagreMeny(e) {
 			visTittel: getInnstP('Skjerm', 'visTittel', true),
 			visLeddtitler: getInnstP('Skjerm', 'leddtitler', false),
 			justering: getInnstP('Skjerm', 'justering', 'center'),
-			lysBakgrunn: getInnstP('Skjerm', 'lysBakgrunn', false)
+			lysBakgrunn: getInnstP('Skjerm', 'lysBakgrunn', false),
+			// vedlegs-filer som ikke kom med i eksporten: melding i stedet for stillhet
+			paaVedleggFeil: (feil) => toast.warning('Ikke med i eksporten — ' + feil.join('; '))
 		}, isElectron);
 		if (res) {
 			const r = await window.liturgi.lagrePdf(res.base64, res.filnavn, o.filePath);

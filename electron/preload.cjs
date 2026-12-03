@@ -61,6 +61,7 @@ contextBridge.exposeInMainWorld('liturgi', {
 	vedleggLeggKopi: (litPath, stier) => ipcRenderer.invoke('vedlegg:legg-kopi', { litPath, stier }),
 	vedleggLes: (litPath, fil) => ipcRenderer.invoke('vedlegg:les', { litPath, fil }),
 	vedleggApne: (litPath, fil) => ipcRenderer.invoke('vedlegg:apne', { litPath, fil }),
+vedleggSofficePdf: (litPath, fil) => ipcRenderer.invoke('vedlegg:soffice-pdf', { litPath, fil }),
 	vedleggSlett: (litPath, fil) => ipcRenderer.invoke('vedlegg:slett', { litPath, fil }),
 	apneMappe: (p) => ipcRenderer.invoke('apne:mappe', p),
 	onMenyHandling: (cb) => ipcRenderer.on('meny:handling', (_e, id) => cb(id)),

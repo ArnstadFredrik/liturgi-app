@@ -7,6 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const url = require('url');
+const { execFileSync } = require('node:child_process');
 const { konverterLiturgi } = require('./konverter.cjs');
 
 // ---------- fil-dialoger: lagre/åpne liturgi-filer (.liturgi, json-innhold) ----------
@@ -469,6 +470,32 @@ ipcMain.handle('vedlegg:slett', async (_e, { litPath, fil }) => {
 		const full = vedleggFullSti(litPath, fil);
 		if (full) { try { await shell.trashItem(full); } catch { } }
 		return { ok: true };
+	} catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
+});
+
+const SOFFICE_KANDIDATER = [
+	'/Applications/LibreOffice.app/Contents/MacOS/soffice',
+	'/usr/bin/soffice', '/opt/libreoffice/program/soffice',
+	'C:\\Program Files\\LibreOffice\\program\\soffice.exe',
+];
+ipcMain.handle('vedlegg:soffice-pdf', async (_e, { litPath, fil }) => {
+	try {
+		const full = vedleggFullSti(litPath, fil);
+		if (!full) return { ok: false, error: 'Filen ble ikke funnet' };
+		let soffice = SOFFICE_KANDIDATER.find((k) => fs.existsSync(k));
+		if (!soffice) {
+			try { execFileSync('soffice', ['--version'], { stdio: 'ignore' }); soffice = 'soffice'; }
+			catch { return { ok: false, error: 'LibreOffice (soffice) er ikke installert på maskinen' }; }
+		}
+		const outDir = path.dirname(full);
+		const pdfNavn = path.basename(full, path.extname(full)) + '.pdf';
+		const pdfFull = path.join(outDir, pdfNavn);
+		const trenger = !fs.existsSync(pdfFull) || fs.statSync(full).mtimeMs > fs.statSync(pdfFull).mtimeMs;
+		if (trenger) {
+			execFileSync(soffice, ['--headless', '--norestore', '--convert-to', 'pdf', '--outdir', outDir, full], { timeout: 180000, stdio: 'ignore' });
+		}
+		if (!fs.existsSync(pdfFull)) return { ok: false, error: 'Konverteringa ga ingen PDF' };
+		return { ok: true, data: fs.readFileSync(pdfFull).toString('base64'), mime: 'application/pdf' };
 	} catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
 });
 

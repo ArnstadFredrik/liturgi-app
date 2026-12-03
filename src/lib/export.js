@@ -1142,13 +1142,15 @@ export async function exportPptx(svc, valg = {}, tilDisk = false) {
 	 *  Lenker og utilgjengelige filer får en sikker plassholder-slide. */
 	const lesVedleggData = async (v) => {
 		try {
-			const r = await window.liturgi?.vedleggLes?.({ litPath: svc.__vedleggBase ?? '', fil: v.fil ?? '' });
+			const r = await window.liturgi?.vedleggLes?.(svc.__vedleggBase ?? '', v.fil ?? '');
 			return r?.ok ? r : null;
 		} catch { return null; }
 	};
 	const pdfSideDataUrls = async (r, sider) => {
 		const pdfjs = await import('pdfjs-dist');
-		pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).href;
+		try {
+			pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).href;
+		} catch { /* fake worker som reserve */ }
 		const bytes = Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0));
 		const doc = await pdfjs.getDocument({ data: bytes }).promise;
 		const sideNr = (Array.isArray(sider) && sider.length ? sider : Array.from({ length: doc.numPages }, (_, i) => i + 1))
@@ -1164,6 +1166,8 @@ export async function exportPptx(svc, valg = {}, tilDisk = false) {
 		}
 		return ut;
 	};
+	// feil samles og rapporteres — aldri stille
+	const vedleggFeil = [];
 	const addVedleggSlide = async (v) => {
 		const sl = pptx.addSlide();
 		sl.background = { color: fBakgrunn };
@@ -1182,7 +1186,7 @@ export async function exportPptx(svc, valg = {}, tilDisk = false) {
 				return;
 			}
 			data = await lesVedleggData(v);
-			if (!data) throw new Error('filen er utilgjengelig');
+			if (!data) throw new Error('filen ble ikke funnet i .filer-mappen');
 			if (v.type === 'bilde') {
 				sl.addImage({ data: 'data:' + (data.mime ?? 'image/png') + ';base64,' + data.data, x: 0, y: 0, w: 10, h: 5.625, sizing: { type: 'contain', x: 0, y: 0, w: 10, h: 5.625 } });
 				return;
@@ -1191,7 +1195,19 @@ export async function exportPptx(svc, valg = {}, tilDisk = false) {
 				sl.addMedia({ type: 'video', data: 'data:video/mp4;base64,' + data.data, x: 0.5, y: 0.5, w: 9, h: 4.7 });
 				return;
 			}
-			if (v.type === 'pdf') {
+			if ((v.type ?? '').startsWith('ppt') || (/\.(pptx|ppt|odp)$/i.test(v.fil ?? '') && v.type !== 'bilde' && v.type !== 'video' && v.type !== 'pdf')) {
+			// Presentasjonsfiler gjøres om til PDF av LibreOffice (soffice) på maskinen
+			const c = await window.liturgi?.vedleggSofficePdf?.(svc.__vedleggBase ?? '', v.fil ?? '');
+			if (!c?.ok) throw new Error(c?.error ?? 'kunne ikke gjøre om presentasjonen');
+			const urler = await pdfSideDataUrls(c, v.sider);
+			urler.forEach((d, di) => {
+				const maal = di === 0 ? sl : ((() => { const s2 = pptx.addSlide(); s2.background = { color: fBakgrunn }; if (v.notat) s2.addNotes(String(v.notat)); return s2; })());
+				maal.addImage({ data: d, x: 0, y: 0, w: 10, h: 5.625, sizing: { type: 'contain', x: 0, y: 0, w: 10, h: 5.625 } });
+			});
+			if (!urler.length) throw new Error('ingen sider');
+			return;
+		}
+		if (v.type === 'pdf') {
 				const urler = await pdfSideDataUrls(data, v.sider);
 				urler.forEach((d, di) => {
 					const maal = di === 0 ? sl : ((() => { const s2 = pptx.addSlide(); s2.background = { color: fBakgrunn }; if (v.notat) s2.addNotes(String(v.notat)); return s2; })());
@@ -1201,7 +1217,8 @@ export async function exportPptx(svc, valg = {}, tilDisk = false) {
 				return;
 			}
 		} catch (e) {
-			// plassholder ved feil (utilgjengelig fil, rasterfeil …)
+			// plassholder ved feil (utilgjengelig fil, rasterfeil …) + synlig melding
+			vedleggFeil.push((v.navn || v.fil || 'Vedlegg') + ': ' + String(e?.message ?? e));
 			plassholder();
 			return;
 		}
@@ -1216,6 +1233,7 @@ export async function exportPptx(svc, valg = {}, tilDisk = false) {
 		if (s.vedlegg) { await addVedleggSlide(s.vedlegg); continue; }
 		addSlide(s.segs, s.big, s.notat ?? '');
 	}
+	if (vedleggFeil.length && valg.paaVedleggFeil) valg.paaVedleggFeil(vedleggFeil);
 	// pptxgenjs 4.0.1 skriver <Override> for slideMaster2..N (én per slide), men bare
 	// slideMaster1.xml eksisterer — PowerPoint krever samsvar og tilbyr «reparer filen».
 	// (LibreOffice/python-pptx er tolerante, derfor så filen grei ut i testene.)
