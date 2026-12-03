@@ -188,7 +188,8 @@
 		// 'hjem' mens dokumentet er åpent — fallback-renderer da editoren)
 		if (app.current && app.kind === 'service' && !andre.includes(app.visning)) {
 			return {
-				tittel: 'Gudstjeneste',
+				// navnet i fanelinjen: synlig oversikt også når sidemenyene er skjult
+				tittel: app.current?.name || 'Gudstjeneste',
 				aktiv: app.visning === 'salmer' ? 'salmer' : app.visning === 'eksport' ? 'eksport' : app.visning === 'eksoversikt' ? 'eksoversikt' : app.visning === 'oversikt' ? 'oversikt' : 'redigering',
 				faner: [
 					{ id: 'redigering', navn: 'Redigering', velg: () => { app.visning = 'editor'; } },
@@ -201,13 +202,13 @@
 		}
 		// isolert eksport (fra Eksportér-knappen i mal-listen): kun eksport-siden
 		if (app.current && app.kind === 'template' && app.isolertEksport) {
-			return { tittel: 'Mal — eksport', faner: [] };
+			return { tittel: (app.current?.name || 'Mal') + ' — eksport', faner: [] };
 		}
 		// åpen mal: egne undermoduler (Mal/Alternativer/Oversikt/Eksport) —
 		// bibliotek-navigasjonen er ikke gyldig i mal-redigeringen
 		if (app.current && app.kind === 'template' && !andre.includes(app.visning)) {
 			return {
-				tittel: 'Mal',
+				tittel: app.current?.name || 'Mal',
 				aktiv: app.visning === 'maldeler' ? 'alternativer' : app.visning === 'eksport' ? 'eksport' : app.visning === 'eksoversikt' ? 'eksoversikt' : app.visning === 'oversikt' ? 'oversikt' : 'mal',
 				faner: [
 					{ id: 'mal', navn: 'Mal', velg: () => { app.visning = 'editor'; } },

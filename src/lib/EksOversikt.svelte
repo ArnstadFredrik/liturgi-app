@@ -94,7 +94,7 @@
 </script>
 
 <div id="eksoversikt">
-	<ModulTopp tittel="Eksportoversikt">
+	<ModulTopp tittel="Eksportoversikt" under>
 		<span class="eo-hint">Klikk = endre utvalg · høyreklikk = følg standard</span>
 		<label class="eo-avv"><input type="checkbox" bind:checked={avvik} /> Fremhev avvik</label>
 	</ModulTopp>
