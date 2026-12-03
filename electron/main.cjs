@@ -391,10 +391,6 @@ ipcMain.handle('svc:read', async (_e, { path: p }) => {
 	catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
 });
 
-ipcMain.handle('svc:write', async (_e, { path: p, json }) => {
-	try {
-		fs.mkdirSync(path.dirname(p), { recursive: true });
-
 // ---------- eksternt innhold (vedlegg) til ledd: sidekatalog ved siden av .liturgi ----------
 function vedleggMappe(litPath) {
 	const dir = path.dirname(litPath || '');
@@ -475,6 +471,10 @@ ipcMain.handle('vedlegg:slett', async (_e, { litPath, fil }) => {
 		return { ok: true };
 	} catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
 });
+
+ipcMain.handle('svc:write', async (_e, { path: p, json }) => {
+	try {
+		fs.mkdirSync(path.dirname(p), { recursive: true });
 		fs.writeFileSync(p, json, 'utf8'); return { ok: true, filePath: p };
 	}
 	catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
