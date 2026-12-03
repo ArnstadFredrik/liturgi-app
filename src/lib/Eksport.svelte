@@ -823,26 +823,33 @@ function lagreMeny(e) {
 			ekstra: getInnstP('Skjerm', 'ekstra', []),
 			visLeddtitler: getInnstP('Skjerm', 'leddtitler', false)
 		});
+		let forrNokkel = null; // forrige ledd med egne slides (vedlegg evt. «ledd-start»)
 		plan.forEach((s, idx) => {
 			if (s.vedlegg) {
 				const ved = s.vedlegg;
 				const d = ppData[ved.fil];
+				// Når vedlegget er leddets FOERSTE slide (innholdet valgt bort),
+				// markeres det som «ledd-start» lik andre ledd-start-slides
+				const forstILeddet = !!s.nokkel && s.nokkel !== forrNokkel;
 				// rasteriserte sider (pdf / pptx-via-soffice): én slide per side —
 				// likt med eksporten; uten data får vi plassholder med navn
 				const sider = d && typeof d === 'object' ? d.sider : null;
 				if (sider?.length) {
 					sider.forEach((url, di) => {
-						push([], false, false, ved.notat ?? '', '', false);
+						push([], false, false, ved.notat ?? '', forstILeddet && di === 0 ? s.nokkel : '', forstILeddet && di === 0);
 						const sl = slides[slides.length - 1];
 						sl.vedlegg = { ...ved, bildeUrl: url, side: di + 1, siderTotal: sider.length };
 					});
+					forrNokkel = s.nokkel;
 					return;
 				}
-				push([], false, false, ved.notat ?? '', '', false);
+				push([], false, false, ved.notat ?? '', forstILeddet ? s.nokkel : '', forstILeddet);
 				const sl = slides[slides.length - 1];
 				sl.vedlegg = { ...ved, bildeUrl: typeof d === 'string' ? d : (d?.url ?? null) };
+				forrNokkel = s.nokkel;
 				return;
 			}
+			if (s.nokkel) forrNokkel = s.nokkel;
 			if (s.blank) { push(null, false, true); return; }
 			if (s.big && !getInnstP('Skjerm', 'visTittel', true)) return; // tittelsliden kan skrus av
 			const slot = s.nokkel ?? '';
