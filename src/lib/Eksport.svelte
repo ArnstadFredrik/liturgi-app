@@ -638,7 +638,8 @@ function lagreMeny(e) {
 	}
 
 	function visDel(si, ii, d, it) {
-		if (aktiv !== 'Skjerm' && aktiv !== 'Menighet') return true;
+		// dele-valg gjelder ALLE profiler (brukeren vil kunne ta bort
+		// innledning/avslutning også i Prest/Medarbeider)
 		if (it && !visInnholdStatus(si, ii, it)) return false;
 		const v = lesValg(valgProfil())?.[nokkel(it) + ':' + d];
 		return v !== undefined ? v : true;
@@ -692,13 +693,13 @@ function lagreMeny(e) {
 		const aktivRef = visBibel(si, ii, it);
 		const denneErMed = tilRef ? aktivRef : !aktivRef;
 		if (!denneErMed) {
-			// bytt modus; ledd i 'hode' vakter teksten tilbake
+			// bytt modus; ledd i 'hode' vekker teksten tilbake
 			byttBibelmodus(si, ii, it);
-			if (tilstand(si, ii, it) === 'hode') sett(si, ii, it, 'alt');
+			if (tilstand(si, ii, it) === 'hode') sett(it, 'alt');
 			return;
 		}
-		// knappen var allerede aktiv: trykk igjen = 'hode' (kun merke + vedlegg)
-		sett(si, ii, it, tilstand(si, ii, it) === 'hode' ? 'alt' : 'hode');
+		// knappen var allerede aktiv: trykk igjen = 'hode' (kun overskrift + vedlegg)
+		sett(it, tilstand(si, ii, it) === 'hode' ? 'alt' : 'hode');
 	}
 
 	function byttBibelmodus(si, ii, it) {
@@ -715,6 +716,14 @@ function lagreMeny(e) {
 			return;
 		}
 		settDel(it, ':br', ref);
+	}
+
+	/** Tri-state-modus for bibelknapp-paret: 'full' | 'ref' | 'hode'
+	 *  (kun overskrift). I 'hode' er INGEN av knappene aktiv — ellers ser
+	 *  «slett innholdet»-klikket ut som ingenting skjedde. */
+	function bibelModus(si, ii, it) {
+		if (tilstand(si, ii, it) === 'hode') return 'hode';
+		return visBibel(si, ii, it) ? 'ref' : 'full';
 	}
 
 	/** Referansen som skal vises i overskriften (valgt alternativ eller leddteksten). */
@@ -1590,7 +1599,7 @@ function lagreMeny(e) {
 												<span>{visTekstDel(it) ? 'Innhold med' : 'Innhold uten'}</span>
 											</button>
 										{/if}
-										{#if (aktiv === 'Skjerm' || aktiv === 'Menighet') && it.introAlts?.length}
+										{#if it.introAlts?.length}
 											<button type="button" class="eksport-innhold-indi" class:av={!visDel(si, ii, 'i', it)}
 												title={visDel(si, ii, 'i', it) ? 'Innledningen er med i eksporten — klikk for å ta den bort' : 'Innledningen er ikke med i eksporten — klikk for å ta den med'}
 												onclick={() => settDel(it, ':i', !visDel(si, ii, 'i', it))}>
@@ -1598,7 +1607,7 @@ function lagreMeny(e) {
 												<span>{visDel(si, ii, 'i', it) ? 'Innledning med' : 'Innledning uten'}</span>
 											</button>
 										{/if}
-										{#if (aktiv === 'Skjerm' || aktiv === 'Menighet') && it.avslutningAlts?.length}
+										{#if it.avslutningAlts?.length}
 											<button type="button" class="eksport-innhold-indi" class:av={!visDel(si, ii, 'a', it)}
 												title={visDel(si, ii, 'a', it) ? 'Avslutningen er med i eksporten — klikk for å ta den bort' : 'Avslutningen er ikke med i eksporten — klikk for å ta den med'}
 												onclick={() => settDel(it, ':a', !visDel(si, ii, 'a', it))}>
@@ -1607,14 +1616,15 @@ function lagreMeny(e) {
 											</button>
 										{/if}
 										{#if erBibel(it)}
-<button type="button" class="eksport-innhold-indi" class:av={visBibel(si, ii, it)}
-	title={visBibel(si, ii, it) ? 'Hele bibelteksten brukes — klikk for bare bibelreferansen' : 'Hele bibelteksten'}
+{@const bm = bibelModus(si, ii, it)}
+<button type="button" class="eksport-innhold-indi" class:av={bm !== 'full'}
+	title={bm === 'full' ? 'Hele bibelteksten brukes — klikk for bare bibelreferansen, eller trykk igjen for å ta innholdet bort' : bm === 'hode' ? 'Innholdet er borte (kun overskrift) — klikk for hele bibelteksten' : 'Hele bibelteksten'}
 	onclick={() => bibelKlikk(si, ii, it, false)}>
 	{@html mdi('book-open-variant')}
 	<span>Hele teksten</span>
 	</button>
-	<button type="button" class="eksport-innhold-indi" class:av={!visBibel(si, ii, it)}
-	title={!visBibel(si, ii, it) ? 'Bare bibelreferansen brukes — klikk for hele bibelteksten' : 'Bibelreferanse'}
+	<button type="button" class="eksport-innhold-indi" class:av={bm !== 'ref'}
+	title={bm === 'ref' ? 'Bare bibelreferansen brukes — klikk for hele teksten, eller trykk igjen for å ta innholdet bort' : bm === 'hode' ? 'Innholdet er borte (kun overskrift) — klikk for bare bibelreferansen' : 'Bibelreferanse'}
 	onclick={() => bibelKlikk(si, ii, it, true)}>
 	{@html mdi('book-open-variant')}
 	<span>Bibelref.</span>
@@ -1633,16 +1643,17 @@ function lagreMeny(e) {
 							{/if}
 						</div>
 						{#if visInnhold && it.enabled !== false && erMed(si, ii, it) && ((leddTekst(it) || '').trim() || (erBibel(it) && bibelrefTxt(it)))}
-										<div class="eksport-innhold-rad" class:ut={!erBibel(it) && !visTekstDel(it)}>
+										<div class="eksport-innhold-rad" class:ut={erBibel(it) ? bibelModus(si, ii, it) === 'hode' : !visTekstDel(it)}>
 											{#if erBibel(it)}
-<button type="button" class="eksport-innhold-indi" class:av={visBibel(si, ii, it)}
-	title={visBibel(si, ii, it) ? 'Hele bibelteksten brukes — klikk for bare bibelreferansen' : 'Hele bibelteksten'}
+{@const bm = bibelModus(si, ii, it)}
+<button type="button" class="eksport-innhold-indi" class:av={bm !== 'full'}
+	title={bm === 'full' ? 'Hele bibelteksten brukes — klikk for bare bibelreferansen, eller trykk igjen for å ta innholdet bort' : bm === 'hode' ? 'Innholdet er borte (kun overskrift) — klikk for hele bibelteksten' : 'Hele bibelteksten'}
 	onclick={() => bibelKlikk(si, ii, it, false)}>
 	{@html mdi('book-open-variant')}
 	<span>Hele teksten</span>
 	</button>
-	<button type="button" class="eksport-innhold-indi" class:av={!visBibel(si, ii, it)}
-	title={!visBibel(si, ii, it) ? 'Bare bibelreferansen brukes — klikk for hele bibelteksten' : 'Bibelreferanse'}
+	<button type="button" class="eksport-innhold-indi" class:av={bm !== 'ref'}
+	title={bm === 'ref' ? 'Bare bibelreferansen brukes — klikk for hele teksten, eller trykk igjen for å ta innholdet bort' : bm === 'hode' ? 'Innholdet er borte (kun overskrift) — klikk for bare bibelreferansen' : 'Bibelreferanse'}
 	onclick={() => bibelKlikk(si, ii, it, true)}>
 	{@html mdi('book-open-variant')}
 	<span>Bibelref.</span>
@@ -1652,13 +1663,13 @@ function lagreMeny(e) {
 													<input type="checkbox" checked={visTekstDel(it)} onchange={(e) => settDel(it, ':t', e.currentTarget.checked)} />
 													{@html mdi('text')}
 												</label>
-											{#if (aktiv === 'Skjerm' || aktiv === 'Menighet') && it.introAlts?.length}
+											{#if it.introAlts?.length}
 												<label class="eksport-del" title={visDel(si, ii, 'i', it) ? 'Innledningen er med i eksporten' : 'Innledningen er ikke med i eksporten'}>
 													<input type="checkbox" checked={visDel(si, ii, 'i', it)} onchange={(e) => settDel(it, ':i', e.currentTarget.checked)} />
 													{@html mdi('format-quote-open')}
 												</label>
 											{/if}
-											{#if (aktiv === 'Skjerm' || aktiv === 'Menighet') && it.avslutningAlts?.length}
+											{#if it.avslutningAlts?.length}
 												<label class="eksport-del" title={visDel(si, ii, 'a', it) ? 'Avslutningen er med i eksporten' : 'Avslutningen er ikke med i eksporten'}>
 													<input type="checkbox" checked={visDel(si, ii, 'a', it)} onchange={(e) => settDel(it, ':a', e.currentTarget.checked)} />
 													{@html mdi('account-voice')}

@@ -443,14 +443,16 @@ export async function exportWord(svc, showInstr, filnavn, valg = {}, tilDisk = f
 				const pageData = p.sider?.length ? p.sider : ['data:' + (d.mime ?? 'image/png') + ';base64,' + d.data];
 				const bw = p.thumb ? 180 : 600;
 				const sideH = p.pw ? Math.max(40, Math.round(bw * p.ph / p.pw)) : Math.max(40, Math.round(bw * (d.h ?? d.w) / (d.w ?? 1)));
-				paras.push(new Paragraph({
+				// ÉN side per avsnitt (vertikal liste) — flere ImageRun i samme
+				// avsnitt blev flytende/side om side i Word i stedet for som listen
+				pageData.forEach((url, k) => paras.push(new Paragraph({
 					alignment: AlignmentType.CENTER,
-					children: pageData.map((url) => new ImageRun({
+					children: [new ImageRun({
 						data: Uint8Array.from(atob(url.split(',').pop() ?? ''), (c) => c.charCodeAt(0)),
 						transformation: { width: bw, height: sideH }
-					})),
-					spacing: { after: Math.round(1 * MM) }
-				}));
+					})],
+					spacing: { after: Math.round((k === pageData.length - 1 ? 1 : 0.6) * MM) }
+				})));
 				paras.push(new Paragraph({
 					alignment: AlignmentType.CENTER,
 					children: [new TextRun({ text: 'Bilde: ' + (p.vedlegg.navn ?? p.vedlegg.fil) + (p.vedlegg.notat ? ' — ' + p.vedlegg.notat : ''), italics: true, color: GRAY, size: Math.round(18 * WF('tekst')), font: SERIF })],
@@ -1537,6 +1539,43 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 		flytCx = cx;
 	};
 
+	// Eksternt innhold (vedlegg) pr ledd — bilder inline, øvrig som kryssreferanse.
+	// Kjøres også for ledd i 'hode'/bibelref-modus («kun overskrift + vedlegg»).
+	const tegnVedlegg = (it) => {
+		for (const v of (it.__vedleggAv === false ? [] : (it.vedlegg ?? []))) {
+			if (v.type === 'bilde') {
+				const d = valg.vedleggData?.[v.fil];
+				if (d?.data) {
+					const fullB = kolonner === 2 ? colW : Math.min(colW * 2 + colGap, mm.w - 2 * margV - 2 * margin);
+					const bw = valg.vedleggThumb ? Math.min(fullB, 45) : fullB;
+					const iw = Math.min(bw, 165);
+					const ih = Math.max(20, iw * (d.h ?? d.w) / (d.w ?? 1));
+					nySideHvisNodvendig(ih + 6);
+					doc.addImage('data:' + (d.mime ?? 'image/png') + ';base64,' + d.data, d.mime?.includes('png') ? 'PNG' : 'JPEG', x0(), y, iw, ih);
+					y += ih + 1.2;
+					skrivLinjer('Bilde: ' + (v.navn ?? v.fil) + (v.notat ? ' — ' + v.notat : ''), { red: true, italics: true, size: S(9.5) });
+					y += 1.5;
+				} else {
+					skrivLinjer('[Bildet ' + (v.fil ?? '') + ' kunne ikke hentes]', { gray: true, italics: true, size: S(9.5) });
+				}
+			} else if (valg.vedleggData?.[v.fil]?.sider?.length) {
+				// rasteriserte sider (pdf / pptx-via-soffice), behold forholdet
+				const md = valg.vedleggData[v.fil];
+				const fullB = kolonner === 2 ? colW : Math.min(colW * 2 + colGap, mm.w - 2 * margV - 2 * margin);
+				const iw = valg.vedleggThumb ? Math.min(fullB, 45) : Math.min(fullB, 165);
+				const ih = md.pw ? Math.max(20, iw * md.ph / md.pw) : Math.max(20, iw * 297 / 210);
+				for (const u of md.sider) {
+					nySideHvisNodvendig(ih + 6);
+					doc.addImage(u, u.includes('image/png') ? 'PNG' : 'JPEG', x0(), y, iw, ih);
+					y += ih + 1.2;
+				}
+				skrivLinjer('[Vedlegg ' + (v.type === 'video' ? 'film' : v.type === 'pdf' ? 'dokument' : 'fil') + ' — ' + (v.navn || v.fil) + ']', { red: true, italics: true, size: S(9.5) });
+			} else {
+				skrivLinjer('[Vedlegg ' + (v.type === 'video' ? 'film' : v.type === 'pdf' ? 'dokument' : 'fil') + ' — ' + (v.navn || v.fil) + ']', { red: true, italics: true, size: S(9.5) });
+			}
+		}
+	};
+
 	// tittelside-informasjon (kan slås av — «Navn og dato»-raden i eksportmodulen)
 	if (svc.__visTittel !== false && valg.tittel !== false) {
 		skrivLinjer(svc.name, { bold: true, size: S(16), sans: true });
@@ -1591,7 +1630,12 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 				hodeY = y;
 				skrivLinjer(head.replace(/\{\{\/?r\}\}/g, ''), { bold: true, size: S(11, 'ledd'), sans: true }); y += 0.6;
 			}
-			if (it.__visInnhold === false) continue;
+			if (it.__visInnhold === false) {
+				// hode/bibelref-modus: kun overskrift (+ referanse) — men vedlegget
+				// skal fortsatt komme med («kun overskrift + vedlegg»)
+				tegnVedlegg(it);
+				continue;
+			}
 			if (instrAktiv(it, showInstr ?? true)) { instrY = y; skrivLinjer(it.instr.replace(/\{\{\/?r\}\}/g, ''), { red: true, italics: true, size: S(9.5) }); y += 1.5; }
 			// @r — hele linjen som rolle
 			let tekst = '';
@@ -1675,39 +1719,12 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 				skrivSegmenter(roleSegments(flytAvsnitt(tekst, { beholdLinjer: true })), { size: S(10.5, 'tekst') });
 			}
 			y += (hefte ? 1.8 : 3) * afEtter;
-			// eksternt innhold (print-mål): bilder inline, øvrig kryssreferanse
-			for (const v of (it.__vedleggAv === false ? [] : (it.vedlegg ?? []))) {
-				if (v.type === 'bilde') {
-					const d = valg.vedleggData?.[v.fil];
-					if (d?.data) {
-						const fullB = kolonner === 2 ? colW : Math.min(colW * 2 + colGap, mm.w - 2 * margV - 2 * margin);
-						const bw = valg.vedleggThumb ? Math.min(fullB, 45) : fullB;
-						const iw = Math.min(bw, 165);
-						const ih = Math.max(20, iw * (d.h ?? d.w) / (d.w ?? 1));
-						nySideHvisNodvendig(ih + 6);
-						doc.addImage('data:' + (d.mime ?? 'image/png') + ';base64,' + d.data, d.mime?.includes('png') ? 'PNG' : 'JPEG', x0(), y, iw, ih);
-						y += ih + 1.2;
-						skrivLinjer('Bilde: ' + (v.navn ?? v.fil) + (v.notat ? ' — ' + v.notat : ''), { red: true, italics: true, size: S(9.5) });
-						y += 1.5;
-					} else {
-						skrivLinjer('[Bildet ' + (v.fil ?? '') + ' kunne ikke hentes]', { gray: true, italics: true, size: S(9.5) });
-					}
-				} else if (valg.vedleggData?.[v.fil]?.sider?.length) {
-					// rasteriserte sider (pdf / pptx-via-soffice), behold forholdet
-					const md = valg.vedleggData[v.fil];
-					const fullB = kolonner === 2 ? colW : Math.min(colW * 2 + colGap, mm.w - 2 * margV - 2 * margin);
-					const iw = valg.vedleggThumb ? Math.min(fullB, 45) : Math.min(fullB, 165);
-					const ih = md.pw ? Math.max(20, iw * md.ph / md.pw) : Math.max(20, iw * 297 / 210);
-					for (const u of md.sider) {
-						nySideHvisNodvendig(ih + 6);
-						doc.addImage(u, u.includes('image/png') ? 'PNG' : 'JPEG', x0(), y, iw, ih);
-						y += ih + 1.2;
-					}
-					skrivLinjer('[Vedlegg ' + (v.type === 'video' ? 'film' : v.type === 'pdf' ? 'dokument' : 'fil') + ' — ' + (v.navn || v.fil) + ']', { red: true, italics: true, size: S(9.5) });
-				} else {
-					skrivLinjer('[Vedlegg ' + (v.type === 'video' ? 'film' : v.type === 'pdf' ? 'dokument' : 'fil') + ' — ' + (v.navn || v.fil) + ']', { red: true, italics: true, size: S(9.5) });
-				}
-			}
+			// FLUSH: skrivSegmenter lar y stå på SISTE tekstlinje (den avanseres
+			// først når neste linje begynner). Uten denne havner det første
+			// vedleggsbildet oppå den siste tekstlinjen.
+			if (linjeTegnet) y += S(10.5, 'tekst') * 0.48 + 1.1;
+			linjeTegnet = false;
+			tegnVedlegg(it);
 		}
 		if (spor) spor.push({ type: 'fase', navn: 'p2-seksjon' });
 	}
