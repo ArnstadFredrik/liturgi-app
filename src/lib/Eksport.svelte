@@ -1026,11 +1026,13 @@ function lagreMeny(e) {
 		// alle per-ledd valg (hovedboks, innhold, innledning/avslutning, bibelref)
 		const lagret = brProfil ? lesValg(brProfil) : lesValg(profil);
 		const brLagret = lagret;
-		// tittelen (navn + dato) og salmeinfo styres av PROFILINNSTILLINGENE
-		// (getInnstP, ikke aktiv-profilen) — da følger 'Eksportér alle' hver
-		// profils egne visningsvalg
-		kopi.__visTittel = getInnstP(profil, 'tittel', true);
-		const visSalmeinfo = getInnstP(profil, 'salmeinfo', true);
+		// tittelen (navn + dato) og salmeinfo styres av VISNINGSPROFILENs
+		// innstillinger: brProfil når den finnes (pptx → Skjerm), ellers
+		// profil (print). Da følger 'Eksportér alle' hver profils egne
+		// visningsvalg — og Skjerm blir ALDRI overstyrt av Menighet.
+		const visProfil = brProfil ?? profil;
+		kopi.__visTittel = getInnstP(visProfil, 'tittel', true);
+		const visSalmeinfo = getInnstP(visProfil, 'salmeinfo', true);
 		const stripSalmeinfo = (t) => !t ? t
 			// NB: kollaps ikke \n\n her — tomme linjer mellom salmevers skal overleve
 		: t.replace(/^@(?:COPYRIGHT|copyright|c)\b ?\|? ?.*$\n?/gm, '')

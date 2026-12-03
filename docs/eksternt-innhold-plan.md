@@ -14,7 +14,7 @@ Hvert ledd kan ha en liste med vedlegg — nytt valgfritt felt på leddet:
   {
     "id": "v1",
     "navn": "Talen — bilder",
-    "fil": "Bakke - Skolegudtjeneste.filer/talen-bilder.pdf",
+    "fil": "Bakke - Skolegudstjeneste.filer/talen-bilder.pdf",
     "type": "pdf",
     "sider": [1, 2, 5],
     "maal": "skjerm",
