@@ -67,18 +67,26 @@ test('vedlegg: bryter av → manuset får bare første relevante tall', () => {
 	assert.deepEqual(tall['0:0'].map((t) => t.n), [2]);
 });
 
-test('vedlegg: ledd uten skjerm-tekst får ingen tom markeringsslid', () => {
+test('vedlegg: ledd-merket (markeringsslid) beholdes og bær manustallet sammen med vedlegget', () => {
 	const v = { id: 'v1', navn: 'B', fil: 'b.png', type: 'bilde', maal: 'skjerm', notat: '' };
 	const svc = { name: 'T', date: '', sections: [{ title: 'I', items: [
 		{ id: 'x1', type: 'tekst', enabled: true, heading: 'A', text: '', alts: [], vedlegg: [v] },
 	] }] };
 	const plan = byggSlidePlan(svc, { tomSlideModus: 'av', tekstSkala: 1 });
 	const marker = plan.filter((s) => !s.blank && !s.big && !s.vedlegg && (typeof s.segs === 'string' ? !s.segs : (s.segs ?? []).every((x) => !x.text)));
-	assert.equal(marker.length, 0); // tom-side-antesjon fra før
+	assert.equal(marker.length, 1); // leddstarteren med det blå merket kommer først
 	assert.equal(plan.filter((p) => p.vedlegg).length, 1);
-	// manustallet fås fra vedleggssliden
 	const tall = lysbildeTallFor(plan, svc);
-	assert.equal(tall['0:0'].length, 1);
+	assert.equal(tall['0:0'].length, 2); // marker + vedlegg
+});
+
+test('vedlegg: `:ved` i valgsett tar vedleggene ut av plan og print', () => {
+	const v = { id: 'v1', navn: 'B', fil: 'b.png', type: 'bilde', maal: 'skjerm', notat: '' };
+	const svc = { name: 'T', date: '', sections: [{ title: 'I', items: [
+		{ id: 'x1', type: 'tekst', enabled: true, heading: 'A', text: 'Tekst.', alts: [], vedlegg: [v], __vedleggAv: false },
+	] }] };
+	const plan = byggSlidePlan(svc, { tomSlideModus: 'av', tekstSkala: 1 });
+	assert.equal(plan.filter((p) => p.vedlegg).length, 0);
 });
 
 test('vedlegg: plassering før innholdet (som innledning)', () => {

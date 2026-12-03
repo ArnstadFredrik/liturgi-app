@@ -626,6 +626,13 @@ function lagreMeny(e) {
 
 	/** Skal leddets innledning ('i') eller avslutning ('a') være med?
  *  Skjerm/Menighet-profilene kan velge bort deler pr. ledd (lagres med «:i»/«:a»). */
+	/** Eksternt innhold pr ledd: ':ved' (standard med) — gjelder ALLE profiler. */
+	function visVed(si, ii, it) {
+		if (it && it.enabled === false) return false;
+		const v = lesValg(valgProfil())?.[nokkel(it) + ':ved'];
+		return v !== undefined ? v : true;
+	}
+
 	function visDel(si, ii, d, it) {
 		if (aktiv !== 'Skjerm' && aktiv !== 'Menighet') return true;
 		if (it && !visInnholdStatus(si, ii, it)) return false;
@@ -781,7 +788,6 @@ function lagreMeny(e) {
 		const kopi = klonMedValg(o, 'Menighet', 'Skjerm');
 		// forhåndsvisningen viser ALLTID Skjerm-profilen — les dens valg direkte
 		const plan = byggSlidePlan(kopi, {
-			vedlegg: getInnstP('Skjerm', 'vedlegg', true),
 			tomSlideModus: getInnstP('Skjerm', 'tomSlide', 'av'),
 			showInstr: getInnstP('Skjerm', 'instr', true),
 			tekstSkala: getInnstP('Skjerm', 'tekstSkala', 1),
@@ -1100,6 +1106,8 @@ function lagreMeny(e) {
 				if (lagret?.[it.id + ':a'] === false) { it.avslutningAlts = []; it.__skjultAvsl = true; }
 				it.__visOverskrift = it.enabled;
 				it.__visInnhold = kode === 'alt' && ((!erB && lagret?.[it.id + ':t'] !== undefined) ? lagret[it.id + ':t'] : true);
+				// eksternt innhold pr ledd pr profil (':ved' i leddoversikten)
+				it.__vedleggAv = lagret?.[it.id + ':ved'] !== false;
 				// per-ledd bibelreferanse: er Bibelreferanse-valgt, skift innholdet til referansen
 				// og legg referansen til overskriften
 				const bref = brProfil ? (brLagret?.[it.id + ':br'] ?? false)
@@ -1499,7 +1507,6 @@ function lagreMeny(e) {
 					<Toggle class="eks-toggle" pressed={getInnst('instr', true)} title="Instruksjonene (rød kursiv) med i Word/PDF-eksporten. Menighetsprogrammet har aldri instruksjoner." onPressedChange={(v) => setInnst('instr', v)}>{@html mdi('text', 14)} Instruksjoner</Toggle>
 					<Toggle class="eks-toggle" pressed={getInnst('salmeinfo', true)} title="Salmeinfo (tekst/melodi/oversettelse og ©-linjer fra salmedatabasen) med i eksporten. Gjelder alle profiler." onPressedChange={(v) => setInnst('salmeinfo', v)}>{@html mdi('copyright', 14)} Salmeinfo</Toggle>
 					<Toggle class="eks-toggle" pressed={getInnst('korteTitler', false)} title="Korte titler: salmene vises som kun nummer og tittel, uten leddets navn (som «Inngangssalme:»). Først og fremst for plass i 2-kolonne-visning." onPressedChange={(v) => setInnst('korteTitler', v)}>{@html mdi('format-title', 14)} Korte titler</Toggle>
-					<Toggle class="eks-toggle" pressed={getInnst('vedlegg', true)} title='Eksterne filer (bilder/film/dokumenter) med i eksporten for denne profilen' onPressedChange={(v) => setInnst('vedlegg', v)}>{@html mdi('paperclip', 14)} Vedlegg</Toggle>
 					<Toggle class="eks-toggle" pressed={getInnst('vedleggThumb', false)} title='Bilder og pdf/pptx-sider vises som små thumbnails i stedet for full bredde' onPressedChange={(v) => setInnst('vedleggThumb', v)}>{@html mdi('image-outline', 14)} Thumbnails</Toggle>
 				</div>
 			</div>
@@ -1589,6 +1596,14 @@ function lagreMeny(e) {
 	<span>Bibelref.</span>
 	</button>
 										{/if}
+																				{#if (it.vedlegg ?? []).length}
+										<button type="button" class="eksport-innhold-indi" class:av={!visVed(si, ii, it)}
+											title={visVed(si, ii, it) ? 'Eksternt innhold er med i eksporten for denne profilen — klikk for å ta det bort' : 'Eksternt innhold er ikke med for dette leddet i eksporten — klikk for å ta det med'}
+											onclick={() => settDel(it, ':ved', !visVed(si, ii, it))}>
+											{@html mdi('paperclip')}
+											<span>{visVed(si, ii, it) ? ('Vedlegg med' + ((it.vedlegg ?? []).length > 1 ? ' (' + it.vedlegg.length + ')' : '')) : 'Vedlegg uten'}</span>
+										</button>
+{/if}
 									</div>
 								</div>
 							{/if}

@@ -393,9 +393,9 @@ export function buildOutline(svc, showInstr, valg = {}) {
 			// avstand: spacing før/etter dekker allerede luften — INGEN tom avsnittlinje
 			// eksternt innhold (print-mål): bilder inline, øvrig som kryssreferanse;
 			// P-nummeret deles med vedleggskapittelet i exportWord/buildPdfBase64
-			for (const v of (it.vedlegg ?? [])) {
+			for (const v of (it.__vedleggAv === false ? [] : (it.vedlegg ?? []))) {
+				if (printVedlegg === false) break;
 				const maal = v.maal ?? 'skjerm';
-				if (maal === 'skjerm' || printVedlegg === false) continue;
 				const thumb = !!valg.vedleggThumb;
 				if (v.type === 'bilde') {
 					v.__pn = ++vedPn;
@@ -566,8 +566,9 @@ export async function exportWord(svc, showInstr, filnavn, valg = {}, tilDisk = f
 	// Eksternt innhold: vedleggskapittel bakerst (film/PDF/pptx-filer med
 	// P-nummer). Bilder er allerede inline per ledd.
 	const kapittel = (svc.sections ?? []).flatMap((s) => s.items ?? [])
+		.filter((it) => it.__vedleggAv !== false)
 		.flatMap((it) => (it.vedlegg ?? []).map((v) => ({ v })))
-		.filter(({ v }) => v.__pn && (v.maal ?? 'skjerm') !== 'skjerm' && v.type !== 'bilde')
+		.filter(({ v }) => v.__pn && v.type !== 'bilde')
 		.sort((a, b) => a.v.__pn - b.v.__pn);
 	for (const { v } of kapittel) {
 		paras.push(new Paragraph({
@@ -903,14 +904,10 @@ export function byggSlidePlan(svc, valg = {}) {
 	};
 	/** Eksternt innhold (vedlegg) på leddet — emitteres som vedleggsslides
 	 *  etter leddets egne slides. 'print'-mål hoppes over her (PPTX = skjerm); utskriftsbanene håndterer det selv (fase 2). */
-	const skipMarker = (it) => {
-		// ledd uten eget skjerm-innhold behøver ingen tom markering når
-		// vedleggsslidene kan bære manustallet
-		return !!(valg.vedlegg !== false && (it.vedlegg ?? []).some((v) => (v.maal ?? 'skjerm') !== 'print'));
-	};
 	const emitVedleggFoer = (it, nokkel) => { if (valg.vedlegg !== false && it.vedSted === 'foer') emitVedlegg(it, nokkel); };
 	const emitVedleggEtter = (it, nokkel) => { if (valg.vedlegg !== false && it.vedSted !== 'foer') emitVedlegg(it, nokkel); };
 	const emitVedlegg = (it, nokkel = null) => {
+		if (it.__vedleggAv === false) return; // ':ved' i leddoversikten
 		for (const v of (it.vedlegg ?? [])) {
 			if ((v.maal ?? 'skjerm') === 'print') continue;
 			// nokkel med: vedleggsslides fører til leddets lysbildetall i manuset
@@ -958,7 +955,7 @@ export function byggSlidePlan(svc, valg = {}) {
 			if (it.type === 'salme' && salmeVis) {
 				if (it.__visInnhold === false) {
 					emitVedleggFoer(it, nokkel);
-					if (!skipMarker(it)) legg({ segs: '', big: false, notat, nokkel, del: 0, tekst: '' });
+					legg({ segs: '', big: false, notat, nokkel, del: 0, tekst: '' });
 					for (const ekstra of (valg.ekstra ?? [])) {
 						if ((ekstra?.etter ?? '') === nokkel) emitEkstra(ekstra);
 					}
@@ -994,7 +991,7 @@ export function byggSlidePlan(svc, valg = {}) {
 			// PDF og docx viser tekstens egne linjeskift, f.eks. evangelietekstens korte linjer)
 						emitVedleggFoer(it, nokkel);
 const joined = lines ? flytAvsnitt(((visLeddtitler && heading ? heading + '\n' : '') + lines.join('\n')).trim(), { beholdLinjer: true }) : (visLeddtitler && heading ? heading.trim() : '');
-			if (!joined && !skipMarker(it)) { legg({ segs: '', big: false, notat, nokkel, del: 0 }); }
+			if (!joined) { legg({ segs: '', big: false, notat, nokkel, del: 0 }); }
 			else for (const [gi, grp] of delPptSegs(roleSegments(joined), tekstStorrelse).entries()) legg({ segs: grp, big: false, notat: gi === 0 ? notat : '', nokkel, del: gi, tekst: gruppeTekst(grp) });
 			for (const ekstra of (valg.ekstra ?? [])) {
 				if ((ekstra?.etter ?? '') === nokkel) emitEkstra(ekstra);
@@ -1658,9 +1655,8 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 			}
 			y += (hefte ? 1.8 : 3) * afEtter;
 			// eksternt innhold (print-mål): bilder inline, øvrig kryssreferanse
-			for (const v of (it.vedlegg ?? [])) {
-				const maal = v.maal ?? 'skjerm';
-				if (maal === 'skjerm' || printVedlegg === false) continue;
+			for (const v of (it.__vedleggAv === false ? [] : (it.vedlegg ?? []))) {
+				if (printVedlegg === false) break;
 				if (v.type === 'bilde') {
 					const d = valg.vedleggData?.[v.fil];
 					if (d?.data) {
