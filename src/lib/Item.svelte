@@ -241,9 +241,15 @@
 	const litPath = () => app.current?.filePath ?? '';
 
 	async function leggTilVedlegg(stier = null) {
+		if (!window.liturgi?.vedleggLeggDialog) { toast.error('Eksternt innhold krever Electron-appen.'); return; }
 		let r = null;
-		if (stier) r = await window.liturgi?.vedleggLeggKopi?.(litPath(), stier);
-		else r = await window.liturgi?.vedleggLeggDialog?.(litPath());
+		try {
+			if (stier) r = await window.liturgi.vedleggLeggKopi(litPath(), stier);
+			else r = await window.liturgi.vedleggLeggDialog(litPath());
+		} catch (e) {
+			toast.error('Fildialogen feila: ' + (e?.message ?? e));
+			return;
+		}
 		if (!r?.ok) { toast.error('Klarte ikke legg til filen: ' + (r?.error ?? 'ukjent feil')); return; }
 		if (!r.filer?.length) return;
 		it.vedlegg = it.vedlegg ?? [];

@@ -1,4 +1,4 @@
-import { Document, Packer, Paragraph, TextRun, HeadingLevel, Footer, PageNumber, AlignmentType, BorderStyle } from 'docx';
+import { Document, Packer, Paragraph, TextRun, HeadingLevel, Footer, PageNumber, AlignmentType, BorderStyle , ImageRun } from 'docx';
 import PptxGenJS from 'pptxgenjs';
 import JSZip from 'jszip';
 import { jsPDF } from 'jspdf';
@@ -240,6 +240,9 @@ function lagGruppeMapper() {
  *  valg.visAvsnittstitler === false → hoveddel-overskriftene (h2) utelates. */
 export function buildOutline(svc, showInstr, valg = {}) {
 	const out = [];
+	// eksternt innhold i print: bryter per profil (eksportInnst[profil].printVedlegg)
+	const printVedlegg = valg.printVedlegg !== false;
+	let vedPn = 0;
 	// planens slide-tekster per ledd (Eksport legger dem p lysPpt.planTekst):
 	// nummermatching p innhold i stedet for gruppe-indeks, slik at
 	// innledning/avslutning-valgene i visningen ikke forskjutter tallene
@@ -388,6 +391,19 @@ export function buildOutline(svc, showInstr, valg = {}) {
 				} else out.push({ text: bt });
 			}
 			// avstand: spacing før/etter dekker allerede luften — INGEN tom avsnittlinje
+			// eksternt innhold (print-mål): bilder inline, øvrig som kryssreferanse;
+			// P-nummeret deles med vedleggskapittelet i exportWord/buildPdfBase64
+			for (const v of (it.vedlegg ?? [])) {
+				const maal = v.maal ?? 'skjerm';
+				if (maal === 'skjerm' || printVedlegg === false) continue;
+				if (v.type === 'bilde') {
+					v.__pn = ++vedPn;
+					out.push({ heading: 'bilde', vedlegg: v });
+				} else {
+					v.__pn = ++vedPn;
+					out.push({ text: '[Vedlegg P' + v.__pn + ': ' + (v.navn || v.fil) + ']', muted: true });
+				}
+			}
 		}
 	}
 	return out;
@@ -418,6 +434,26 @@ export async function exportWord(svc, showInstr, filnavn, valg = {}, tilDisk = f
 		// være uavhengig av avstandsvalget
 		const afFor = valg.avstand === 'tett' ? 0.75 : valg.avstand === 'luft' ? 1.5 : 1;
 		const afEtter = afFor;
+		if (p.heading === 'bilde') {
+			// eksternt innhold: bilde inline med bildetekst (data forhåndslest av Eksport)
+			const d = valg.vedleggData?.[p.vedlegg.fil];
+			if (d?.data) {
+				const u8 = Uint8Array.from(atob(d.data.split(',').pop() ?? ''), (c) => c.charCodeAt(0));
+				paras.push(new Paragraph({
+					alignment: AlignmentType.CENTER,
+					children: [new ImageRun({ data: u8, transformation: { width: 600, height: Math.max(60, Math.round(600 * (d.h ?? d.w) / (d.w ?? 1))) } })],
+					spacing: { after: Math.round(1 * MM) }
+				}));
+				paras.push(new Paragraph({
+					alignment: AlignmentType.CENTER,
+					children: [new TextRun({ text: 'Bilde: ' + (p.vedlegg.navn ?? p.vedlegg.fil) + (p.vedlegg.notat ? ' — ' + p.vedlegg.notat : ''), italics: true, color: GRAY, size: Math.round(18 * WF('tekst')), font: SERIF })],
+					spacing: { after: Math.round(3 * MM) }
+				}));
+			} else {
+				paras.push(new Paragraph({ children: [new TextRun({ text: '[Bildet ' + (p.vedlegg.fil ?? '') + ' kunne ikke hentes]', italics: true, color: GRAY, size: Math.round(18 * WF('tekst')), font: SERIF })], spacing: { after: Math.round(3 * MM) } }));
+			}
+			continue;
+		}
 		if (p.heading === 'sideskift') { paras.push(new Paragraph({ children: [], pageBreakBefore: true })); continue; }
 		if (p.empty) { paras.push(new Paragraph({ children: [], spacing: { after: Math.round((p.tynn ? 0.8 : 2.2) * afEtter * MM) } })); continue; }
 		if (p.heading) {
@@ -518,6 +554,22 @@ export async function exportWord(svc, showInstr, filnavn, valg = {}, tilDisk = f
 	const marg = (valg.marger === 'smal' ? 10 : valg.marger === 'bred' ? 20 : 15) * MM;
 	// lysbildemanus: venstre marg utvides slik at tallene får plass i margsonen
 	const lysMarg = valg.lysbildeTall && Object.keys(valg.lysbildeTall).length ? 7 * MM : 0;
+	// Eksternt innhold: vedleggskapittel bakerst (film/PDF/pptx-filer med
+	// P-nummer). Bilder er allerede inline per ledd.
+	const kapittel = (svc.sections ?? []).flatMap((s) => s.items ?? [])
+		.flatMap((it) => (it.vedlegg ?? []).map((v) => ({ v })))
+		.filter(({ v }) => v.__pn && (v.maal ?? 'skjerm') !== 'skjerm' && v.type !== 'bilde')
+		.sort((a, b) => a.v.__pn - b.v.__pn);
+	for (const { v } of kapittel) {
+		paras.push(new Paragraph({
+			heading: HeadingLevel.HEADING_2,
+			children: [new TextRun({ text: 'Vedlegg P' + v.__pn + ' — ' + (v.navn || v.fil), bold: true, color: BLACK, size: Math.round(22 * WF('ledd')), font: SANS })],
+			spacing: { before: Math.round(5 * MM), after: Math.round(2 * MM) }
+		}));
+		if (v.notat) paras.push(new Paragraph({ children: [new TextRun({ text: v.notat, italics: true, color: ROLE_COLOR, size: Math.round(18 * WF('tekst')), font: SERIF })], spacing: { after: Math.round(2.5 * MM) } }));
+		const hint = v.type === 'video' ? 'Filmfilen spilles av i skjermeksporten (PPTX): ' : v.type === 'pdf' ? 'Dokumentet eksporteres som egne slides til skjerm: ' : 'Filen: ';
+		paras.push(new Paragraph({ children: [new TextRun({ text: hint + v.fil, color: GRAY, size: Math.round(18 * WF('tekst')), font: SERIF })], spacing: { after: Math.round(3 * MM) } }));
+	}
 	const doc = new Document({
 		sections: [{
 			properties: {
@@ -1204,6 +1256,7 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 		haak('text', (t, x, y) => { spor.push({ type: 'text', text: String(t), x, y, size: st.size, font: st.font, style: st.style, color: st.color }); });
 		haak('line', (x1, y1, x2, y2) => { spor.push({ type: 'line', x1, y1, x2, y2, color: st.draw, width: st.lw }); });
 		haak('addPage', () => { spor.push({ type: 'side' }); });
+		haak('addImage', (data, format, x, y, w, h) => { spor.push({ type: 'bilde', data: String(data ?? ''), x, y, w, h }); });
 		haak('setPage', (i) => { spor.push({ type: 'setPage', page: i }); });
 	}
 	if (spor) spor.push({ type: 'fase', navn: 'p0' });
@@ -1232,6 +1285,7 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 	const RED = [192, 57, 43];
 	const GRAY = [119, 119, 119];
 
+	const printVedlegg = valg.printVedlegg !== false; // eksternt innhold i print (bryter per profil)
 	let col = 0;
 	let y = margin;
 	let flytCx = null; // nåværende x i den flytende teksten (slidegrenser midt i linje)
@@ -1561,6 +1615,29 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 				skrivSegmenter(roleSegments(flytAvsnitt(tekst, { beholdLinjer: true })), { size: S(10.5, 'tekst') });
 			}
 			y += (hefte ? 1.8 : 3) * afEtter;
+			// eksternt innhold (print-mål): bilder inline, øvrig kryssreferanse
+			for (const v of (it.vedlegg ?? [])) {
+				const maal = v.maal ?? 'skjerm';
+				if (maal === 'skjerm' || printVedlegg === false) continue;
+				if (v.type === 'bilde') {
+					const d = valg.vedleggData?.[v.fil];
+					if (d?.data) {
+						const bw = kolonner === 2 ? colW : Math.min(colW * 2 + colGap, mm.w - 2 * margV - 2 * margin);
+						const iw = Math.min(bw, 165);
+						const ih = Math.max(20, iw * (d.h ?? d.w) / (d.w ?? 1));
+						nySideHvisNodvendig(ih + 6);
+						doc.addImage('data:' + (d.mime ?? 'image/png') + ';base64,' + d.data, d.mime?.includes('png') ? 'PNG' : 'JPEG', x0(), y, iw, ih);
+						if (spor) spor.push({ type: 'bilde', data: 'data:' + (d.mime ?? 'image/png') + ';base64,' + d.data, x: x0(), y, w: iw, h: ih });
+						y += ih + 1.2;
+						skrivLinjer('Bilde: ' + (v.navn ?? v.fil) + (v.notat ? ' — ' + v.notat : ''), { red: true, italics: true, size: S(9.5) });
+						y += 1.5;
+					} else {
+						skrivLinjer('[Bildet ' + (v.fil ?? '') + ' kunne ikke hentes]', { gray: true, italics: true, size: S(9.5) });
+					}
+				} else {
+					skrivLinjer('[Vedlegg ' + (v.type === 'video' ? 'film' : v.type === 'pdf' ? 'dokument' : 'fil') + ' — ' + (v.navn || v.fil) + ']', { red: true, italics: true, size: S(9.5) });
+				}
+			}
 		}
 		if (spor) spor.push({ type: 'fase', navn: 'p2-seksjon' });
 	}

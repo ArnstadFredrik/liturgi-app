@@ -1142,16 +1142,45 @@ function lagreMeny(e) {
 		return safeName([o?.date ?? '', o?.name ?? '', profil].filter(Boolean).join(' - '));
 	}
 
+	/** Les alle print-mål-bilder för eksporten (data + mål i px). */
+	async function hentVedleggData() {
+		const ut = {};
+		const filer = new Set();
+		for (const sec of (o?.sections ?? [])) for (const it of (sec.items ?? [])) for (const v of (it.vedlegg ?? [])) {
+			if (v.type === 'bilde' && (v.maal ?? 'skjerm') !== 'skjerm') filer.add(v.fil);
+		}
+		await Promise.all([...filer].map(async (fil) => {
+			try {
+				const r = await window.liturgi?.vedleggLes?.(o.filePath ?? '', fil);
+				if (!r?.ok) return;
+				const url = 'data:' + (r.mime ?? 'image/png') + ';base64,' + r.data;
+				const m = await new Promise((res) => {
+					const img = new Image();
+					img.onload = () => res({ w: img.naturalWidth, h: img.naturalHeight });
+					img.onerror = () => res(null);
+					img.src = url;
+				});
+				ut[fil] = { data: url, mime: r.mime, ...(m ? { w: m.w, h: m.h } : {}) };
+			} catch { }
+		}));
+		return ut;
+	}
+
 	async function eksporterProfil(profil) {
 		if (profil === 'Skjerm') return eksporterPptx(); // Skjerm-profilen eksporterer PPTX
 		const base = baseNavn(profil);
 		let n = 0;
+		// vedlegg til print: filinnholdet forhåndsleses (bilde-data + mål),
+		// bryteren printVedlegg leses pr profil i eksportbanen
+		const vedleggData = await hentVedleggData();
 		// Menighetsprogrammet har aldri instruksjoner; ellers PROFILENS egne instr-valg
 		const instr = profil === 'Menighet' ? false : getInnstP(profil, 'instr', true);
 		if (formater.word) {
 			let kopi = klonMedValg(o, profil);
 			const res = await exportWord(kopi, instr, base + '.docx', {
 				tittel: getInnstP(profil, 'tittel', true),
+				printVedlegg: getInnstP(profil, 'printVedlegg', true),
+				vedleggData,
 				storrelse: getInnstP(profil, 'storrelse', 'A5'),
 				kolonner: getInnstP(profil, 'kolonner', profil === 'Menighet' ? 2 : 1),
 				marger: getInnstP(profil, 'marger', profil === 'Menighet' ? 'smal' : 'normal'),
@@ -1168,6 +1197,8 @@ function lagreMeny(e) {
 		if (formater.pdf && isElectron) {
 						let kopi = klonMedValg(o, profil);
 								const { base64 } = buildPdfBase64(kopi, instr, {
+						printVedlegg: getInnstP(profil, 'printVedlegg', true),
+						vedleggData,
 						storrelse: getInnstP(profil, 'storrelse', 'A5'),
 						kolonner: getInnstP(profil, 'kolonner', profil === 'Menighet' ? 2 : 1),
 						marger: getInnstP(profil, 'marger', profil === 'Menighet' ? 'smal' : 'normal'),
@@ -1388,6 +1419,7 @@ function lagreMeny(e) {
 					<Toggle class="eks-toggle" pressed={getInnst('instr', true)} title="Instruksjonene (rød kursiv) med i Word/PDF-eksporten. Menighetsprogrammet har aldri instruksjoner." onPressedChange={(v) => setInnst('instr', v)}>{@html mdi('text', 14)} Instruksjoner</Toggle>
 					<Toggle class="eks-toggle" pressed={getInnst('salmeinfo', true)} title="Salmeinfo (tekst/melodi/oversettelse og ©-linjer fra salmedatabasen) med i eksporten. Gjelder alle profiler." onPressedChange={(v) => setInnst('salmeinfo', v)}>{@html mdi('copyright', 14)} Salmeinfo</Toggle>
 					<Toggle class="eks-toggle" pressed={getInnst('korteTitler', false)} title="Korte titler: salmene vises som kun nummer og tittel, uten leddets navn (som «Inngangssalme:»). Først og fremst for plass i 2-kolonne-visning." onPressedChange={(v) => setInnst('korteTitler', v)}>{@html mdi('format-title', 14)} Korte titler</Toggle>
+					<Toggle class="eks-toggle" pressed={getInnst('printVedlegg', true)} title='Eksterne filer (bilder/film/dokumenter) med i Word/PDF-eksporten for denne profilen' onPressedChange={(v) => setInnst('printVedlegg', v)}>{@html mdi('paperclip', 14)} Vedlegg</Toggle>
 				</div>
 			</div>
 			{/if}

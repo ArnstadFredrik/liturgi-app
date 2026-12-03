@@ -439,8 +439,8 @@ function vedleggFullSti(litPath, fil) {
 }
 ipcMain.handle('vedlegg:legg-fra-dialog', async (_e, { litPath }) => {
 	try {
-		const win = BrowserWindow.getFocusedWindow();
-		const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+		const win = BrowserWindow.getFocusedWindow() ?? undefined;
+		const { canceled, filePaths } = await dialog.showOpenDialog(win ?? undefined, {
 			title: 'Legg til eksternt innhold',
 			properties: ['openFile', 'multiSelections'],
 			filters: [{ name: 'Medie og dokumenter', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'mp4', 'mov', 'm4v', 'mp3', 'm4a', 'wav', 'pdf'] }]
