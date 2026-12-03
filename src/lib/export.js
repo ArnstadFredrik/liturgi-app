@@ -241,6 +241,25 @@ function lagGruppeMapper() {
 export function buildOutline(svc, showInstr, valg = {}) {
 	const out = [];
 	let vedPn = 0;
+	/** Eksternt innhold pr ledd — kjøres også for hode/bibelref-ledd
+	 *  (vedlegget er SELVSTENDIG av innholdsvalget, styres kun av ':ved'). */
+	const vedleggOut = (it) => {
+		for (const v of (it.__vedleggAv === false ? [] : (it.vedlegg ?? []))) {
+			const thumb = !!valg.vedleggThumb;
+			if (v.type === 'bilde') {
+				v.__pn = ++vedPn;
+				out.push({ heading: 'bilde', vedlegg: v, thumb });
+			} else if ((v.type === 'pdf' || /\.(pdf|pptx|ppt|odp)$/i.test(v.fil ?? '')) && valg.vedleggData?.[v.fil]?.sider?.length) {
+				// rasteriserte sider (pdf, eller pptx via soffice) som egne bilder
+				v.__pn = ++vedPn;
+				const md = valg.vedleggData[v.fil];
+				out.push({ heading: 'bilde', vedlegg: { ...v, fil: v.fil }, sider: md.sider, thumb, pw: md.pw, ph: md.ph });
+			} else {
+				v.__pn = ++vedPn;
+				out.push({ text: '[Vedlegg P' + v.__pn + ': ' + (v.navn || v.fil) + ']', muted: true });
+			}
+		}
+	};
 	// planens slide-tekster per ledd (Eksport legger dem p lysPpt.planTekst):
 	// nummermatching p innhold i stedet for gruppe-indeks, slik at
 	// innledning/avslutning-valgene i visningen ikke forskjutter tallene
@@ -297,7 +316,12 @@ export function buildOutline(svc, showInstr, valg = {}) {
 				out.push({ heading: 'h3', text: head, __forsteEtterH2: forste, __lys: hodeLys });
 			}
 			forrige = out[out.length - 1];
-			if (it.__visInnhold === false) continue;
+			if (it.__visInnhold === false) {
+				// hode/bibelref-modus: kun overskrift (+ referanse) — men vedlegget
+				// følger leddet uansett innholdsvalget («kun overskrift + vedlegg»)
+				vedleggOut(it);
+				continue;
+			}
 			if (instrAktiv(it, showInstr)) out.push({ text: it.instr, muted: true });
 			const visTekst = (t) => (showInstr ? t : stripNotat(t));
 			const harOverskriftNaa = head && it.__visOverskrift !== false;
@@ -391,21 +415,7 @@ export function buildOutline(svc, showInstr, valg = {}) {
 			// avstand: spacing før/etter dekker allerede luften — INGEN tom avsnittlinje
 			// eksternt innhold (print-mål): bilder inline, øvrig som kryssreferanse;
 			// P-nummeret deles med vedleggskapittelet i exportWord/buildPdfBase64
-			for (const v of (it.__vedleggAv === false ? [] : (it.vedlegg ?? []))) {
-				const thumb = !!valg.vedleggThumb;
-				if (v.type === 'bilde') {
-					v.__pn = ++vedPn;
-					out.push({ heading: 'bilde', vedlegg: v, thumb });
-				} else if ((v.type === 'pdf' || /\.(pdf|pptx|ppt|odp)$/i.test(v.fil ?? '')) && valg.vedleggData?.[v.fil]?.sider?.length) {
-					// rasteriserte sider (pdf, eller pptx via soffice) som egne bilder
-					v.__pn = ++vedPn;
-					const md = valg.vedleggData[v.fil];
-					out.push({ heading: 'bilde', vedlegg: { ...v, fil: v.fil }, sider: md.sider, thumb, pw: md.pw, ph: md.ph });
-				} else {
-					v.__pn = ++vedPn;
-					out.push({ text: '[Vedlegg P' + v.__pn + ': ' + (v.navn || v.fil) + ']', muted: true });
-				}
-			}
+			vedleggOut(it);
 		}
 	}
 	return out;
