@@ -1182,6 +1182,8 @@ function lagreMeny(e) {
 			} catch { }
 		}));
 		return ut;
+	}
+
 	// bilde-data til forhåndsvisningen: lastes asynkront når dokumentet endres
 	let ppData = $state({});
 	$effect(() => {
@@ -1199,8 +1201,6 @@ function lagreMeny(e) {
 			} catch { }
 		});
 	});
-
-	}
 
 	async function eksporterProfil(profil) {
 		if (profil === 'Skjerm') return eksporterPptx(); // Skjerm-profilen eksporterer PPTX
@@ -1628,8 +1628,8 @@ function lagreMeny(e) {
 								{#if !slide.blank}
 								<div class="ppt-side-innhold" style="font-size: {(slide.big ? slide.tittelStorrelse : slide.tekstStorrelse) * 0.67 * pptZoom}px; text-align: {getInnst('justering', 'center')}">
 									{#if slide.vedlegg}
-									{#if pptVedData[slide.vedlegg.fil]}
-									<img class="ppt-vedlegg-bilde" src={pptVedData[slide.vedlegg.fil]} alt={slide.vedlegg.navn || slide.vedlegg.fil} />
+									{#if ppData[slide.vedlegg.fil]}
+									<img class="ppt-vedlegg-bilde" src={ppData[slide.vedlegg.fil]} alt={slide.vedlegg.navn || slide.vedlegg.fil} />
 									{:else}
 									<span class="ppt-vedlegg"><span class="ppt-vedlegg-ikon">{@html mdi('paperclip', 22)}</span><span class="ppt-vedlegg-navn">{slide.vedlegg.navn || slide.vedlegg.fil}</span>{#if slide.vedlegg.notat}<span class="ppt-vedlegg-notat">{slide.vedlegg.notat}</span>{/if}</span>
 									{/if}
