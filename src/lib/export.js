@@ -240,8 +240,6 @@ function lagGruppeMapper() {
  *  valg.visAvsnittstitler === false → hoveddel-overskriftene (h2) utelates. */
 export function buildOutline(svc, showInstr, valg = {}) {
 	const out = [];
-	// eksternt innhold i print: bryter per profil (eksportInnst[profil].printVedlegg)
-	const printVedlegg = valg.vedlegg !== false && valg.printVedlegg !== false;
 	let vedPn = 0;
 	// planens slide-tekster per ledd (Eksport legger dem p lysPpt.planTekst):
 	// nummermatching p innhold i stedet for gruppe-indeks, slik at
@@ -394,8 +392,6 @@ export function buildOutline(svc, showInstr, valg = {}) {
 			// eksternt innhold (print-mål): bilder inline, øvrig som kryssreferanse;
 			// P-nummeret deles med vedleggskapittelet i exportWord/buildPdfBase64
 			for (const v of (it.__vedleggAv === false ? [] : (it.vedlegg ?? []))) {
-				if (printVedlegg === false) break;
-				const maal = v.maal ?? 'skjerm';
 				const thumb = !!valg.vedleggThumb;
 				if (v.type === 'bilde') {
 					v.__pn = ++vedPn;
@@ -904,8 +900,8 @@ export function byggSlidePlan(svc, valg = {}) {
 	};
 	/** Eksternt innhold (vedlegg) på leddet — emitteres som vedleggsslides
 	 *  etter leddets egne slides. 'print'-mål hoppes over her (PPTX = skjerm); utskriftsbanene håndterer det selv (fase 2). */
-	const emitVedleggFoer = (it, nokkel) => { if (valg.vedlegg !== false && it.vedSted === 'foer') emitVedlegg(it, nokkel); };
-	const emitVedleggEtter = (it, nokkel) => { if (valg.vedlegg !== false && it.vedSted !== 'foer') emitVedlegg(it, nokkel); };
+	const emitVedleggFoer = (it, nokkel) => { if (it.vedSted === 'foer') emitVedlegg(it, nokkel); };
+	const emitVedleggEtter = (it, nokkel) => { if (it.vedSted !== 'foer') emitVedlegg(it, nokkel); };
 	const emitVedlegg = (it, nokkel = null) => {
 		if (it.__vedleggAv === false) return; // ':ved' i leddoversikten
 		for (const v of (it.vedlegg ?? [])) {
@@ -1324,7 +1320,6 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 	const RED = [192, 57, 43];
 	const GRAY = [119, 119, 119];
 
-	const printVedlegg = valg.vedlegg !== false && valg.printVedlegg !== false; // eksternt innhold i print (per profil)
 	let col = 0;
 	let y = margin;
 	let flytCx = null; // nåværende x i den flytende teksten (slidegrenser midt i linje)
@@ -1656,7 +1651,6 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 			y += (hefte ? 1.8 : 3) * afEtter;
 			// eksternt innhold (print-mål): bilder inline, øvrig kryssreferanse
 			for (const v of (it.__vedleggAv === false ? [] : (it.vedlegg ?? []))) {
-				if (printVedlegg === false) break;
 				if (v.type === 'bilde') {
 					const d = valg.vedleggData?.[v.fil];
 					if (d?.data) {

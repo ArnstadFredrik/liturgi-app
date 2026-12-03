@@ -465,7 +465,7 @@ function lagreMeny(e) {
 		if (aktiv === 'Skjerm') { pdfSider = []; rendrerStatus = ''; return; }
 		if (!o || (app.kind !== 'service' && app.kind !== 'template')) { pdfSider = []; rendrerStatus = ''; return; }
 		try {
-			const valg = { storrelse: getInnst('storrelse', 'A5'), kolonner: getInnst('kolonner', aktiv === 'Menighet' ? 2 : 1), vedlegg: getInnst('vedlegg', true), vedleggThumb: getInnst('vedleggThumb', false), marger: getInnst('marger', aktiv === 'Menighet' ? 'smal' : 'normal'), tittel: getInnst('tittel', true), visAvsnittstitler: getInnst('visAvsnittstitler', true), avstand: getInnst('avstand', 'normal'), skriftSkala: { hoveddel: 1, ledd: 1, tekst: 1, ...skrift } };
+			const valg = { storrelse: getInnst('storrelse', 'A5'), kolonner: getInnst('kolonner', aktiv === 'Menighet' ? 2 : 1), vedleggThumb: getInnst('vedleggThumb', false), marger: getInnst('marger', aktiv === 'Menighet' ? 'smal' : 'normal'), tittel: getInnst('tittel', true), visAvsnittstitler: getInnst('visAvsnittstitler', true), avstand: getInnst('avstand', 'normal'), skriftSkala: { hoveddel: 1, ledd: 1, tekst: 1, ...skrift } };
 			// NB: les RESULTATET, aldri pdfSider-state her — effekten skriver pdfSider,
 			// så å lese den i samme effekt gir en uendelig effekt-loop.
 			// bilde-data til forhåndsvisningen (ppData leses → re-rendrer når lastet)
@@ -831,7 +831,7 @@ function lagreMeny(e) {
 		if (aktiv !== 'Skjerm') return;
 		// les Skjerm-profilens egne nøkler (følger forhåndsvisningen live ved endring)
 		const SK = 'Skjerm';
-		for (const k of ['tekstSkala', 'tittelSkala', 'visTittel', 'leddtitler', 'justering', 'tomSlide', 'vedlegg']) getInnstP(SK, k, undefined);
+		for (const k of ['tekstSkala', 'tittelSkala', 'visTittel', 'leddtitler', 'justering', 'tomSlide']) getInnstP(SK, k, undefined);
 		ppData; // bilde-/siderdata: forhåndsvisningen bygges på nytt når filene er lest
 		getInnstP(SK, 'ekstra', []).length; pptVersjon; o?.name; o?.date;
 		Promise.resolve().then(() => {
@@ -1253,8 +1253,7 @@ function lagreMeny(e) {
 		if (profil === 'Skjerm') return eksporterPptx(); // Skjerm-profilen eksporterer PPTX
 		const base = baseNavn(profil);
 		let n = 0;
-		// vedlegg til print: filinnholdet forhåndsleses (bilde-data + mål),
-		// bryteren printVedlegg leses pr profil i eksportbanen
+		// vedlegg til print: filinnholdet forhåndsleses (bilde-data + mål)
 		const vedleggData = await hentVedleggData(getInnstP(profil, 'vedleggThumb', false));
 		// Menighetsprogrammet har aldri instruksjoner; ellers PROFILENS egne instr-valg
 		const instr = profil === 'Menighet' ? false : getInnstP(profil, 'instr', true);
@@ -1262,7 +1261,6 @@ function lagreMeny(e) {
 			let kopi = klonMedValg(o, profil);
 			const res = await exportWord(kopi, instr, base + '.docx', {
 				tittel: getInnstP(profil, 'tittel', true),
-				vedlegg: getInnstP(profil, 'vedlegg', true),
 				vedleggThumb: getInnstP(profil, 'vedleggThumb', false),
 				vedleggData,
 				storrelse: getInnstP(profil, 'storrelse', 'A5'),
@@ -1281,8 +1279,7 @@ function lagreMeny(e) {
 		if (formater.pdf && isElectron) {
 						let kopi = klonMedValg(o, profil);
 								const { base64 } = buildPdfBase64(kopi, instr, {
-						vedlegg: getInnstP(profil, 'vedlegg', true),
-				vedleggThumb: getInnstP(profil, 'vedleggThumb', false),
+						vedleggThumb: getInnstP(profil, 'vedleggThumb', false),
 						vedleggData,
 						storrelse: getInnstP(profil, 'storrelse', 'A5'),
 						kolonner: getInnstP(profil, 'kolonner', profil === 'Menighet' ? 2 : 1),
@@ -1317,7 +1314,6 @@ function lagreMeny(e) {
 			visLeddtitler: getInnstP('Skjerm', 'leddtitler', false),
 			justering: getInnstP('Skjerm', 'justering', 'center'),
 			lysBakgrunn: getInnstP('Skjerm', 'lysBakgrunn', false),
-			vedlegg: getInnstP('Skjerm', 'vedlegg', true),
 			// vedlegs-filer som ikke kom med i eksporten: melding i stedet for stillhet
 			paaVedleggFeil: (feil) => toast.warning('Ikke med i eksporten — ' + feil.join('; '))
 		}, isElectron);

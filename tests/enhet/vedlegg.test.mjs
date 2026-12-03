@@ -56,12 +56,12 @@ test('vedlegg: manustall får thumbnail-nummeret når vedleggene er med', () => 
 	assert.deepEqual(tall['0:0'].map((t) => t.n), [2, 3]); // innhold + thumbnail
 });
 
-test('vedlegg: bryter av → manuset får bare første relevante tall', () => {
+test('vedlegg: :ved av → manuset får bare første relevante tall', () => {
 	const v = { id: 'v1', navn: 'B', fil: 'b.png', type: 'bilde', maal: 'skjerm', notat: '' };
 	const svc = { name: 'T', date: '', sections: [{ title: 'I', items: [
-		{ id: 'x1', type: 'tekst', enabled: true, heading: 'A', text: 'Første.', alts: [], vedlegg: [v] },
+		{ id: 'x1', type: 'tekst', enabled: true, heading: 'A', text: 'Første.', alts: [], vedlegg: [v], __vedleggAv: false },
 	] }] };
-	const plan = byggSlidePlan(svc, { tomSlideModus: 'av', tekstSkala: 1, vedlegg: false });
+	const plan = byggSlidePlan(svc, { tomSlideModus: 'av', tekstSkala: 1 });
 	assert.equal(plan.filter((p) => p.vedlegg).length, 0);
 	const tall = lysbildeTallFor(plan, svc);
 	assert.deepEqual(tall['0:0'].map((t) => t.n), [2]);
