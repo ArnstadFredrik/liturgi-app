@@ -18,6 +18,13 @@ export function stripNotat(t) {
 	if (!t || !/@(?:NOTAT|n)\b/.test(t)) return t;
 	return t.split('\n').filter((l) => !NOTAT_RE.test(l.trim())).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
+
+/** Instruksjonsfeltet er med i eksporten når bryteren (profilen) er på,
+ *  leddets av/på (instrPaa) ikke er av — og det faktisk står noe der.
+ *  (Tomme/whitespace-felt og.av-kårte felt gir aldri eksportlinjer.) */
+export function instrAktiv(it, showInstr = true) {
+	return !!showInstr && it?.instrPaa !== false && !!(it?.instr ?? '').trim();
+}
 const COPYRIGHT_RE = /^@(?:COPYRIGHT|copyright|c)\b ?\|? ?(.*)$/;  // salmeinfo: T/M/O-hode og ©-linjer — liten (som fotnote)
 const REFRENG_START_RE = /^\{\{refreng\}\} ?(.*)$/;  // blokkstart: alt til {{/refreng}} i kursiv
 const REFRENG_SLUTT_RE = /^\{\{\/refreng\}\} ?(.*)$/;
@@ -290,12 +297,13 @@ export function buildOutline(svc, showInstr, valg = {}) {
 			}
 			forrige = out[out.length - 1];
 			if (it.__visInnhold === false) continue;
-			if (showInstr && it.instr) out.push({ text: it.instr, muted: true });
+			if (instrAktiv(it, showInstr)) out.push({ text: it.instr, muted: true });
 			const visTekst = (t) => (showInstr ? t : stripNotat(t));
 			const harOverskriftNaa = head && it.__visOverskrift !== false;
 			const lysUtenHode = !harOverskriftNaa && lys ? lys.map((x) => x.n) : null;
 			if (it.type === 'salme') {
-				const st = salmeTekst(it);
+				const stRaa = salmeTekst(it);
+				const st = showInstr ? stRaa : stripNotat(stRaa); // instruksjonsmarkering (@NOTAT) i salmeteksten følger innstillingsbryteren
 					if (st) { // tom salmeplass rendres ikke (forhåndsvisningen/PDF viser ikke plassholderen)
 					// et avsnitt per slidegruppe (gruppene per vers, samme deling som pptx):
 					// gruppens lysbildetall på sitt avsnitt — også når versene ikke er
@@ -340,11 +348,11 @@ export function buildOutline(svc, showInstr, valg = {}) {
 						if (altFlyt) {
 							// et avsnitt per slidegruppe — gruppens lysbildetall på sitt avsnitt
 							const lysLinjer = [];
-							if (showInstr && it.instr) lysLinjer.push(it.instr.replace(/\{\{\/?r\}\}/g, ''));
+							if (instrAktiv(it, showInstr)) lysLinjer.push(it.instr.replace(/\{\{\/?r\}\}/g, ''));
 							lysLinjer.push(at);
 							const overskrift = ppt.visLeddtitler && head ? head + '\n' : '';
 							const grupper = delPptSegs(roleSegments(flytAvsnitt((overskrift + lysLinjer.join('\n')).trim())), ppt.storrelse, { beholdBrudd: true });
-							const hopp = (ppt.visLeddtitler && head ? 1 : 0) + (showInstr && it.instr ? it.instr.split('\n').length : 0);
+							const hopp = (ppt.visLeddtitler && head ? 1 : 0) + (instrAktiv(it, showInstr) ? it.instr.split('\n').length : 0);
 							grupper.forEach((grp, gi) => {
 								let t = grp.map((s) => s.text).join('');
 								if (gi === 0) t = t.split('\n').slice(hopp).join('\n'); // overskrift + instr er allerede egne avsnitt
@@ -365,11 +373,11 @@ export function buildOutline(svc, showInstr, valg = {}) {
 					// et avsnitt per slidegruppe — gruppens lysbildetall på sitt avsnitt
 					// (samme deling som pptx/PDF)
 					const lysLinjer = [];
-					if (showInstr && it.instr) lysLinjer.push(it.instr.replace(/\{\{\/?r\}\}/g, ''));
+					if (instrAktiv(it, showInstr)) lysLinjer.push(it.instr.replace(/\{\{\/?r\}\}/g, ''));
 					if (bt) lysLinjer.push(bt);
 					const overskrift = ppt.visLeddtitler && head ? head + '\n' : '';
 					const grupper = delPptSegs(roleSegments(flytAvsnitt((overskrift + lysLinjer.join('\n')).trim())), ppt.storrelse, { beholdBrudd: true });
-					const hopp = (ppt.visLeddtitler && head ? 1 : 0) + (showInstr && it.instr ? it.instr.split('\n').length : 0);
+					const hopp = (ppt.visLeddtitler && head ? 1 : 0) + (instrAktiv(it, showInstr) ? it.instr.split('\n').length : 0);
 					grupper.forEach((grp, gi) => {
 						let t = grp.map((s) => s.text).join('');
 						if (gi === 0) t = t.split('\n').slice(hopp).join('\n'); // overskrift + instr er allerede egne avsnitt
@@ -869,7 +877,8 @@ export function byggSlidePlan(svc, valg = {}) {
 			const heading = (it.heading || '') + (it.type === 'salme' && (it.salmeNr || it.salmeTittel)
 				? (it.heading ? ': ' : '') + [it.salmeNr, it.salmeTittel].filter(Boolean).join(' ') : '');
 			const notat = it.pptNotat ?? heading;
-			if (it.type === 'salme' && salmeTekst(it)) {
+			const salmeVis = showInstr ? salmeTekst(it) : stripNotat(salmeTekst(it)); // @NOTAT i salmeteksten følger innstillingsbryteren
+			if (it.type === 'salme' && salmeVis) {
 				if (it.__visInnhold === false) {
 					legg({ segs: '', big: false, notat, nokkel, del: 0, tekst: '' });
 					for (const ekstra of (valg.ekstra ?? [])) {
@@ -877,7 +886,7 @@ export function byggSlidePlan(svc, valg = {}) {
 					}
 					continue;
 				}
-				const vers = salmeTekst(it).split(/\n\s*\n/).map((v) => v.trim()).filter(Boolean);
+				const vers = salmeVis.split(/\n\s*\n/).map((v) => v.trim()).filter(Boolean);
 				let del = 0;
 				vers.forEach((v, vi) => {
 					const overskrift = vi === 0 && visLeddtitler && heading ? heading + '\n' : '';
@@ -891,7 +900,7 @@ export function byggSlidePlan(svc, valg = {}) {
 			}
 			let lines = [];
 			if (it.__visInnhold === false) lines = null;
-			if (lines && showInstr && it.instr) lines.push(it.instr.replace(/\{\{\/?r\}\}/g, ''));
+			if (lines && instrAktiv(it, showInstr)) lines.push(it.instr.replace(/\{\{\/?r\}\}/g, ''));
 			if (it.type !== 'salme') {
 				const t = showInstr ? leddTekst(it) : stripNotat(leddTekst(it));
 				if (lines && t) lines.push(t);
@@ -1387,11 +1396,11 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 				skrivLinjer(head.replace(/\{\{\/?r\}\}/g, ''), { bold: true, size: S(11, 'ledd'), sans: true }); y += 0.6;
 			}
 			if (it.__visInnhold === false) continue;
-			if ((showInstr ?? true) && it.instr) { instrY = y; skrivLinjer(it.instr.replace(/\{\{\/?r\}\}/g, ''), { red: true, italics: true, size: S(9.5) }); y += 1.5; }
+			if (instrAktiv(it, showInstr ?? true)) { instrY = y; skrivLinjer(it.instr.replace(/\{\{\/?r\}\}/g, ''), { red: true, italics: true, size: S(9.5) }); y += 1.5; }
 			// @r — hele linjen som rolle
 			let tekst = '';
 			const erPlassholder = (t) => /^\[(Skriv tekst her|Velg alternativ|Salme: settes inn)\]$/.test((t ?? '').trim());
-			if (it.type === 'salme') tekst = erPlassholder(salmeTekst(it)) ? '' : salmeTekst(it);
+			if (it.type === 'salme') tekst = erPlassholder(salmeTekst(it)) ? '' : ((showInstr ?? true) ? salmeTekst(it) : stripNotat(salmeTekst(it))); // @NOTAT i salmeteksten følger innstillingsbryteren
 			else if (it.selAlt == null && it.alts?.length) tekst = '';
 			else {
 				tekst = (showInstr ?? true) ? leddTekst(it) : stripNotat(leddTekst(it));

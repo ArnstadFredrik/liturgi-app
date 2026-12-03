@@ -329,9 +329,15 @@
 			{ label: 'Avslutning', checked: avslAltsLen > 0, action: () => avslAltsLen ? fjernGruppe('avslutningAlts', 'selAvsl', 'Avslutning') : opprettGruppe('avslutningAlts', 'selAvsl', 'Avslutning') },
 			{ label: 'Skift type …', action: skiftType },
 			{ label: (it.sideskift ? '✓ Sideskift før dette leddet' : 'Sideskift før dette leddet'), action: () => { it.sideskift = it.sideskift ? undefined : true; markDirty(); } },
-			// instruksjonsfelt: vises kun når det har innhold — denne legger
-			// til et tomt redigerbart felt (' ') eller fjerner det igjen
-			{ label: (it.instr ?? '').trim() ? 'Fjern instruksjonsfelt' : 'Legg til instruksjonsfelt', action: () => { it.instr = (it.instr ?? '').trim() ? '' : ' '; markDirty(); } },
+			// instruksjonsfelt med av/på (som innledning/avslutning): teksten
+			// beholdes når feltet er av; 'på' gjenåpner feltet og rydder gamle
+			// whitespace-plassholdere (' ') fra den gamle Legg-til-modellen
+			{ label: (it.instrPaa !== false && (it.instrPaa === true || (it.instr ?? '').trim())) ? 'Instruks: av' : 'Instruks: på', action: () => {
+				const on = it.instrPaa === true || (it.instrPaa == null && (it.instr ?? '').trim());
+				it.instrPaa = !on;
+				if (it.instrPaa && !(it.instr ?? '').trim()) it.instr = '';
+				markDirty();
+			} },
 			'sep',
 			{ label: (o?.visInstr ?? true) ? '✓ Vis instruksjoner' : 'Vis instruksjoner', action: () => { if (o) { o.visInstr = !(o.visInstr ?? true); markDirty(); } } },
 			{ label: (o?.visRoles ?? true) ? '✓ Vis roller' : 'Vis roller', action: () => { if (o) { o.visRoles = !(o.visRoles ?? true); markDirty(); } } },
@@ -423,11 +429,11 @@
 		{/if}
 	</div>
 	<div class="item-body">
-		{#if it.instr !== '' && it.instr != null}
+		{#if it.instr != null && (it.instrPaa === true || (it.instrPaa == null && (it.instr ?? '').trim()))}
 			<!-- instruksjonsfeltet følger leddet, ikke globalbryteren -->
 
 			<div class="instr-wrap">
-				<span class="item-eyebrow">instr</span>
+				<span class="item-eyebrow">Instruks</span>
 				<EditableText bind:value={it.instr} kind="instr" />
 			</div>
 		{/if}
