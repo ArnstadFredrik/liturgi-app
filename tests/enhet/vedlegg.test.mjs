@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { byggSlidePlan, lysbildeTallFor } from '../../src/lib/export.js';
+import { byggSlidePlan, lysbildeTallFor, byggPdfSider } from '../../src/lib/export.js';
 
 const TREKK = (vedlegg, over = {}) => ({
 	name: 'T', date: '',
@@ -109,4 +109,20 @@ test('vedlegg: standardplassering er etter innholdet', () => {
 	const idxVed = plan.findIndex((p) => p.vedlegg);
 	const idxTekst = plan.findIndex((p) => (Array.isArray(p.segs) ? p.segs.map((s) => s.text).join('') : p.segs ?? '').includes('Kontent.'));
 	assert.ok(idxVed !== -1 && idxVed > idxTekst, 'vedlegg etter innholdet');
+});
+
+test('vedlegg: pdf-sider kommer i print som egne bilder (full bredde, små med thumbnails)', () => {
+	const v = { id: 'v1', navn: 'Sangbok', fil: 'sang.pdf', type: 'pdf', maal: 'skjerm', notat: '' };
+	const svc = { name: 'T', date: '', sections: [{ title: 'I', items: [
+		{ id: 'x1', type: 'tekst', enabled: true, heading: 'A', text: 'Første.', alts: [], vedlegg: [v] },
+	] }] };
+	const data = { 'sang.pdf': { sider: ['data:image/jpeg;base64,AAAA', 'data:image/jpeg;base64,BBBB'] } };
+	const sider = byggPdfSider(svc, false, { storrelse: 'A4', vedleggData: data }).sider;
+	const ops = sider.flatMap((s) => s.ops.filter((op) => op.type === 'bilde'));
+	assert.equal(ops.length, 2);
+	assert.ok(ops[0].w > 100, 'full bredde uten thumbnails');
+	const sma = byggPdfSider(svc, false, { storrelse: 'A4', vedleggThumb: true, vedleggData: data }).sider;
+	const ops2 = sma.flatMap((s) => s.ops.filter((op) => op.type === 'bilde'));
+	assert.equal(ops2.length, 2);
+	assert.ok(ops2[0].w < 60, 'små thumbnails med bryteren på');
 });

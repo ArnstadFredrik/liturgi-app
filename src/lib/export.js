@@ -396,10 +396,10 @@ export function buildOutline(svc, showInstr, valg = {}) {
 				if (v.type === 'bilde') {
 					v.__pn = ++vedPn;
 					out.push({ heading: 'bilde', vedlegg: v, thumb });
-				} else if (thumb && (v.type === 'pdf' || /\.(pdf|pptx|ppt|odp)$/i.test(v.fil ?? '')) && valg.vedleggData?.[v.fil]?.sider?.length) {
-					// rasteriserte sider (pdf, eller pptx via soffice) som små bilder
+				} else if ((v.type === 'pdf' || /\.(pdf|pptx|ppt|odp)$/i.test(v.fil ?? '')) && valg.vedleggData?.[v.fil]?.sider?.length) {
+					// rasteriserte sider (pdf, eller pptx via soffice) som egne bilder
 					v.__pn = ++vedPn;
-					out.push({ heading: 'bilde', vedlegg: { ...v, fil: v.fil }, sider: valg.vedleggData[v.fil].sider, thumb: true });
+					out.push({ heading: 'bilde', vedlegg: { ...v, fil: v.fil }, sider: valg.vedleggData[v.fil].sider, thumb });
 				} else {
 					v.__pn = ++vedPn;
 					out.push({ text: '[Vedlegg P' + v.__pn + ': ' + (v.navn || v.fil) + ']', muted: true });
@@ -564,7 +564,7 @@ export async function exportWord(svc, showInstr, filnavn, valg = {}, tilDisk = f
 	const kapittel = (svc.sections ?? []).flatMap((s) => s.items ?? [])
 		.filter((it) => it.__vedleggAv !== false)
 		.flatMap((it) => (it.vedlegg ?? []).map((v) => ({ v })))
-		.filter(({ v }) => v.__pn && v.type !== 'bilde')
+		.filter(({ v }) => v.__pn && v.type !== 'bilde' && !valg.vedleggData?.[v.fil]?.sider?.length)
 		.sort((a, b) => a.v.__pn - b.v.__pn);
 	for (const { v } of kapittel) {
 		paras.push(new Paragraph({
@@ -1666,10 +1666,10 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 					} else {
 						skrivLinjer('[Bildet ' + (v.fil ?? '') + ' kunne ikke hentes]', { gray: true, italics: true, size: S(9.5) });
 					}
-				} else if (valg.vedleggThumb && valg.vedleggData?.[v.fil]?.sider?.length) {
+				} else if (valg.vedleggData?.[v.fil]?.sider?.length) {
 					// rasteriserte sider (pdf / pptx-via-soffice) som små bilder
 					const fullB = kolonner === 2 ? colW : Math.min(colW * 2 + colGap, mm.w - 2 * margV - 2 * margin);
-					const iw = Math.min(fullB, 45);
+					const iw = valg.vedleggThumb ? Math.min(fullB, 45) : Math.min(fullB, 165);
 					const ih = Math.max(20, iw * 297 / 210); // portrett (A4) tilnærming
 					for (const u of valg.vedleggData[v.fil].sider) {
 						nySideHvisNodvendig(ih + 6);

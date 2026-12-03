@@ -1184,13 +1184,11 @@ function lagreMeny(e) {
 		const ut = {};
 		const filer = new Set();
 		for (const sec of (o?.sections ?? [])) for (const it of (sec.items ?? [])) for (const v of (it.vedlegg ?? [])) {
-			if ((v.maal ?? 'skjerm') === 'skjerm') continue;
-			if (v.type === 'bilde' || (thumb && (v.type === 'pdf' || /\.(pdf|pptx|ppt|odp)$/i.test(v.fil ?? '')))) filer.add(v.fil);
+			if (v.type === 'bilde' || v.type === 'pdf' || /\.(pdf|pptx|ppt|odp)$/i.test(v.fil ?? '')) filer.add(v.fil);
 		}
 		await Promise.all([...filer].map(async (fil) => {
 			try {
 				if (/\.(pptx|ppt|odp)$/i.test(fil)) {
-					if (!thumb) return;
 					const c = await window.liturgi?.vedleggSofficePdf?.(o.filePath ?? '', fil);
 					if (!c?.ok) return;
 					ut[fil] = { data: 'data:application/pdf;base64,' + c.data, mime: 'application/pdf', sider: await rasteriserPdf(c.data, 'application/pdf') };
@@ -1199,7 +1197,6 @@ function lagreMeny(e) {
 				const r = await window.liturgi?.vedleggLes?.(o.filePath ?? '', fil);
 				if (!r?.ok) return;
 				if ((r.mime ?? '').includes('pdf')) {
-					if (!thumb) return;
 					ut[fil] = { data: 'data:application/pdf;base64,' + r.data, mime: r.mime, sider: await rasteriserPdf(r.data, r.mime) };
 					return;
 				}
@@ -1254,7 +1251,7 @@ function lagreMeny(e) {
 		const base = baseNavn(profil);
 		let n = 0;
 		// vedlegg til print: filinnholdet forhåndsleses (bilde-data + mål)
-		const vedleggData = await hentVedleggData(getInnstP(profil, 'vedleggThumb', false));
+		const vedleggData = await hentVedleggData(true);
 		// Menighetsprogrammet har aldri instruksjoner; ellers PROFILENS egne instr-valg
 		const instr = profil === 'Menighet' ? false : getInnstP(profil, 'instr', true);
 		if (formater.word) {
