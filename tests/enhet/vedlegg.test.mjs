@@ -126,3 +126,15 @@ test('vedlegg: pdf-sider kommer i print som egne bilder (full bredde, små med t
 	assert.equal(ops2.length, 2);
 	assert.ok(ops2[0].w < 60, 'små thumbnails med bryteren på');
 });
+
+test('vedlegg: print-session beholder sidens aspektforhold (pw/ph)', () => {
+	const v = { id: 'v1', navn: 'Sangbok', fil: 'sang.pdf', type: 'pdf', maal: 'skjerm', notat: '' };
+	const svc = { name: 'T', date: '', sections: [{ title: 'I', items: [
+		{ id: 'x1', type: 'tekst', enabled: true, heading: 'A', text: 'Første.', alts: [], vedlegg: [v] },
+	] }] };
+	// A4-portrett: 1190x1684 px (aspekt 1.415)
+	const d = { 'sang.pdf': { sider: ['data:image/jpeg;base64,AAAA'], pw: 1190, ph: 1684 } };
+	const sider = byggPdfSider(svc, false, { storrelse: 'A4', vedleggData: d }).sider;
+	const op = sider.flatMap((s) => s.ops.filter((op2) => op2.type === 'bilde'))[0];
+	assert.ok(Math.abs(op.h / op.w - 1684 / 1190) < 0.01, 'aspekt ' + (op.h / op.w).toFixed(3));
+});

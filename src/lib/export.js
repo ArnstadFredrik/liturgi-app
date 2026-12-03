@@ -399,7 +399,8 @@ export function buildOutline(svc, showInstr, valg = {}) {
 				} else if ((v.type === 'pdf' || /\.(pdf|pptx|ppt|odp)$/i.test(v.fil ?? '')) && valg.vedleggData?.[v.fil]?.sider?.length) {
 					// rasteriserte sider (pdf, eller pptx via soffice) som egne bilder
 					v.__pn = ++vedPn;
-					out.push({ heading: 'bilde', vedlegg: { ...v, fil: v.fil }, sider: valg.vedleggData[v.fil].sider, thumb });
+					const md = valg.vedleggData[v.fil];
+					out.push({ heading: 'bilde', vedlegg: { ...v, fil: v.fil }, sider: md.sider, thumb, pw: md.pw, ph: md.ph });
 				} else {
 					v.__pn = ++vedPn;
 					out.push({ text: '[Vedlegg P' + v.__pn + ': ' + (v.navn || v.fil) + ']', muted: true });
@@ -441,11 +442,12 @@ export async function exportWord(svc, showInstr, filnavn, valg = {}, tilDisk = f
 			if (d?.data) {
 				const pageData = p.sider?.length ? p.sider : ['data:' + (d.mime ?? 'image/png') + ';base64,' + d.data];
 				const bw = p.thumb ? 180 : 600;
+				const sideH = p.pw ? Math.max(40, Math.round(bw * p.ph / p.pw)) : Math.max(40, Math.round(bw * (d.h ?? d.w) / (d.w ?? 1)));
 				paras.push(new Paragraph({
 					alignment: AlignmentType.CENTER,
 					children: pageData.map((url) => new ImageRun({
 						data: Uint8Array.from(atob(url.split(',').pop() ?? ''), (c) => c.charCodeAt(0)),
-						transformation: { width: bw, height: Math.max(40, Math.round(bw * (d.h ?? d.w) / (d.w ?? 1))) }
+						transformation: { width: bw, height: sideH }
 					})),
 					spacing: { after: Math.round(1 * MM) }
 				}));
@@ -1081,14 +1083,22 @@ export function lysbildeTallFor(plan, manuscript, ppt = null) {
  *  og av print-thumbnailene (pdf/pptx-sider i Word/PDF). */
 export async function rasteriserPdf(dataB64, mime, sider = null) {
 	const pdfjs = await import('pdfjs-dist');
-	try {
-		pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).href;
-	} catch { /* fake worker som reserve */ }
+	const åpneTilførsel = async () => {
+		try {
+			pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).href;
+			return await pdfjs.getDocument({ data: bytes }).promise;
+		} catch (e) {
+			console.error('pdfjs worker feila — prøver fake worker:', e?.message ?? e);
+			try { pdfjs.GlobalWorkerOptions.workerSrc = ''; } catch { }
+			return await pdfjs.getDocument({ data: bytes }).promise;
+		}
+	};
 	const bytes = Uint8Array.from(atob(dataB64), (c) => c.charCodeAt(0));
-	const doc = await pdfjs.getDocument({ data: bytes }).promise;
+	const doc = await åpneTilførsel();
 	const sideNr = (Array.isArray(sider) && sider.length ? sider : Array.from({ length: doc.numPages }, (_, i) => i + 1))
 		.filter((nr) => nr >= 1 && nr <= doc.numPages);
 	const ut = [];
+	let pw = 0, ph = 0;
 	for (const nr of sideNr) {
 		const page = await doc.getPage(nr);
 		const viewport = page.getViewport({ scale: 2 });
@@ -1096,8 +1106,9 @@ export async function rasteriserPdf(dataB64, mime, sider = null) {
 		canvas.width = viewport.width; canvas.height = viewport.height;
 		await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
 		ut.push(canvas.toDataURL('image/jpeg', 0.86));
+		if (!pw) { pw = viewport.width; ph = viewport.height; } // sidene deler vanligvis mål
 	}
-	return ut;
+	return { sider: ut, pw, ph };
 }
 
 export async function exportPptx(svc, valg = {}, tilDisk = false) {
@@ -1182,7 +1193,7 @@ export async function exportPptx(svc, valg = {}, tilDisk = false) {
 			return r?.ok ? r : null;
 		} catch { return null; }
 	};
-	const pdfSideDataUrls = (r, sider) => rasteriserPdf(r.data, r.mime, sider);
+	const pdfSideMeta = (r, sider) => rasteriserPdf(r.data, r.mime, sider);
 	// feil samles og rapporteres — aldri stille
 	const vedleggFeil = [];
 	const addVedleggSlide = async (v) => {
@@ -1216,7 +1227,7 @@ export async function exportPptx(svc, valg = {}, tilDisk = false) {
 			// Presentasjonsfiler gjøres om til PDF av LibreOffice (soffice) på maskinen
 			const c = await window.liturgi?.vedleggSofficePdf?.(svc.__vedleggBase ?? '', v.fil ?? '');
 			if (!c?.ok) throw new Error(c?.error ?? 'kunne ikke gjøre om presentasjonen');
-			const urler = await pdfSideDataUrls(c, v.sider);
+			const urler = (await pdfSideMeta(c, v.sider)).sider;
 			urler.forEach((d, di) => {
 				const maal = di === 0 ? sl : ((() => { const s2 = pptx.addSlide(); s2.background = { color: fBakgrunn }; if (v.notat) s2.addNotes(String(v.notat)); return s2; })());
 				maal.addImage({ data: d, x: 0, y: 0, w: 10, h: 5.625, sizing: { type: 'contain', x: 0, y: 0, w: 10, h: 5.625 } });
@@ -1225,7 +1236,8 @@ export async function exportPptx(svc, valg = {}, tilDisk = false) {
 			return;
 		}
 		if (v.type === 'pdf') {
-				const urler = await pdfSideDataUrls(data, v.sider);
+				const meta = await pdfSideMeta(data, v.sider);
+			const urler = meta.sider;
 				urler.forEach((d, di) => {
 					const maal = di === 0 ? sl : ((() => { const s2 = pptx.addSlide(); s2.background = { color: fBakgrunn }; if (v.notat) s2.addNotes(String(v.notat)); return s2; })());
 					maal.addImage({ data: d, x: 0, y: 0, w: 10, h: 5.625, sizing: { type: 'contain', x: 0, y: 0, w: 10, h: 5.625 } });
@@ -1667,11 +1679,12 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 						skrivLinjer('[Bildet ' + (v.fil ?? '') + ' kunne ikke hentes]', { gray: true, italics: true, size: S(9.5) });
 					}
 				} else if (valg.vedleggData?.[v.fil]?.sider?.length) {
-					// rasteriserte sider (pdf / pptx-via-soffice) som små bilder
+					// rasteriserte sider (pdf / pptx-via-soffice), behold forholdet
+					const md = valg.vedleggData[v.fil];
 					const fullB = kolonner === 2 ? colW : Math.min(colW * 2 + colGap, mm.w - 2 * margV - 2 * margin);
 					const iw = valg.vedleggThumb ? Math.min(fullB, 45) : Math.min(fullB, 165);
-					const ih = Math.max(20, iw * 297 / 210); // portrett (A4) tilnærming
-					for (const u of valg.vedleggData[v.fil].sider) {
+					const ih = md.pw ? Math.max(20, iw * md.ph / md.pw) : Math.max(20, iw * 297 / 210);
+					for (const u of md.sider) {
 						nySideHvisNodvendig(ih + 6);
 						doc.addImage(u, u.includes('image/png') ? 'PNG' : 'JPEG', x0(), y, iw, ih);
 						y += ih + 1.2;

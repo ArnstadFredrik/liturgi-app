@@ -472,7 +472,7 @@ function lagreMeny(e) {
 			const ud = {};
 			for (const fil in ppData) {
 				const u = ppData[fil];
-				if (u && typeof u === 'object') { ud[fil] = { sider: u.sider ?? [] }; continue; }
+				if (u && typeof u === 'object') { ud[fil] = { sider: u.sider ?? [], pw: u.pw, ph: u.ph }; continue; }
 				if (typeof u === 'string') ud[fil] = { data: u.split(',')[1] ?? '', mime: u.slice(5, u.indexOf(';') || 10) };
 			}
 			valg.vedleggData = ud;
@@ -1229,20 +1229,20 @@ function lagreMeny(e) {
 			try {
 				if (/\.(pptx|ppt|odp)$/i.test(fil)) {
 					const c = await window.liturgi?.vedleggSofficePdf?.(filpath, fil);
-					if (!c?.ok) return;
-					const sider = await rasteriserPdf(c.data, 'application/pdf');
-					ppData = { ...ppData, [fil]: { sider } };
+					if (!c?.ok) { console.error('vedlegg (soffice) feila:', fil, c?.error); return; }
+					const m = await rasteriserPdf(c.data, 'application/pdf');
+					ppData = { ...ppData, [fil]: { sider: m.sider, pw: m.pw, ph: m.ph } };
 					return;
 				}
 				const r = await window.liturgi?.vedleggLes?.(filpath, fil);
-				if (!r?.ok) return;
+				if (!r?.ok) { console.error('vedlegg kunne ikke leses:', fil, r?.error); return; }
 				if ((r.mime ?? '').includes('pdf')) {
-					const sider = await rasteriserPdf(r.data, r.mime);
-					ppData = { ...ppData, [fil]: { sider } };
+					const m = await rasteriserPdf(r.data, r.mime);
+					ppData = { ...ppData, [fil]: { sider: m.sider, pw: m.pw, ph: m.ph } };
 					return;
 				}
 				ppData = { ...ppData, [fil]: 'data:' + (r.mime ?? 'image/png') + ';base64,' + r.data };
-			} catch { }
+			} catch (e) { console.error('vedlegg-forhåndsvisning feila for', fil, e?.message ?? e); }
 		});
 	});
 
