@@ -11,8 +11,8 @@ kommandoer som åpner undermenyer/underutvalg, og dynamiske lister som f.eks.
   `app.åpneTjenester` uten Electron.
 - **Fase 2:** Underutvalg-API (`under()` + nivå-stack, brødsmuler, Esc popper):
   «EksPort: innstillinger/profil/Eksporter til …» (samme eks-kommandoene, ✓/●-tilstand), «Gå til visning …», «Innstillinger: åpne fanen …».
-- **Fase 3:** «Nytt dokument fra mal …» (favoritter først, Ny-gudtjeneste-
-  modal forhåndsvalgt via preserve.tplId), «Gå til ledd …» (seksjon → ledd via
+- **Fase 3:** «Nytt dokument fra mal …» (favoritter først, Ny gudstjeneste-
+ modal forhåndsvalgt via preserve.tplId), «Gå til ledd …» (seksjon → ledd via
   `__gaaTilLedd`/`__gaaTilSec`).
 - Ren logikk i `src/lib/kommandosenter.js` (søk/etiketter/stack) + 6
   enhetstester; røyktest 5b (⌘K → underutvalg → esc-pop × 2).

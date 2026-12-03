@@ -195,7 +195,8 @@ button { font-family: -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-s
 
 /* ---------- Sidebar ---------- */
 #sidebar {
-	width: 250px; min-width: 250px;
+	--sb-w: 250px;
+	width: var(--sb-w); min-width: var(--sb-w);
 	background: var(--panel);
 	border-right: 1px solid var(--border);
 	display: flex; flex-direction: column;
@@ -1692,7 +1693,10 @@ html.electron #sidebar::before {
 
 /* ---------- macOS: skjulbar sidemeny ---------- */
 #sidebar { transition: margin-left 0.28s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s ease; }
-#app.sidebar-skjult #sidebar { margin-left: -250px; opacity: 0; pointer-events: none; }
+/* negativ margin FRA variabelen: fast -250px ga negativt fotavtrykk nar
+   mediesperringene krymper sidebaren (64px) og skjøv innholdet ut av venstre
+   kant i små vinduer (halvskjerm + notatvindu-rapporten 12.2026) */
+#app.sidebar-skjult #sidebar { margin-left: calc(-1 * var(--sb-w)); opacity: 0; pointer-events: none; }
 #sidebar h1 { display: flex; align-items: center; justify-content: space-between; }
 /* meny-knapp: fast plass ved siden av trafikklysene (samme posisjon uansett tilstand).
 	Drag-stripen deles i to segmenter med åpning rundt knappen — en no-drag kan ikke
@@ -2284,25 +2288,35 @@ sub { font-size: 0.75em; }
    (salme-preview, ppt-slides, eks-pdf) skal klippe, ikke presse ut av bildet */
 #main { overflow-x: hidden; }
 
-/* venstre sidemeny i ikon-modus skal ikke vre ~1 cm og miste funksjoner:
-   treddrepunktet senkes til 1000px og bredden gr opp til 64px med
-   store knapper og tooltips (icon-only). Over 1000px er sidebaren 250px som vanlig. */
+/* venstre sidemeny = HELE uttrekket (overlay) ned til 1000px: skyver aldri
+   innholdet og virker aldri 'halvpen'. Fra 1001px er sidebaren 250px i flyten. */
 @media (max-width: 1000px) {
-	#sidebar { width: 64px; min-width: 64px; }
-	#sidebar .sidefoot { padding: 6px 2px; }
-}
-@media (max-width: 840px) {
-	/* venstre sidemeny = uttrekk og skyver IKKE innholdet ( Den fikser
-	   "lukket sidemeny: innhold forskyvd ut av bildet" ) */
-	#sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: min(240px, 78vw);
-		z-index: 60; box-shadow: var(--shadow); margin-left: 0; }
-	#app.sidebar-skjult #sidebar { margin-left: 0; opacity: 1; pointer-events: auto;
-		transform: translateX(-100%); }
+	#sidebar {
+		position: fixed; left: 0; top: 0; bottom: 0;
+		width: min(280px, 80vw); min-width: 0;
+		z-index: 60; box-shadow: var(--shadow);
+		margin-left: 0; padding: 14px 10px; align-items: stretch;
+	}
+	/* gjenopprett hele labellingen (ikke ikon-modus) */
+	#sidebar .nm, #sidebar .sidehead, #sidebar .sidefoot span,
+	#sidebar .under, #sidebar .fjern { display: revert; }
+	#sidebar h1 { font-size: 18px; text-align: left; margin: 0 4px 4px; }
+	#sidebar button.wide { text-align: left; padding: 10px 12px; }
+	#sidebar button.wide svg { display: inline-block; width: 18px; height: 18px; margin: 0 10px 0 0; vertical-align: -3px; }
+	#sidebar .sidefoot { width: 100%; padding: 8px 2px; text-align: left; }
+	#app.sidebar-skjult #sidebar {
+		margin-left: 0; opacity: 1; pointer-events: auto;
+		transform: translateX(-100%);
+	}
 	#app:not(.sidebar-skjult) #sidebar { transform: translateX(0); }
 	#sidebar { transition: transform 0.18s ease, opacity 0.18s ease; }
-	/* toggle-knappen skall vre synlig/trykkbar over uttrekket */
+	/* toggle-knappen må være synlig/trykkbar over uttrekket */
 	.sidebar-toggle { z-index: 65; left: 12px; }
 	html.electron .sidebar-toggle { left: 12px; }
+}
+@media (max-width: 840px) {
+	/* (sidebar-uttrekket håndteres i 1000px-blokken — her gjelder kun
+	   dokumentpanelet og modulspesifikke valg) */
 }
 
 /* Innstillinger: luft mellom kortene i samme seksjon (n kort = ett kort) */

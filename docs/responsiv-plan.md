@@ -123,3 +123,21 @@ kan endre flate fundamentalt). Ikke noe implementert i denne runden.
 - Fase C/D større (komponent-logikk) - en commit per fase med skudd-
   regresjon (Samme tech som denne planen).
 - Fase E: venter på erfaring fra reell mobil-testing.
+
+## Etterpå-funn (12.02.2026): halvskjerm + notatvindu — sidemenyen
+
+Når vinduet er så smått at mediesperringen (≤1000 px) har krympet
+sidebaren til 64 px, ga skjul-regelen `margin-left:-250px` et NEGATIVT
+flex-fotavtrykk (−186 px) — hele innholdet ble skjøvet ut av venstre
+kant, og åpning så ut som en halvåpen 64 px-meny.
+
+Fikset («halvskjerm-runden»):
+- Sidebarbredden er nå variabelen `--sb-w`, og skjul-regelen bruker
+  `margin-left: calc(-1 * var(--sb-w))` — fotavtrykket er aldri negativt.
+- Hele uttrekket (overlay, `position: fixed`, full label) er flyttet fra
+  840 px opptil **1000 px**: sidemenyen skyver aldri innholdet, og åpner
+  seg alltid «hele veien». Fra 1001 px er sidebaren 250 px i flyten.
+
+Verifisert med geometri-målinger i Chromium (fleks-replika): main.x = 0 i
+alle tilstander (>1000 skjult, ≤1000 skjult/åpen) — før fixen var
+main.x = −186 px ved ≤1000 px skjult.
