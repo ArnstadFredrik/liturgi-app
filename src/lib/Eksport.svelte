@@ -472,7 +472,11 @@ function lagreMeny(e) {
 			const ud = {};
 			for (const fil in ppData) {
 				const u = ppData[fil];
-				if (u && typeof u === 'object') { ud[fil] = { sider: u.sider ?? [], pw: u.pw, ph: u.ph }; continue; }
+				if (u && typeof u === 'object') {
+					if (u.sider) { ud[fil] = { sider: u.sider, pw: u.pw, ph: u.ph }; continue; }
+					// bilde: { url, w, h } — data og mime splittes ut; pixlmål videre til motoren
+					if (u.url) { ud[fil] = { data: u.url.split(',')[1] ?? '', mime: u.url.slice(5, u.url.indexOf(';') || 10), w: u.w, h: u.h }; continue; }
+				}
 				if (typeof u === 'string') ud[fil] = { data: u.split(',')[1] ?? '', mime: u.slice(5, u.indexOf(';') || 10) };
 			}
 			valg.vedleggData = ud;
@@ -827,7 +831,7 @@ function lagreMeny(e) {
 				}
 				push([], false, false, ved.notat ?? '', '', false);
 				const sl = slides[slides.length - 1];
-				sl.vedlegg = { ...ved, bildeUrl: typeof d === 'string' ? d : null };
+				sl.vedlegg = { ...ved, bildeUrl: typeof d === 'string' ? d : (d?.url ?? null) };
 				return;
 			}
 			if (s.blank) { push(null, false, true); return; }
@@ -1239,7 +1243,8 @@ function lagreMeny(e) {
 		const filpath = o?.filePath ?? '';
 		const filer = new Set();
 		for (const sec of (o?.sections ?? [])) for (const it of (sec.items ?? [])) for (const v of (it.vedlegg ?? [])) {
-			if ((v.maal ?? 'skjerm') === 'print') continue;
+			// ALLE vedlegg lastes (også mål print) — print-profilenes forhåndsvisning
+			// tegner dem likeeins; Skjerm-eksporten filtrerer selv på maal
 			if (v.type === 'bilde' || v.type === 'pdf' || /\.(pdf|pptx|ppt|odp)$/i.test(v.fil ?? '')) filer.add(v.fil);
 		}
 		[...filer].forEach(async (fil) => {
@@ -1258,7 +1263,16 @@ function lagreMeny(e) {
 					ppData = { ...ppData, [fil]: { sider: m.sider, pw: m.pw, ph: m.ph } };
 					return;
 				}
-				ppData = { ...ppData, [fil]: 'data:' + (r.mime ?? 'image/png') + ';base64,' + r.data };
+				const url = 'data:' + (r.mime ?? 'image/png') + ';base64,' + r.data;
+				const md = await new Promise((res) => {
+					const img = new Image();
+					img.onload = () => res({ w: img.naturalWidth, h: img.naturalHeight });
+					img.onerror = () => res(null);
+					img.src = url;
+				});
+				// objekt (ikke ren streng) slik at forhåndsvisningen får pixlmålene —
+				// PDF-motoren regner høyden ut av w/h; mangler de blir den NaN
+				ppData = { ...ppData, [fil]: { url, w: md?.w, h: md?.h } };
 			} catch (e) { console.error('vedlegg-forhåndsvisning feila for', fil, e?.message ?? e); }
 		});
 	});
@@ -1738,6 +1752,8 @@ function lagreMeny(e) {
 									<text x={op.x} y={op.y} font-size={op.size * 0.35278} font-family={op.font === 'helvetica' ? 'Helvetica, Arial, sans-serif' : '"Times New Roman", Times, serif'} fill={op.color} font-weight={op.style === 'bold' || op.style === 'bolditalic' ? 'bold' : 'normal'} font-style={op.style === 'italic' || op.style === 'bolditalic' ? 'italic' : 'normal'} xml:space="preserve">{op.text}</text>
 									{:else if op.type === 'line'}
 									<line x1={op.x1} y1={op.y1} x2={op.x2} y2={op.y2} stroke={op.color} stroke-width={op.width} />
+									{:else if op.type === 'bilde'}
+									<image href={op.data} x={op.x} y={op.y} width={op.w} height={op.h} preserveAspectRatio="none" />
 									{/if}
 								{/each}
 							</svg>
