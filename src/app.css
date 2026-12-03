@@ -1775,6 +1775,7 @@ svg.sf-ikon { vertical-align: -0.35em; }
 .kp-brod-skille { opacity: 0.5; }
 .kp-rad.fare .kp-navn { color: var(--danger); }
 .kp-rad.fare.sel { background: rgba(208, 82, 69, 0.14); }
+.kp-treff { color: var(--accent, #c04a3a); font-weight: 650; }
 
 /* Kirkeåret-modulen */
 #kirkeaar-modul { width: 100%; padding: 0 0 20px; box-sizing: border-box; }

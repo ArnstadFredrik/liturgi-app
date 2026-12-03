@@ -7,7 +7,7 @@
 	import { kjorMenyId, erOriginalMal, openServiceFile, refreshRecentServices, fjernFraRecent } from './fileio.svelte.js';
 	import { showModal } from './modal.svelte.js';
 	import { BUILTIN_TEMPLATES } from './data.js';
-	import { sok, sistEtikett, sistKategori, gaTilNeste, gaTilbake } from './kommandosenter.js';
+	import { sokMedPos, sistEtikett, sistKategori, gaTilNeste, gaTilbake } from './kommandosenter.js';
 
 	let aapen = $state(false);
 	let q = $state('');
@@ -256,7 +256,7 @@
 		if (!stak.length) return rotItems();
 		return stak[stak.length - 1].items ?? [];
 	});
-	let filtrert = $derived.by(() => sok(nivaa, q));
+	let filtrert = $derived.by(() => sokMedPos(nivaa, q)); // [{item, pos}] pos = tegnindekser i navnet (utheving)
 
 	// hvis lista krymper under valgt-indeksen: valgtClamp gjøres ved nivåbytte
 	// og i oninput (UNKLEBART $effect med les+skriv av valgt fryser reaktiviteten)
@@ -330,7 +330,7 @@
 		else if (e.key === 'ArrowUp') { e.preventDefault(); valgt = Math.max(0, valgt - 1); }
 		else if (e.key === 'Enter') {
 			e.preventDefault();
-			const k = filtrert[valgt];
+			const k = filtrert[valgt]?.item;
 			if (!k || !k.enabled()) return;
 			if (k.under) { gaaInn(k); return; }
 			lukk();
@@ -367,14 +367,15 @@
 				{#if filtrert.length === 0}
 					<div class="kp-tom">Ingen treff</div>
 				{:else}
-					{#each filtrert as k, i (k.id)}
+					{#each filtrert as f, i (f.item.id)}
+						{@const k = f.item}
 						{@const ok = k.enabled()}
 						<div
 							class="kp-rad" class:sel={i === valgt} class:av={!ok} class:fare={k.fare} class:underm={!!k.under}
 							onclick={() => { if (!ok) return; if (k.under) { gaaInn(k); return; } lukk(); k.kjor(); }}
 							onmousemove={() => (valgt = i)}
 						>
-							<span class="kp-navn">{k.navn}</span>
+							<span class="kp-navn">{#each String(k.navn ?? '') as ch, ci (ci)}{#if f.pos?.includes(ci)}<span class="kp-treff">{ch}</span>{:else}{ch}{/if}{/each}</span>
 							<span class="kp-kategori">{k.kategori}</span>
 							{#if k.under}<span class="kp-taster">›</span>{:else if k.taster}<span class="kp-taster">{k.taster}</span>{/if}
 						</div>
