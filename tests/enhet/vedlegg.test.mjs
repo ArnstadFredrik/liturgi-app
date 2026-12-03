@@ -67,17 +67,21 @@ test('vedlegg: :ved av → manuset får bare første relevante tall', () => {
 	assert.deepEqual(tall['0:0'].map((t) => t.n), [2]);
 });
 
-test('vedlegg: ledd-merket (markeringsslid) beholdes og bær manustallet sammen med vedlegget', () => {
+test('vedlegg: tomt ledd med vedlegg gir INGEN tom markeringsslid — vedlegget er forste', () => {
 	const v = { id: 'v1', navn: 'B', fil: 'b.png', type: 'bilde', maal: 'skjerm', notat: '' };
 	const svc = { name: 'T', date: '', sections: [{ title: 'I', items: [
 		{ id: 'x1', type: 'tekst', enabled: true, heading: 'A', text: '', alts: [], vedlegg: [v] },
 	] }] };
 	const plan = byggSlidePlan(svc, { tomSlideModus: 'av', tekstSkala: 1 });
-	const marker = plan.filter((s) => !s.blank && !s.big && !s.vedlegg && (typeof s.segs === 'string' ? !s.segs : (s.segs ?? []).every((x) => !x.text)));
-	assert.equal(marker.length, 1); // leddstarteren med det blå merket kommer først
 	assert.equal(plan.filter((p) => p.vedlegg).length, 1);
+	// ingen tom ledd-slide (markeringssliden er borte): verbare tittelslidet og vedlegget
+	const tomme = plan.filter((s) => !s.blank && !s.big && !s.vedlegg && (
+		typeof s.segs === 'string' ? !s.segs : (s.segs ?? []).every((x) => !x.text)));
+	assert.equal(tomme.length, 0);
+	const ved = plan.findIndex((s) => s.vedlegg);
+	assert.equal(ved, 1); // tittelslidet (0) + vedlegget som forste ledd-slide
 	const tall = lysbildeTallFor(plan, svc);
-	assert.equal(tall['0:0'].length, 2); // marker + vedlegg
+	assert.equal(tall['0:0'].length, 1); // manustallet havner p vedleggs-sliden
 });
 
 test('vedlegg: `:ved` i valgsett tar vedleggene ut av plan og print', () => {

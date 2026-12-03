@@ -924,6 +924,9 @@ export function byggSlidePlan(svc, valg = {}) {
 			legg({ big: false, blank: false, vedlegg: v, nokkel, segs: [], notat: v.notat ?? '' });
 		}
 	};
+	/** Vil leddet gi vedleggs-slides på Skjerm nå? (mål «print» er ikke for PPTX.) */
+	const harVedleggSkjerm = (it) => it.__vedleggAv !== false &&
+		(it.vedlegg ?? []).some((v) => (v.maal ?? 'skjerm') !== 'print');
 	legg({ big: true, segs: svc.name + (svc.date ? '\n' + nlDate(svc.date) : '') + (svc.kirkeaar ? '\n' + svc.kirkeaar.name : ''), notat: '' });
 	for (const ekstra of (valg.ekstra ?? [])) {
 		if ((ekstra?.etter ?? '') === '') emitEkstra(ekstra);
@@ -965,7 +968,9 @@ export function byggSlidePlan(svc, valg = {}) {
 			if (it.type === 'salme' && salmeVis) {
 				if (it.__visInnhold === false) {
 					emitVedleggFoer(it, nokkel);
-					legg({ segs: '', big: false, notat, nokkel, del: 0, tekst: '' });
+					// innholdet borte: behold den tomme ledd-sliden KUN når ingen
+					// vedleggs-slides følger — ellers er vedlegget «første» lysbilde
+					if (!harVedleggSkjerm(it)) legg({ segs: '', big: false, notat, nokkel, del: 0, tekst: '' });
 					for (const ekstra of (valg.ekstra ?? [])) {
 						if ((ekstra?.etter ?? '') === nokkel) emitEkstra(ekstra);
 					}
@@ -1001,8 +1006,12 @@ export function byggSlidePlan(svc, valg = {}) {
 			// PDF og docx viser tekstens egne linjeskift, f.eks. evangelietekstens korte linjer)
 						emitVedleggFoer(it, nokkel);
 const joined = lines ? flytAvsnitt(((visLeddtitler && heading ? heading + '\n' : '') + lines.join('\n')).trim(), { beholdLinjer: true }) : (visLeddtitler && heading ? heading.trim() : '');
-			if (!joined) { legg({ segs: '', big: false, notat, nokkel, del: 0 }); }
-			else for (const [gi, grp] of delPptSegs(roleSegments(joined), tekstStorrelse).entries()) legg({ segs: grp, big: false, notat: gi === 0 ? notat : '', nokkel, del: gi, tekst: gruppeTekst(grp) });
+if (!joined) {
+	// innholdet borte: behold den tomme ledd-sliden KUN når ingen
+	// vedleggs-slides følger — ellers er vedlegget «første» lysbilde
+	if (!harVedleggSkjerm(it)) legg({ segs: '', big: false, notat, nokkel, del: 0 });
+}
+else for (const [gi, grp] of delPptSegs(roleSegments(joined), tekstStorrelse).entries()) legg({ segs: grp, big: false, notat: gi === 0 ? notat : '', nokkel, del: gi, tekst: gruppeTekst(grp) });
 			for (const ekstra of (valg.ekstra ?? [])) {
 				if ((ekstra?.etter ?? '') === nokkel) emitEkstra(ekstra);
 			}

@@ -1158,7 +1158,11 @@ function lagreMeny(e) {
 				}
 				// INNHOLDET OVERSTYRER innledning/avslutning: skjult innhold tar dem med seg ut
 				if (innholdBorte || it.__visInnhold === false) {
-					if (it.introAlts?.length) { it.introAlts = []; it.__skjultIntro = true; }
+					// Leddet vises fortsatt på Skjerm når vedleggene følger — da skal ikke
+					// Smart sette blank FØR leddet (vedlegget blir «første» lysbilde)
+					const bareVedlegg = it.__vedleggAv !== false &&
+						(it.vedlegg ?? []).some((v) => (v.maal ?? 'skjerm') !== 'print');
+					if (it.introAlts?.length) { it.introAlts = []; it.__skjultIntro = !bareVedlegg; }
 					if (it.avslutningAlts?.length) { it.avslutningAlts = []; it.__skjultAvsl = true; }
 				}
 			});
