@@ -378,6 +378,8 @@
 			{ label: 'Innledning', checked: introAltsLen > 0, action: () => introAltsLen ? fjernGruppe('introAlts', 'selIntro', 'Innledning') : opprettGruppe('introAlts', 'selIntro', 'Innledning') },
 			{ label: 'Avslutning', checked: avslAltsLen > 0, action: () => avslAltsLen ? fjernGruppe('avslutningAlts', 'selAvsl', 'Avslutning') : opprettGruppe('avslutningAlts', 'selAvsl', 'Avslutning') },
 			{ label: 'Eksternt innhold: legg til fil …', action: () => leggTilVedlegg() },
+			{ label: (it.vedSted === 'foer' ? '✓ ' : '') + 'Eksternt innhold: før innholdet (som innledning)', action: () => { it.vedSted = it.vedSted === 'foer' ? undefined : 'foer'; markDirty(); } },
+			{ label: (!it.vedSted ? '✓ ' : '') + 'Eksternt innhold: etter innholdet', action: () => { it.vedSted = undefined; markDirty(); } },
 			{ label: 'Skift type …', action: skiftType },
 			{ label: (it.sideskift ? '✓ Sideskift før dette leddet' : 'Sideskift før dette leddet'), action: () => { it.sideskift = it.sideskift ? undefined : true; markDirty(); } },
 			// instruksjonsfelt med av/på (som innledning/avslutning): teksten

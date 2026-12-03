@@ -903,6 +903,13 @@ export function byggSlidePlan(svc, valg = {}) {
 	};
 	/** Eksternt innhold (vedlegg) på leddet — emitteres som vedleggsslides
 	 *  etter leddets egne slides. 'print'-mål hoppes over her (PPTX = skjerm); utskriftsbanene håndterer det selv (fase 2). */
+	const skipMarker = (it) => {
+		// ledd uten eget skjerm-innhold behøver ingen tom markering når
+		// vedleggsslidene kan bære manustallet
+		return !!(valg.vedlegg !== false && (it.vedlegg ?? []).some((v) => (v.maal ?? 'skjerm') !== 'print'));
+	};
+	const emitVedleggFoer = (it, nokkel) => { if (valg.vedlegg !== false && it.vedSted === 'foer') emitVedlegg(it, nokkel); };
+	const emitVedleggEtter = (it, nokkel) => { if (valg.vedlegg !== false && it.vedSted !== 'foer') emitVedlegg(it, nokkel); };
 	const emitVedlegg = (it, nokkel = null) => {
 		for (const v of (it.vedlegg ?? [])) {
 			if ((v.maal ?? 'skjerm') === 'print') continue;
@@ -950,15 +957,17 @@ export function byggSlidePlan(svc, valg = {}) {
 			const salmeVis = showInstr ? salmeTekst(it) : stripNotat(salmeTekst(it)); // @NOTAT i salmeteksten følger innstillingsbryteren
 			if (it.type === 'salme' && salmeVis) {
 				if (it.__visInnhold === false) {
-					legg({ segs: '', big: false, notat, nokkel, del: 0, tekst: '' });
+					emitVedleggFoer(it, nokkel);
+					if (!skipMarker(it)) legg({ segs: '', big: false, notat, nokkel, del: 0, tekst: '' });
 					for (const ekstra of (valg.ekstra ?? [])) {
 						if ((ekstra?.etter ?? '') === nokkel) emitEkstra(ekstra);
 					}
-					if (valg.vedlegg !== false) emitVedlegg(it, nokkel); // per profil-bryter
+					emitVedleggEtter(it, nokkel); // per profil-bryter
 					continue;
 				}
 				const vers = salmeVis.split(/\n\s*\n/).map((v) => v.trim()).filter(Boolean);
 				let del = 0;
+				emitVedleggFoer(it, nokkel);
 				vers.forEach((v, vi) => {
 					const overskrift = vi === 0 && visLeddtitler && heading ? heading + '\n' : '';
 					const grupper = delPptSegs(roleSegments(flytAvsnitt(overskrift + v)), tekstStorrelse);
@@ -967,7 +976,7 @@ export function byggSlidePlan(svc, valg = {}) {
 				for (const ekstra of (valg.ekstra ?? [])) {
 					if ((ekstra?.etter ?? '') === nokkel) emitEkstra(ekstra);
 				}
-				if (valg.vedlegg !== false) emitVedlegg(it, nokkel); // per profil-bryter
+				emitVedleggEtter(it, nokkel); // per profil-bryter
 				continue;
 			}
 			let lines = [];
@@ -983,13 +992,14 @@ export function byggSlidePlan(svc, valg = {}) {
 			}
 			// beholdLinjer: linjeskiftene fra redigeringen er førende (WYSIWYG — forhåndsvisningen,
 			// PDF og docx viser tekstens egne linjeskift, f.eks. evangelietekstens korte linjer)
-			const joined = lines ? flytAvsnitt(((visLeddtitler && heading ? heading + '\n' : '') + lines.join('\n')).trim(), { beholdLinjer: true }) : (visLeddtitler && heading ? heading.trim() : '');
-			if (!joined) { legg({ segs: '', big: false, notat, nokkel, del: 0 }); }
+						emitVedleggFoer(it, nokkel);
+const joined = lines ? flytAvsnitt(((visLeddtitler && heading ? heading + '\n' : '') + lines.join('\n')).trim(), { beholdLinjer: true }) : (visLeddtitler && heading ? heading.trim() : '');
+			if (!joined && !skipMarker(it)) { legg({ segs: '', big: false, notat, nokkel, del: 0 }); }
 			else for (const [gi, grp] of delPptSegs(roleSegments(joined), tekstStorrelse).entries()) legg({ segs: grp, big: false, notat: gi === 0 ? notat : '', nokkel, del: gi, tekst: gruppeTekst(grp) });
 			for (const ekstra of (valg.ekstra ?? [])) {
 				if ((ekstra?.etter ?? '') === nokkel) emitEkstra(ekstra);
 			}
-			if (valg.vedlegg !== false) emitVedlegg(it, nokkel); // per profil-bryter
+			emitVedleggEtter(it, nokkel); // per profil-bryter
 		}
 	}
 	// nummerer slidene (1-basert) og registrer posisjonene til alle ledd

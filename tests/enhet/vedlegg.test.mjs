@@ -66,3 +66,39 @@ test('vedlegg: bryter av → manuset får bare første relevante tall', () => {
 	const tall = lysbildeTallFor(plan, svc);
 	assert.deepEqual(tall['0:0'].map((t) => t.n), [2]);
 });
+
+test('vedlegg: ledd uten skjerm-tekst får ingen tom markeringsslid', () => {
+	const v = { id: 'v1', navn: 'B', fil: 'b.png', type: 'bilde', maal: 'skjerm', notat: '' };
+	const svc = { name: 'T', date: '', sections: [{ title: 'I', items: [
+		{ id: 'x1', type: 'tekst', enabled: true, heading: 'A', text: '', alts: [], vedlegg: [v] },
+	] }] };
+	const plan = byggSlidePlan(svc, { tomSlideModus: 'av', tekstSkala: 1 });
+	const marker = plan.filter((s) => !s.blank && !s.big && !s.vedlegg && (typeof s.segs === 'string' ? !s.segs : (s.segs ?? []).every((x) => !x.text)));
+	assert.equal(marker.length, 0); // tom-side-antesjon fra før
+	assert.equal(plan.filter((p) => p.vedlegg).length, 1);
+	// manustallet fås fra vedleggssliden
+	const tall = lysbildeTallFor(plan, svc);
+	assert.equal(tall['0:0'].length, 1);
+});
+
+test('vedlegg: plassering før innholdet (som innledning)', () => {
+	const v = { id: 'v1', navn: 'B', fil: 'b.png', type: 'bilde', maal: 'skjerm', notat: '' };
+	const svc = { name: 'T', date: '', sections: [{ title: 'I', items: [
+		{ id: 'x1', type: 'tekst', enabled: true, heading: 'A', text: 'Kontent.', alts: [], vedSted: 'foer', vedlegg: [v] },
+	] }] };
+	const plan = byggSlidePlan(svc, { tomSlideModus: 'av', tekstSkala: 1 });
+	const idxVed = plan.findIndex((p) => p.vedlegg);
+	const idxTekst = plan.findIndex((p) => (Array.isArray(p.segs) ? p.segs.map((s) => s.text).join('') : p.segs ?? '').includes('Kontent.'));
+	assert.ok(idxVed !== -1 && idxVed < idxTekst, 'vedlegg før innholdet');
+});
+
+test('vedlegg: standardplassering er etter innholdet', () => {
+	const v = { id: 'v1', navn: 'B', fil: 'b.png', type: 'bilde', maal: 'skjerm', notat: '' };
+	const svc = { name: 'T', date: '', sections: [{ title: 'I', items: [
+		{ id: 'x1', type: 'tekst', enabled: true, heading: 'A', text: 'Kontent.', alts: [], vedlegg: [v] },
+	] }] };
+	const plan = byggSlidePlan(svc, { tomSlideModus: 'av', tekstSkala: 1 });
+	const idxVed = plan.findIndex((p) => p.vedlegg);
+	const idxTekst = plan.findIndex((p) => (Array.isArray(p.segs) ? p.segs.map((s) => s.text).join('') : p.segs ?? '').includes('Kontent.'));
+	assert.ok(idxVed !== -1 && idxVed > idxTekst, 'vedlegg etter innholdet');
+});

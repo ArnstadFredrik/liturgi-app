@@ -470,7 +470,11 @@ function lagreMeny(e) {
 			// så å lese den i samme effekt gir en uendelig effekt-loop.
 			// bilde-data til forhåndsvisningen (ppData leses → re-rendrer når lastet)
 			const ud = {};
-			for (const fil in ppData) { const u = ppData[fil]; ud[fil] = { data: u.split(',')[1] ?? '', mime: u.slice(5, u.indexOf(';') || 10) }; }
+			for (const fil in ppData) {
+				const u = ppData[fil];
+				if (u && typeof u === 'object') { ud[fil] = { sider: u.sider ?? [] }; continue; }
+				if (typeof u === 'string') ud[fil] = { data: u.split(',')[1] ?? '', mime: u.slice(5, u.indexOf(';') || 10) };
+			}
 			valg.vedleggData = ud;
 			const sider = byggPdfSider(klonMedValg(o, aktiv), aktiv === 'Menighet' ? false : getInnst('instr', true), valg).sider;
 			pdfSider = sider;
