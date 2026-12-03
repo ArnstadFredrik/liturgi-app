@@ -26,8 +26,10 @@
 	let visInnhold = $derived(app.eksVisInnhold);
 	// PPTX-forhåndsvisning (undermodul): slidene som HTML
 	let pptSlides = $state([]); // [{ big, tekstStorrelse, tittelStorrelse, deler }]
-	let formater = $state({ word: true, pptx: false, pdf: false });
-	let appFormater = $state({ word: true, pptx: false, pdf: false }); // app-standard (DB)
+	// formater = GLOBALS for eksporten (hele eksporten, alle profiler):
+	// word/pdf/pptx + lysbildemanus. Blanke sider er Skjerm-profilens eget valg.
+	let formater = $state({ word: true, pptx: false, pdf: false, lysManus: false });
+	let appFormater = $state({ word: true, pptx: false, pdf: false, lysManus: false }); // app-standard (DB)
 	// ALLE eksportinnstillingene lagres per profil i o.eksportInnst[profil]
 	// (instr, salmeinfo, tomSlide, visTittel, tekstSkala, tittelSkala, ekstra,
 	// leddtitler, lysBakgrunn, justering, lysManus + de gamle: tittel,
@@ -258,6 +260,14 @@
 			// dokumentets egne formater-valg, ellers app-standard
 			const egne = o.eksportFormater;
 			formater = egne ?? { ...appFormater };
+			// MIGRERING lysManus: var lagret per profil — samle til sentralt flagg
+			if (formater.lysManus === undefined) formater.lysManus = !!appFormater.lysManus;
+			let migrertLysManus = false;
+			for (const kryss of Object.values(o.eksportInnst ?? {})) {
+				if (kryss?.lysManus === true) { formater.lysManus = true; migrertLysManus = true; }
+				if (kryss && 'lysManus' in kryss) delete kryss.lysManus;
+			}
+			if (migrertLysManus) { markDirty(); toast.info('Lysbildemanus er nå et formatvalg (gjelder hele eksporten).'); }
 			// MIGRERING V2: alle innstillingene per profil + leddvalg per ledd-id
 			if (!o.eksportInnstV2) {
 				const seed = {};
@@ -297,6 +307,7 @@
 			if (!o.eksportValgV3) { o.eksportValgV3 = true; markDirty(); }
 			// lagrede leddvalg per profil (persistert i .liturgi-filen, nklet p ledd-id)
 			if (o.eksportValg) valg = JSON.parse(JSON.stringify(o.eksportValg));
+		if (!formater.pptx && aktiv === 'Skjerm') { aktiv = 'Prest'; try { localStorage.setItem('eks-aktiv-profil', 'Prest'); } catch {} }
 		}
 		// hurtigeksport fra høyremenyen
 		if (typeof window !== 'undefined' && window.__eksportKunAktiv) {
@@ -352,7 +363,7 @@ function lagreMeny(e) {
 				{ label: 'Instruksjoner', checked: chk(getInnst('instr', true)), action: () => window.__eksMeny('eks:instr') },
 				{ label: 'Salmeinfo', checked: chk(getInnst('salmeinfo', true)), action: () => window.__eksMeny('eks:salmeinfo') },
 				{ label: 'Lys bakgrunn', checked: chk(getInnst('lysBakgrunn', false)), action: () => window.__eksMeny('eks:lys') },
-					{ label: 'Lysbildemanus', checked: chk(getInnst('lysManus', false)), action: () => window.__eksMeny('eks:lysbmanus') },
+					{ label: 'Lysbildemanus (formatvalg)', checked: chk(formater.lysManus), action: () => settFormater('lysManus', !formater.lysManus) },
 				'sep',
 				{ label: 'Justering', submenu: [
 					{ label: 'Venstrejustert', checked: getInnst('justering', 'center') === 'left', action: () => window.__eksMeny('eks:justering:left') },
@@ -414,7 +425,7 @@ function lagreMeny(e) {
 		else if (nk === 'leddtitler') { setInnst('leddtitler', !getInnst('leddtitler', false)); }
 			else if (nk === 'tittelslide') { setInnst('visTittel', !getInnst('visTittel', true)); }
 		else if (nk === 'lys') { setInnst('lysBakgrunn', !getInnst('lysBakgrunn', false)); }
-		else if (nk === 'lysbmanus') { setInnst('lysManus', !getInnst('lysManus', false)); }
+		else if (nk === 'lysbmanus') { settFormater('lysManus', !formater.lysManus); }
 		else if (nk === 'justering') { setInnst('justering', v); }
 		else if (nk === 'profAv') { settProfil(v, !profilAv(v)); }
 	};
@@ -730,6 +741,8 @@ function lagreMeny(e) {
 	function settFormater(k, v) {
 		formater = { ...formater, [k]: v };
 		if (o) { o.eksportFormater = { ...formater }; }
+		// Skjerm-profilen er kun tilgjengelig mens PowerPoint-formatet er valgt
+		if (k === 'pptx' && !v && aktiv === 'Skjerm') byttProfil('Prest');
 		markDirty();
 	}
 
@@ -749,26 +762,27 @@ function lagreMeny(e) {
 	/** Bygg slidene (samme logikk som exportPptx) til HTML-forhåndsvisning. */
 	function byggPptSlides() {
 		if (!o) { pptSlides = []; return; }
-		const tekstStorrelse = Math.round((getInnst('tekstSkala', 1) ?? 1) * 38); // grunn 38 pt
-		const tittelStorrelse = Math.round((getInnst('tittelSkala', 1) ?? 1) * 40);
+		const tekstStorrelse = Math.round((getInnstP('Skjerm', 'tekstSkala', 1) ?? 1) * 38); // grunn 38 pt
+		const tittelStorrelse = Math.round((getInnstP('Skjerm', 'tittelSkala', 1) ?? 1) * 40);
 		const slides = [];
-		const push = (segs, big = false, blank = false, notat = '', notatSlot = '', leddStart = false) => slides.push({ big, blank, notat, notatSlot, leddStart, lys: getInnst('lysBakgrunn', false), tekstStorrelse, tittelStorrelse, deler: blank ? [] : (typeof segs === 'string' ? [{ text: segs }] : segs) });
+		const push = (segs, big = false, blank = false, notat = '', notatSlot = '', leddStart = false) => slides.push({ big, blank, notat, notatSlot, leddStart, lys: getInnstP('Skjerm', 'lysBakgrunn', false), tekstStorrelse, tittelStorrelse, deler: blank ? [] : (typeof segs === 'string' ? [{ text: segs }] : segs) });
 		pptSlidePos = {};
 		pptSlotVed = [];
 		// Forhåndsvisningen konsumerer SAMME plan som pptx-eksporten (byggSlidePlan)
 		// — fordeling av ledd og blanke sider blir da identisk, alltid.
 		const kopi = klonMedValg(o, 'Menighet', 'Skjerm');
+		// forhåndsvisningen viser ALLTID Skjerm-profilen — les dens valg direkte
 		const plan = byggSlidePlan(kopi, {
-			tomSlideModus: getInnst('tomSlide', 'av'),
-			showInstr: getInnst('instr', true),
-			tekstSkala: getInnst('tekstSkala', 1),
-			tittelSkala: getInnst('tittelSkala', 1),
-			ekstra: getInnst('ekstra', []),
-			visLeddtitler: getInnst('leddtitler', false)
+			tomSlideModus: getInnstP('Skjerm', 'tomSlide', 'av'),
+			showInstr: getInnstP('Skjerm', 'instr', true),
+			tekstSkala: getInnstP('Skjerm', 'tekstSkala', 1),
+			tittelSkala: getInnstP('Skjerm', 'tittelSkala', 1),
+			ekstra: getInnstP('Skjerm', 'ekstra', []),
+			visLeddtitler: getInnstP('Skjerm', 'leddtitler', false)
 		});
 		plan.forEach((s, idx) => {
 			if (s.blank) { push(null, false, true); return; }
-			if (s.big && !getInnst('visTittel', true)) return; // tittelsliden kan skrus av
+			if (s.big && !getInnstP('Skjerm', 'visTittel', true)) return; // tittelsliden kan skrus av
 			const slot = s.nokkel ?? '';
 			if (slot && pptSlidePos[slot] == null) {
 				pptSlidePos[slot] = slides.length;
@@ -781,7 +795,10 @@ function lagreMeny(e) {
 	// bygg forhåndsvisningen når Skjerm-profilen er aktiv eller noe endres (live)
 	$effect(() => {
 		if (aktiv !== 'Skjerm') return;
-		getInnst('tekstSkala', 1); getInnst('tittelSkala', 1); getInnst('visTittel', true); getInnst('leddtitler', false); getInnst('justering', 'center'); getInnst('tomSlide', 'av'); getInnst('ekstra', []).length; pptVersjon; o?.name; o?.date;
+		// les Skjerm-profilens egne nøkler (følger forhåndsvisningen live ved endring)
+		const SK = 'Skjerm';
+		for (const k of ['tekstSkala', 'tittelSkala', 'visTittel', 'leddtitler', 'justering', 'tomSlide']) getInnstP(SK, k, undefined);
+		getInnstP(SK, 'ekstra', []).length; pptVersjon; o?.name; o?.date;
 		Promise.resolve().then(() => {
 			try { byggPptSlides(); } catch (e) { console.error('PPTX-forhåndsvisning:', e); window.__pptErr = e?.message + '\n' + (e?.stack ?? '').slice(0, 300); }
 		});
@@ -1009,10 +1026,11 @@ function lagreMeny(e) {
 		// alle per-ledd valg (hovedboks, innhold, innledning/avslutning, bibelref)
 		const lagret = brProfil ? lesValg(brProfil) : lesValg(profil);
 		const brLagret = lagret;
-		// tittelen (navn + dato) styres av profilinnstillingen «tittel»
-		kopi.__visTittel = getInnst('tittel', true);
-		// salmeinfo (@COPYRIGHT-linjer: T/M/O-hode og ©-linjer) kan ekskluderes per dokument
-		const visSalmeinfo = getInnst('salmeinfo', true);
+		// tittelen (navn + dato) og salmeinfo styres av PROFILINNSTILLINGENE
+		// (getInnstP, ikke aktiv-profilen) — da følger 'Eksportér alle' hver
+		// profils egne visningsvalg
+		kopi.__visTittel = getInnstP(profil, 'tittel', true);
+		const visSalmeinfo = getInnstP(profil, 'salmeinfo', true);
 		const stripSalmeinfo = (t) => !t ? t
 			// NB: kollaps ikke \n\n her — tomme linjer mellom salmevers skal overleve
 		: t.replace(/^@(?:COPYRIGHT|copyright|c)\b ?\|? ?.*$\n?/gm, '')
@@ -1120,11 +1138,12 @@ function lagreMeny(e) {
 		if (profil === 'Skjerm') return eksporterPptx(); // Skjerm-profilen eksporterer PPTX
 		const base = baseNavn(profil);
 		let n = 0;
-		// Menighetsprogrammet har aldri instruksjoner (uansett bryteren)
-		const instr = profil === 'Menighet' ? false : getInnst('instr', true);
+		// Menighetsprogrammet har aldri instruksjoner; ellers PROFILENS egne instr-valg
+		const instr = profil === 'Menighet' ? false : getInnstP(profil, 'instr', true);
 		if (formater.word) {
 			let kopi = klonMedValg(o, profil);
 			const res = await exportWord(kopi, instr, base + '.docx', {
+				tittel: getInnstP(profil, 'tittel', true),
 				storrelse: getInnstP(profil, 'storrelse', 'A5'),
 				kolonner: getInnstP(profil, 'kolonner', profil === 'Menighet' ? 2 : 1),
 				marger: getInnstP(profil, 'marger', profil === 'Menighet' ? 'smal' : 'normal'),
@@ -1158,19 +1177,22 @@ function lagreMeny(e) {
 
 	/** PowerPoint-eksporten (Skjerm-profilen): følger Menighet-utvalget; instruksjoner per dokument. */
 	async function eksporterPptx() {
-		// utvalg og deler = Skjerm-profilens visning (styrende for pptx)
+		// Skjerm-profilen eksporterer kun når PowerPoint-formatet er valgt
+		if (!formater.pptx) { toast.info('PowerPoint (Skjerm) er ikke valgt under Format.'); return 0; }
+		// utvalg og deler = Skjerm-profilens visning; ALLE innstillingene leses
+		// fra Skjerm-profilen (getInnstP), så 'Eksportér alle' følger dem
 		const kopi = klonMedValg(o, 'Menighet', 'Skjerm');
 		const res = await exportPptx(kopi, {
 			filnavn: baseNavn('Skjerm') + '.pptx',
-			tomSlideModus: getInnst('tomSlide', 'av'),
-			showInstr: getInnst('instr', true),
-			tekstSkala: getInnst('tekstSkala', 1),
-			tittelSkala: getInnst('tittelSkala', 1),
-			ekstra: getInnst('ekstra', []),
-			visTittel: getInnst('visTittel', true),
-			visLeddtitler: getInnst('leddtitler', false),
-			justering: getInnst('justering', 'center'),
-			lysBakgrunn: getInnst('lysBakgrunn', false)
+			tomSlideModus: getInnstP('Skjerm', 'tomSlide', 'av'),
+			showInstr: getInnstP('Skjerm', 'instr', true),
+			tekstSkala: getInnstP('Skjerm', 'tekstSkala', 1),
+			tittelSkala: getInnstP('Skjerm', 'tittelSkala', 1),
+			ekstra: getInnstP('Skjerm', 'ekstra', []),
+			visTittel: getInnstP('Skjerm', 'visTittel', true),
+			visLeddtitler: getInnstP('Skjerm', 'leddtitler', false),
+			justering: getInnstP('Skjerm', 'justering', 'center'),
+			lysBakgrunn: getInnstP('Skjerm', 'lysBakgrunn', false)
 		}, isElectron);
 		if (res) {
 			const r = await window.liturgi.lagrePdf(res.base64, res.filnavn, o.filePath);
@@ -1181,7 +1203,7 @@ function lagreMeny(e) {
 			let n = r.ok ? 1 : 0;
 			const vilWord = !!formater.word, vilPdf = !!formater.pdf;
 			const lysFormater = vilWord || vilPdf ? { word: vilWord, pdf: vilPdf || !vilWord } : { word: false, pdf: true };
-			if (getInnst('lysManus', false) && res.plan && (lysFormater.word || lysFormater.pdf)) {
+			if (formater.lysManus && res.plan && (lysFormater.word || lysFormater.pdf)) {
 				const medKopi = klonMedValg(o, 'Medarbeider');
 				const tall = lysbildeTallFor(res.plan, medKopi, { storrelse: Math.round(getInnst('tekstSkala', 1) * 38), visLeddtitler: getInnst('leddtitler', false) });
 				// planens slidegrupper per ledd: kilden til tall-plasseringen i manuset
@@ -1205,7 +1227,7 @@ function lagreMeny(e) {
 				// filnavnet: profilen (Medarbeider) byttes ut med «Lysbildemanus»
 				const base = safeName([o?.date ?? '', o?.name ?? '', 'Lysbildemanus'].filter(Boolean).join(' - '));
 				const innst = {
-					tomSlideModus: getInnst('tomSlide', 'av'),
+					tomSlideModus: getInnstP('Skjerm', 'tomSlide', 'av'),
 					storrelse: getInnstP('Medarbeider', 'storrelse', 'A5'),
 					kolonner: getInnstP('Medarbeider', 'kolonner', 1),
 					marger: getInnstP('Medarbeider', 'marger', 'normal'),
@@ -1317,11 +1339,12 @@ function lagreMeny(e) {
 				</div>
 				{/if}
 			</div>
-			<div class="eks-felt" title="Blanke sider mellom leddene: Alle = mellom alle ledd, Smart = kun der ledd som ikke er med i presentasjonen ligger mellom viste ledd"><span>Blanke</span><select value={getInnst('tomSlide', 'av')} onchange={(e) => settTomSlideModus(e.currentTarget.value)}>
+			<div class="eks-felt" title="Blanke sider mellom leddene: Alle = mellom alle ledd, Smart = kun der ledd som ikke er med i presentasjonen ligger mellom viste ledd"><span>Blanke</span><select value={getInnstP('Skjerm', 'tomSlide', 'av')} onchange={(e) => settTomSlideModus(e.currentTarget.value)}>
 				<option value="av">Ingen</option>
 				<option value="alle">Alle</option>
 				<option value="smart">Smart</option>
 			</select></div>
+			<label class="eksport-chk" title="Lysbildemanus (Word/PDF) eksporteres sammen med PowerPoint-filen — gjelder hele eksporten (Format-valget)"><input type="checkbox" checked={formater.lysManus} onchange={(e) => settFormater('lysManus', e.currentTarget.checked)} /> Lysbildemanus</label>
 			<button class="wide eks-ppt-ekstra" title="Legg til en ekstra side med egen tittel og innhold" onclick={leggTilPptSide}>{@html mdi('plus', 13)} Ekstra side</button>
 			{:else}
 			<div class="eks-drop">
@@ -1588,8 +1611,9 @@ function lagreMeny(e) {
 				<div class="eksport-profiler">
 					{#each profiler as p (p)}
 						<button class="eksport-profil" class:sel={aktiv === p} class:prof-av={profilerAv[p]}
-							title={profilerAv[p] ? "Deaktivert for denne gudstjenesten - høyreklikk for å aktivere på ny" : "Høyreklikk for å deaktivere profilen for denne gudstjenesten"}
-							onclick={() => byttProfil(p)}
+							disabled={p === 'Skjerm' && !formater.pptx}
+							title={p === 'Skjerm' && !formater.pptx ? 'PowerPoint er ikke valgt under Format - velg det for å aktivere Skjerm-profilen' : profilerAv[p] ? "Deaktivert for denne gudstjenesten - høyreklikk for å aktivere på ny" : "Høyreklikk for å deaktivere profilen for denne gudstjenesten"}
+							onclick={() => { if (p === 'Skjerm' && !formater.pptx) return; byttProfil(p); }}
 							oncontextmenu={(e) => { e.preventDefault(); e.stopPropagation(); profilMeny(e.clientX, e.clientY, p); }}>{p}</button>
 						{#if !INNBYGGET.includes(p)}
 							<button class="eksport-profil-slett" title="Slett profilen" onclick={() => slettEgenProfil(p)}>×</button>
@@ -1605,14 +1629,6 @@ function lagreMeny(e) {
 					<label class="eksport-chk"><input type="checkbox" checked={formater.word} onchange={(e) => settFormater('word', e.currentTarget.checked)} /> Word (.docx)</label>
 					<label class="eksport-chk"><input type="checkbox" checked={formater.pdf} onchange={(e) => settFormater('pdf', e.currentTarget.checked)} /> PDF (til filsystemet)</label>
 					<label class="eksport-chk"><input type="checkbox" checked={formater.pptx} onchange={(e) => settFormater('pptx', e.currentTarget.checked)} /> PowerPoint (skjerm)</label>
-					<label class="eksport-chk" title="Slideplanen som manus (Word/PDF) - følger Eksportår-knappen"><input type="checkbox" checked={getInnst('lysManus', false)} onchange={(e) => setInnst('lysManus', e.currentTarget.checked)} /> Lysbildemanus</label>
-					{#if formater.pptx}
-						<label class="eksport-chk"><span>Blanke sider </span><select value={getInnst('tomSlide', 'av')} onchange={(e) => settTomSlideModus(e.currentTarget.value)}>
-							<option value="av">Ingen</option>
-							<option value="alle">Alle</option>
-							<option value="smart">Smart</option>
-						</select></label>
-					{/if}
 					<button class="wide link-btn" title="Lagre formatvalgene som app-standard (blir med i nye gudstjenester)" onclick={lagreStandardFormater}>Sett som standard</button>
 				</div>
 			</div>
