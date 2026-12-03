@@ -57,6 +57,11 @@ contextBridge.exposeInMainWorld('liturgi', {
 	isElectron: true,
 	platform: process.platform, // 'darwin' | 'win32' | 'linux'
 	setNativeTheme: (t) => ipcRenderer.send('tema:naativ', t),
+	vedleggLeggDialog: (litPath) => ipcRenderer.invoke('vedlegg:legg-fra-dialog', { litPath }),
+	vedleggLeggKopi: (litPath, stier) => ipcRenderer.invoke('vedlegg:legg-kopi', { litPath, stier }),
+	vedleggLes: (litPath, fil) => ipcRenderer.invoke('vedlegg:les', { litPath, fil }),
+	vedleggApne: (litPath, fil) => ipcRenderer.invoke('vedlegg:apne', { litPath, fil }),
+	vedleggSlett: (litPath, fil) => ipcRenderer.invoke('vedlegg:slett', { litPath, fil }),
 	apneMappe: (p) => ipcRenderer.invoke('apne:mappe', p),
 	onMenyHandling: (cb) => ipcRenderer.on('meny:handling', (_e, id) => cb(id)),
 	sendMenyTilstand: (st) => ipcRenderer.send('app:meny-tilstand', st),

@@ -1,0 +1,44 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { byggSlidePlan } from '../../src/lib/export.js';
+
+const TREKK = (vedlegg, over = {}) => ({
+	name: 'T', date: '',
+	sections: [{ title: 'I. Samling', items: [
+		{ id: 'x1', type: 'tekst', enabled: true, heading: 'Velkommen', text: 'Vi er samlet.', alts: [], ...over, vedlegg },
+	] }],
+});
+
+test('vedlegg: bilde med m\u00e5l skjerm f\u00f8lger etter leddets innhold, notat trekkes med', () => {
+	const v = { id: 'v1', navn: 'Bilde 1', fil: 'bilde1.png', type: 'bilde', maal: 'skjerm', notat: 'Vis under velkomsten', sider: [] };
+	const plan = byggSlidePlan(TREKK([v]), { tomSlideModus: 'av', tekstSkala: 1 });
+	const ved = plan.filter((p) => p.vedlegg);
+	assert.equal(ved.length, 1);
+	assert.equal(ved[0].vedlegg.id, 'v1');
+	assert.equal(ved[0].notat, 'Vis under velkomsten');
+	// innholdet kommer f\u00f8r vedlegget
+	const idxTekst = plan.findIndex((p) => (Array.isArray(p.segs) ? p.segs.map((s) => s.text).join('') : p.segs ?? '').includes('Vi er samlet.'));
+	const idxVed = plan.findIndex((p) => p.vedlegg);
+	assert.ok(idxTekst !== -1 && idxVed > idxTekst, 'innhold f\u00f8r vedlegg: tekst=' + idxTekst + ' ved=' + idxVed);
+});
+
+test('vedlegg: m\u00e5l print kommer ikke p\u00e5 lysbildene (fase 2 h\u00e5ndterer print)', () => {
+	const plan = byggSlidePlan(TREKK([{ id: 'v1', navn: 'PDF', fil: 'x.pdf', type: 'pdf', maal: 'print', notat: '' }]), { tomSlideModus: 'av', tekstSkala: 1 });
+	assert.equal(plan.filter((p) => p.vedlegg).length, 0);
+});
+
+test('vedlegg: m\u00e5l begge gir skjerm-slidene (print h\u00e5ndteres i fase 2)', () => {
+	const plan = byggSlidePlan(TREKK([{ id: 'v1', navn: 'Film', fil: 'film.mp4', type: 'video', maal: 'begge', notat: '' }]), { tomSlideModus: 'av', tekstSkala: 1 });
+	assert.equal(plan.filter((p) => p.vedlegg).length, 1);
+});
+
+test('vedlegg: et ledd valgt bort f\u00e5r ikke sine medie-slides', () => {
+	const plan = byggSlidePlan(TREKK([{ id: 'v1', navn: 'B', fil: 'b.png', type: 'bilde', maal: 'skjerm', notat: '' }], { enabled: false }), { tomSlideModus: 'av', tekstSkala: 1 });
+	assert.equal(plan.filter((p) => p.vedlegg).length, 0);
+});
+
+test('vedlegg: uten vedlegg endres ingenting (regresjon)', () => {
+	const plan = byggSlidePlan(TREKK([]), { tomSlideModus: 'av', tekstSkala: 1 });
+	assert.ok(plan.length > 0);
+	assert.equal(plan.filter((p) => p.vedlegg).length, 0);
+});

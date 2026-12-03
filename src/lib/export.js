@@ -840,6 +840,14 @@ export function byggSlidePlan(svc, valg = {}) {
 		if (grupper.length) grupper.forEach((grp) => legg({ segs: grp, big: false, notat: '' }));
 		else legg({ segs: '', big: false, notat: '' });
 	};
+	/** Eksternt innhold (vedlegg) på leddet — emitteres som vedleggsslides
+	 *  etter leddets egne slides. 'print'-mål hoppes over her (PPTX = skjerm); utskriftsbanene håndterer det selv (fase 2). */
+	const emitVedlegg = (it) => {
+		for (const v of (it.vedlegg ?? [])) {
+			if ((v.maal ?? 'skjerm') === 'print') continue;
+			legg({ big: false, blank: false, vedlegg: v, segs: [], notat: v.notat ?? '' });
+		}
+	};
 	legg({ big: true, segs: svc.name + (svc.date ? '\n' + nlDate(svc.date) : '') + (svc.kirkeaar ? '\n' + svc.kirkeaar.name : ''), notat: '' });
 	for (const ekstra of (valg.ekstra ?? [])) {
 		if ((ekstra?.etter ?? '') === '') emitEkstra(ekstra);
@@ -865,7 +873,7 @@ export function byggSlidePlan(svc, valg = {}) {
 				for (const ekstra of (valg.ekstra ?? [])) {
 					if ((ekstra?.etter ?? '') === nokkel) emitEkstra(ekstra);
 				}
-				skjulte = true;
+				skjulte = true; // valgt bort: leddets vedlegg slippes ikke med (utvelgelsen gjelder helheten)
 				continue;
 			}
 			leggTom(tomModus === 'smart' && (skjulte || it.__skjultIntro || forrigeSkjultAvsl),
@@ -884,6 +892,7 @@ export function byggSlidePlan(svc, valg = {}) {
 					for (const ekstra of (valg.ekstra ?? [])) {
 						if ((ekstra?.etter ?? '') === nokkel) emitEkstra(ekstra);
 					}
+					emitVedlegg(it);
 					continue;
 				}
 				const vers = salmeVis.split(/\n\s*\n/).map((v) => v.trim()).filter(Boolean);
@@ -896,6 +905,7 @@ export function byggSlidePlan(svc, valg = {}) {
 				for (const ekstra of (valg.ekstra ?? [])) {
 					if ((ekstra?.etter ?? '') === nokkel) emitEkstra(ekstra);
 				}
+				emitVedlegg(it);
 				continue;
 			}
 			let lines = [];
@@ -917,6 +927,7 @@ export function byggSlidePlan(svc, valg = {}) {
 			for (const ekstra of (valg.ekstra ?? [])) {
 				if ((ekstra?.etter ?? '') === nokkel) emitEkstra(ekstra);
 			}
+			emitVedlegg(it);
 		}
 	}
 	// nummerer slidene (1-basert) og registrer posisjonene til alle ledd
@@ -1074,12 +1085,83 @@ export async function exportPptx(svc, valg = {}, tilDisk = false) {
 	// lysbildeplanen: samme gåur som før, men som data — slidenes rekkefølge og
 	// anker til leddene brukes også av lysbildemanusets margtall
 	const plan = byggSlidePlan(svc, valg);
+	/** Eksternt innhold («vedlegg») — filleses via Electron-IPC og settes som
+	 *  bilde (full ramme) / innfelt video / PDF-sider rasteret til PNG.
+	 *  Lenker og utilgjengelige filer får en sikker plassholder-slide. */
+	const lesVedleggData = async (v) => {
+		try {
+			const r = await window.liturgi?.vedleggLes?.({ litPath: svc.__vedleggBase ?? '', fil: v.fil ?? '' });
+			return r?.ok ? r : null;
+		} catch { return null; }
+	};
+	const pdfSideDataUrls = async (r, sider) => {
+		const pdfjs = await import('pdfjs-dist');
+		pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).href;
+		const bytes = Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0));
+		const doc = await pdfjs.getDocument({ data: bytes }).promise;
+		const sideNr = (Array.isArray(sider) && sider.length ? sider : Array.from({ length: doc.numPages }, (_, i) => i + 1))
+			.filter((nr) => nr >= 1 && nr <= doc.numPages);
+		const ut = [];
+		for (const nr of sideNr) {
+			const page = await doc.getPage(nr);
+			const viewport = page.getViewport({ scale: 2 });
+			const canvas = document.createElement('canvas');
+			canvas.width = viewport.width; canvas.height = viewport.height;
+			await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+			ut.push(canvas.toDataURL('image/jpeg', 0.86));
+		}
+		return ut;
+	};
+	const addVedleggSlide = async (v) => {
+		const sl = pptx.addSlide();
+		sl.background = { color: fBakgrunn };
+		if (v.notat) sl.addNotes(String(v.notat));
+		const plassholder = () => sl.addText([
+			{ text: String(v.navn ?? 'Vedlegg'), options: { bold: true, fontSize: Math.round(tekstStorrelse * 0.8), color: fTekst, breakLine: true } },
+			{ text: v.notat ?? '', options: { fontSize: Math.round(tekstStorrelse * 0.55), color: fGraa } }
+		], { x: 0.6, y: 2.2, w: 8.8, h: 1.6, align: 'center', lineSpacingMultiple: 1.15 });
+		let data = null;
+		try {
+			if (v.type === 'lenke') {
+				sl.addText([
+					{ text: String(v.navn ?? 'Lenke'), options: { bold: true, fontSize: tekstStorrelse, color: fRod, hyperlink: { url: v.fil }, breakLine: true } },
+					{ text: v.notat ?? '', options: { fontSize: Math.round(tekstStorrelse * 0.55), color: fGraa } }
+				], { x: 0.6, y: 2.2, w: 8.8, h: 1.6, align: 'center' });
+				return;
+			}
+			data = await lesVedleggData(v);
+			if (!data) throw new Error('filen er utilgjengelig');
+			if (v.type === 'bilde') {
+				sl.addImage({ data: 'data:' + (data.mime ?? 'image/png') + ';base64,' + data.data, x: 0, y: 0, w: 10, h: 5.625, sizing: { type: 'contain', x: 0, y: 0, w: 10, h: 5.625 } });
+				return;
+			}
+			if (v.type === 'video') {
+				sl.addMedia({ type: 'video', data: 'data:video/mp4;base64,' + data.data, x: 0.5, y: 0.5, w: 9, h: 4.7 });
+				return;
+			}
+			if (v.type === 'pdf') {
+				const urler = await pdfSideDataUrls(data, v.sider);
+				urler.forEach((d, di) => {
+					const maal = di === 0 ? sl : ((() => { const s2 = pptx.addSlide(); s2.background = { color: fBakgrunn }; if (v.notat) s2.addNotes(String(v.notat)); return s2; })());
+					maal.addImage({ data: d, x: 0, y: 0, w: 10, h: 5.625, sizing: { type: 'contain', x: 0, y: 0, w: 10, h: 5.625 } });
+				});
+				if (!urler.length) throw new Error('ingen matcher sider');
+				return;
+			}
+		} catch (e) {
+			// plassholder ved feil (utilgjengelig fil, rasterfeil …)
+			plassholder();
+			return;
+		}
+		plassholder();
+	};
 	for (const s of plan) {
 		if (s.blank) {
 			const bl = pptx.addSlide();
 			bl.background = { color: fBakgrunn };
 			continue;
 		}
+		if (s.vedlegg) { await addVedleggSlide(s.vedlegg); continue; }
 		addSlide(s.segs, s.big, s.notat ?? '');
 	}
 	// pptxgenjs 4.0.1 skriver <Override> for slideMaster2..N (én per slide), men bare

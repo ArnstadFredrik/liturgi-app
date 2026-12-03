@@ -394,6 +394,87 @@ ipcMain.handle('svc:read', async (_e, { path: p }) => {
 ipcMain.handle('svc:write', async (_e, { path: p, json }) => {
 	try {
 		fs.mkdirSync(path.dirname(p), { recursive: true });
+
+// ---------- eksternt innhold (vedlegg) til ledd: sidekatalog ved siden av .liturgi ----------
+function vedleggMappe(litPath) {
+	const dir = path.dirname(litPath || '');
+	const base = path.basename(litPath || ' ugyldig').replace(/\\.(liturgi|limal|json)$/i, '');
+	return path.join(dir, (base || 'ukjent') + '.filer');
+}
+const VEDLEGG_TYPER = {
+	'.png': 'bilde', '.jpg': 'bilde', '.jpeg': 'bilde', '.webp': 'bilde', '.gif': 'bilde',
+	'.mp4': 'video', '.mov': 'video', '.m4v': 'video',
+	'.mp3': 'lyd', '.m4a': 'lyd', '.wav': 'lyd',
+	'.pdf': 'pdf', '.pptx': 'pptx'
+};
+const MIME_TYPER = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.mp4': 'video/mp4', '.mov': 'video/quicktime', '.m4v': 'video/mp4', '.mp3': 'audio/mpeg', '.m4a': 'audio/mpeg', '.wav': 'audio/wav', '.pdf': 'application/pdf' };
+function vedleggKopiInn(litPath, sti) {
+	const mappe = vedleggMappe(litPath);
+	fs.mkdirSync(mappe, { recursive: true });
+	let navn = path.basename(sti);
+	let full = path.join(mappe, navn);
+	let nr = 1;
+	while (fs.existsSync(full)) {
+		const ext = path.extname(navn); const stовн = navn.slice(0, navn.length - ext.length);
+		full = path.join(mappe, stamme + ' (' + (nr++) + ')' + ext);
+	}
+	fs.copyFileSync(sti, full);
+	const ved = path.relative(path.dirname(litPath), full);
+	return { navn: path.basename(navn, path.extname(navn)) || navn, fil: path.basename(full), type: VEDLEGG_TYPER[path.extname(full).toLowerCase()] ?? 'annet', bytes: fs.statSync(full).size };
+}
+function vedleggFullSti(litPath, fil) {
+	// først den navngitte mappen, så fallback-sæk etter '*.filer/<fil>' i mappen
+	const eksakt = path.join(vedleggMappe(litPath), fil);
+	if (fs.existsSync(eksakt)) return eksakt;
+	const dir = path.dirname(litPath || '');
+	const treff = path.resolve(dir, fil);
+	if (fs.existsSync(treff) && treff.startsWith(path.resolve(dir))) return treff;
+	for (const n of fs.readdirSync(dir)) {
+		if (n.endsWith('.filer')) {
+			const f = path.join(dir, n, fil);
+			if (fs.existsSync(f)) return f;
+		}
+	}
+	return null;
+}
+ipcMain.handle('vedlegg:legg-fra-dialog', async (_e, { litPath }) => {
+	try {
+		const win = BrowserWindow.getFocusedWindow();
+		const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+			title: 'Legg til eksternt innhold',
+			properties: ['openFile', 'multiSelections'],
+			filters: [{ name: 'Medie og dokumenter', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'mp4', 'mov', 'm4v', 'mp3', 'm4a', 'wav', 'pdf'] }]
+		});
+		if (canceled || !filePaths?.length) return { ok: true, filer: [] };
+		return { ok: true, filer: filePaths.map((sti) => vedleggKopiInn(litPath, sti)) };
+	} catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
+});
+ipcMain.handle('vedlegg:legg-kopi', (_e, { litPath, stier }) => {
+	try {
+		return { ok: true, filer: (stier ?? []).filter(Boolean).map((sti) => vedleggKopiInn(litPath, sti)) };
+	} catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
+});
+ipcMain.handle('vedlegg:les', (_e, { litPath, fil }) => {
+	try {
+		const full = vedleggFullSti(litPath, fil);
+		if (!full) return { ok: false, error: 'Filen ble ikke funnet' };
+		return { ok: true, data: fs.readFileSync(full).toString('base64'), mime: MIME_TYPER[path.extname(full).toLowerCase()] ?? 'application/octet-stream' };
+	} catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
+});
+ipcMain.handle('vedlegg:apne', (_e, { litPath, fil }) => {
+	try {
+		const full = vedleggFullSti(litPath, fil);
+		if (full) shell.showItemInFolder(full);
+		return { ok: true };
+	} catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
+});
+ipcMain.handle('vedlegg:slett', async (_e, { litPath, fil }) => {
+	try {
+		const full = vedleggFullSti(litPath, fil);
+		if (full) { try { await shell.trashItem(full); } catch { } }
+		return { ok: true };
+	} catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
+});
 		fs.writeFileSync(p, json, 'utf8'); return { ok: true, filePath: p };
 	}
 	catch (err) { return { ok: false, error: String(err?.message ?? err) }; }

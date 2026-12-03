@@ -781,6 +781,7 @@ function lagreMeny(e) {
 			visLeddtitler: getInnstP('Skjerm', 'leddtitler', false)
 		});
 		plan.forEach((s, idx) => {
+			if (s.vedlegg) { push([], false, false, s.vedlegg.notat ?? '', '', false); const sl = slides[slides.length - 1]; sl.vedlegg = s.vedlegg; return; }
 			if (s.blank) { push(null, false, true); return; }
 			if (s.big && !getInnstP('Skjerm', 'visTittel', true)) return; // tittelsliden kan skrus av
 			const slot = s.nokkel ?? '';
@@ -1021,6 +1022,11 @@ function lagreMeny(e) {
 	/** Kopi av gudstjenesten med bare valgte ledd aktivert for en profil. */
 	function klonMedValg(svc, profil, brProfil = null) {
 		const kopi = JSON.parse(JSON.stringify(svc));
+		// vedleggsbasen: filePath strippedes av JSON-replaceren, og må overføres særskilt
+		kopi.__vedleggBase = svc?.filePath ?? '';
+		// cwd for vedleggslesing: filePath strippedes av JSON-replaceren, så
+		// runtime-basen må overføres særskilt (vedlegg: sidekatalogen)
+		kopi.__vedleggBase = svc?.filePath ?? '';
 		// lagrede valg i filen går foran øktens midlertidige valg.
 		// brProfil (pptx → Skjerm): SKJERM-profilens visning er styrende for
 		// alle per-ledd valg (hovedboks, innhold, innledning/avslutning, bibelref)
@@ -1547,9 +1553,13 @@ function lagreMeny(e) {
 								onclick={() => { if (aktiv === 'Skjerm') { const slot = slotForSlide(si); if (slot) visListeRad(slot); } }}>
 								{#if !slide.blank}
 								<div class="ppt-side-innhold" style="font-size: {(slide.big ? slide.tittelStorrelse : slide.tekstStorrelse) * 0.67 * pptZoom}px; text-align: {getInnst('justering', 'center')}">
+									{#if slide.vedlegg}
+									<span class="ppt-vedlegg"><span class="ppt-vedlegg-ikon">{@html mdi('paperclip', 22)}</span><span class="ppt-vedlegg-navn">{slide.vedlegg.navn || slide.vedlegg.fil}</span>{#if slide.vedlegg.notat}<span class="ppt-vedlegg-notat">{slide.vedlegg.notat}</span>{/if}</span>
+									{:else}
 									{#each slide.deler as del}
 										<span class:ppt-red={del.red} class:ppt-demp={del.small} class:ppt-bold={del.bold} class:ppt-kursiv={del.italics} class:ppt-sup={del.sup}>{del.text}</span>
 									{/each}
+									{/if}
 								</div>
 								{/if}
 								{#if slide.notat}

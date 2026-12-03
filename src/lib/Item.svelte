@@ -236,6 +236,50 @@
 		chooseOneModal(it.avslutningAlts, it.selAvsl ?? 0, (idx) => { it.selAvsl = idx; markDirty(); });
 	}
 
+	/* ---------- Eksternt innhold (vedlegg) ---------- */
+	const VED_IKON = { bilde: 'image-outline', video: 'movie-open-outline', lyd: 'music-box-outline', pdf: 'file-pdf-box', pptx: 'paperclip', lenke: 'link-variant', annet: 'paperclip' };
+	const litPath = () => app.current?.filePath ?? '';
+
+	async function leggTilVedlegg(stier = null) {
+		let r = null;
+		if (stier) r = await window.liturgi?.vedleggLeggKopi?.(litPath(), stier);
+		else r = await window.liturgi?.vedleggLeggDialog?.(litPath());
+		if (!r?.ok) { toast.error('Klarte ikke legg til filen: ' + (r?.error ?? 'ukjent feil')); return; }
+		if (!r.filer?.length) return;
+		it.vedlegg = it.vedlegg ?? [];
+		for (const f of r.filer) it.vedlegg.push({ id: uid(), navn: f.navn, fil: f.fil, type: f.type, maal: 'skjerm', notat: '', bytes: f.bytes });
+		markDirty();
+		toast.success(r.filer.length === 1 ? 'Vedlegg lagt til leddet' : r.filer.length + ' vedlegg lagt til leddet');
+	}
+
+	function slettVedlegg(v) {
+		valgModal('Fjern vedlegget?', '«' + (v.navn || v.fil) + '» fjernes fra leddet (filen flyttes til papirkurven).', 'Fjern', 'Avbryt', async () => {
+			try { await window.liturgi?.vedleggSlett?.(litPath(), v.fil); } catch { }
+			it.vedlegg = (it.vedlegg ?? []).filter((x) => x.id !== v.id);
+			if (!it.vedlegg.length) delete it.vedlegg;
+			markDirty();
+			toast.success('Vedlegget er fjernet');
+		});
+	}
+
+	function vedleggMeny(e, v) {
+		e.preventDefault(); e.stopPropagation();
+		openContextMenu(e.clientX, e.clientY, [
+			{ label: 'Mål: skjerm (PPTX)', checked: (v.maal ?? 'skjerm') === 'skjerm', action: () => { v.maal = 'skjerm'; markDirty(); } },
+			{ label: 'Mål: print (Word/PDF)', checked: v.maal === 'print', action: () => { v.maal = 'print'; markDirty(); } },
+			{ label: 'Mål: begge', checked: v.maal === 'begge', action: () => { v.maal = 'begge'; markDirty(); } },
+			'sep',
+			{ label: 'Vis filen i Finder', action: () => window.liturgi?.vedleggApne?.(litPath(), v.fil) },
+			{ label: 'Fjern fra leddet', danger: true, action: () => slettVedlegg(v) }
+		]);
+	}
+
+	function droppVedlegg(e) {
+		e.preventDefault(); e.stopPropagation();
+		const stier = [...(e.dataTransfer?.files ?? [])].map((f) => f.path).filter(Boolean);
+		if (stier.length) leggTilVedlegg(stier);
+	}
+
 	/** Skift leddets type (tekst/salme/instruks/lesning/bønn) — teksten beholder. */
 	function skiftType() {
 		const typer = ['tekst', 'salme', 'instruks', 'lesning', 'bønn'].map((t) => ({ label: TYPE_LABEL[t], text: t }));
@@ -327,6 +371,7 @@
 			...(erLesningsLedd(it) && !erMal ? [{ label: 'Hent bibeltekster på nytt', action: hentPåNytt }] : []),
 			{ label: 'Innledning', checked: introAltsLen > 0, action: () => introAltsLen ? fjernGruppe('introAlts', 'selIntro', 'Innledning') : opprettGruppe('introAlts', 'selIntro', 'Innledning') },
 			{ label: 'Avslutning', checked: avslAltsLen > 0, action: () => avslAltsLen ? fjernGruppe('avslutningAlts', 'selAvsl', 'Avslutning') : opprettGruppe('avslutningAlts', 'selAvsl', 'Avslutning') },
+			{ label: 'Eksternt innhold: legg til fil …', action: () => leggTilVedlegg() },
 			{ label: 'Skift type …', action: skiftType },
 			{ label: (it.sideskift ? '✓ Sideskift før dette leddet' : 'Sideskift før dette leddet'), action: () => { it.sideskift = it.sideskift ? undefined : true; markDirty(); } },
 			// instruksjonsfelt med av/på (som innledning/avslutning): teksten
@@ -388,7 +433,7 @@
 	}
 </script>
 
-<div class="item" class:off={it.enabled === false} oncontextmenu={context}>
+<div class="item" class:off={it.enabled === false} oncontextmenu={context} ondragover={(e) => e.preventDefault()} ondrop={droppVedlegg}>
 	<div class="item-head" title="Dra i linjen over for å flytte leddet">
 		{#if bokstav}<span class="bokstav-badge" title="Bokstav i skriftlesningslista">{bokstav}</span>{/if}
 		<span class="item-eyebrow">
@@ -411,6 +456,9 @@
 		{/if}
 		{#if it.optional}
 			<span class="dyn-badge" title="Valgfritt ledd — tas bare med når det er slått på i Opprett-dialogen (valgfrie ledd).">{@html mdi('check-decagram', 12)} valgfri</span>
+		{/if}
+		{#if it.vedlegg?.length}
+			<span class="dyn-badge" title="Eksternt innhold knyttet til leddet (bilder/film/dokumenter) — følger med i eksporten etter målet.">{@html mdi('paperclip', 12)} {it.vedlegg.length}</span>
 		{/if}
 		{#if it.alts && it.alts.length && it.type !== 'salme'}
 			<span class="dyn-badge" title="Ledd med alternativer — bytt mellom dem med «Bytt alternativ»-knappen.">{@html mdi('shuffle-variant', 12)} {it.alts.length} alternativ{it.alts.length > 1 ? 'er' : ''}</span>
