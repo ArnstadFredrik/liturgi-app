@@ -1896,6 +1896,8 @@ svg.sf-ikon { vertical-align: -0.35em; }
 .ppt-side.lys .ppt-side-innhold { color: #1A1A1E; }
 .ppt-vedlegg { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; border: 1.5px dashed rgba(255,255,255,0.35); border-radius: 10px; max-width: 86%; }
 .ppt-vedlegg-bilde { max-width: 96%; max-height: 100%; object-fit: contain; display: block; margin: auto; }
+.ppt-vedlegg-side { position: absolute; bottom: 8px; right: 12px; font-size: 11px; opacity: 0.75; background: rgba(0,0,0,0.55); color: #fff; padding: 2px 8px; border-radius: 8px; }
+.ppt-side.lys .ppt-vedlegg-side { background: rgba(255,255,255,0.8); color: #1a1a1e; }
 .ppt-vedlegg-ikon { opacity: 0.8; }
 .ppt-vedlegg-navn { font-weight: 650; }
 .ppt-vedlegg-notat { font-size: 0.62em; opacity: 0.75; }
@@ -1906,7 +1908,7 @@ svg.sf-ikon { vertical-align: -0.35em; }
 .ppt-side.lys .ppt-side-notat { color: #888888; }
 /* leddstart-indikatoren: accent på mørk bakgrunn, liturgi-rød på lys */
 .ppt-side.lys.ledd-start::before { background: #C0392B; }
-.ppt-side-innhold { color: #E8E8EC; font-family: Arial, sans-serif; line-height: 1.15; white-space: pre-wrap; }
+.ppt-side-innhold { color: #E8E8EC; font-family: Arial, sans-serif; line-height: 1.15; white-space: pre-wrap; position: relative; }
 .ppt-red { color: #FF6B5E; }
 .ppt-demp { color: #A0A0A8; font-style: italic; font-size: 0.85em; }
 .ppt-side-nr { position: absolute; right: 8px; bottom: 6px; color: #A0A0A8; font-size: 11px; font-variant-numeric: tabular-nums; }

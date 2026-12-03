@@ -777,6 +777,7 @@ function lagreMeny(e) {
 		const kopi = klonMedValg(o, 'Menighet', 'Skjerm');
 		// forhåndsvisningen viser ALLTID Skjerm-profilen — les dens valg direkte
 		const plan = byggSlidePlan(kopi, {
+			vedlegg: getInnstP('Skjerm', 'vedlegg', true),
 			tomSlideModus: getInnstP('Skjerm', 'tomSlide', 'av'),
 			showInstr: getInnstP('Skjerm', 'instr', true),
 			tekstSkala: getInnstP('Skjerm', 'tekstSkala', 1),
@@ -785,7 +786,25 @@ function lagreMeny(e) {
 			visLeddtitler: getInnstP('Skjerm', 'leddtitler', false)
 		});
 		plan.forEach((s, idx) => {
-			if (s.vedlegg) { push([], false, false, s.vedlegg.notat ?? '', '', false); const sl = slides[slides.length - 1]; sl.vedlegg = s.vedlegg; return; }
+			if (s.vedlegg) {
+				const ved = s.vedlegg;
+				const d = ppData[ved.fil];
+				// rasteriserte sider (pdf / pptx-via-soffice): én slide per side —
+				// likt med eksporten; uten data får vi plassholder med navn
+				const sider = d && typeof d === 'object' ? d.sider : null;
+				if (sider?.length) {
+					sider.forEach((url, di) => {
+						push([], false, false, ved.notat ?? '', '', false);
+						const sl = slides[slides.length - 1];
+						sl.vedlegg = { ...ved, bildeUrl: url, side: di + 1, siderTotal: sider.length };
+					});
+					return;
+				}
+				push([], false, false, ved.notat ?? '', '', false);
+				const sl = slides[slides.length - 1];
+				sl.vedlegg = { ...ved, bildeUrl: typeof d === 'string' ? d : null };
+				return;
+			}
 			if (s.blank) { push(null, false, true); return; }
 			if (s.big && !getInnstP('Skjerm', 'visTittel', true)) return; // tittelsliden kan skrus av
 			const slot = s.nokkel ?? '';
@@ -802,7 +821,8 @@ function lagreMeny(e) {
 		if (aktiv !== 'Skjerm') return;
 		// les Skjerm-profilens egne nøkler (følger forhåndsvisningen live ved endring)
 		const SK = 'Skjerm';
-		for (const k of ['tekstSkala', 'tittelSkala', 'visTittel', 'leddtitler', 'justering', 'tomSlide']) getInnstP(SK, k, undefined);
+		for (const k of ['tekstSkala', 'tittelSkala', 'visTittel', 'leddtitler', 'justering', 'tomSlide', 'vedlegg']) getInnstP(SK, k, undefined);
+		ppData; // bilde-/siderdata: forhåndsvisningen bygges på nytt når filene er lest
 		getInnstP(SK, 'ekstra', []).length; pptVersjon; o?.name; o?.date;
 		Promise.resolve().then(() => {
 			try { byggPptSlides(); } catch (e) { console.error('PPTX-forhåndsvisning:', e); window.__pptErr = e?.message + '\n' + (e?.stack ?? '').slice(0, 300); }
@@ -1184,19 +1204,34 @@ function lagreMeny(e) {
 		return ut;
 	}
 
-	// bilde-data til forhåndsvisningen: lastes asynkront når dokumentet endres
+	// vedleggs-bilder til forhåndsvisningen: bilder leses, pdf/pptx-sider
+	// rasteriseres (pdf direkte, presentasjonsfiler via LibreOffice) så
+	// forhåndsvisningen viser akkurat det eksporten gjør
 	let ppData = $state({});
 	$effect(() => {
 		ppData = {};
 		const filpath = o?.filePath ?? '';
 		const filer = new Set();
 		for (const sec of (o?.sections ?? [])) for (const it of (sec.items ?? [])) for (const v of (it.vedlegg ?? [])) {
-			if (v.type === 'bilde') filer.add(v.fil);
+			if ((v.maal ?? 'skjerm') === 'print') continue;
+			if (v.type === 'bilde' || v.type === 'pdf' || /\.(pdf|pptx|ppt|odp)$/i.test(v.fil ?? '')) filer.add(v.fil);
 		}
 		[...filer].forEach(async (fil) => {
 			try {
+				if (/\.(pptx|ppt|odp)$/i.test(fil)) {
+					const c = await window.liturgi?.vedleggSofficePdf?.(filpath, fil);
+					if (!c?.ok) return;
+					const sider = await rasteriserPdf(c.data, 'application/pdf');
+					ppData = { ...ppData, [fil]: { sider } };
+					return;
+				}
 				const r = await window.liturgi?.vedleggLes?.(filpath, fil);
 				if (!r?.ok) return;
+				if ((r.mime ?? '').includes('pdf')) {
+					const sider = await rasteriserPdf(r.data, r.mime);
+					ppData = { ...ppData, [fil]: { sider } };
+					return;
+				}
 				ppData = { ...ppData, [fil]: 'data:' + (r.mime ?? 'image/png') + ';base64,' + r.data };
 			} catch { }
 		});
@@ -1628,8 +1663,9 @@ function lagreMeny(e) {
 								{#if !slide.blank}
 								<div class="ppt-side-innhold" style="font-size: {(slide.big ? slide.tittelStorrelse : slide.tekstStorrelse) * 0.67 * pptZoom}px; text-align: {getInnst('justering', 'center')}">
 									{#if slide.vedlegg}
-									{#if ppData[slide.vedlegg.fil]}
-									<img class="ppt-vedlegg-bilde" src={ppData[slide.vedlegg.fil]} alt={slide.vedlegg.navn || slide.vedlegg.fil} />
+									{#if slide.vedlegg.bildeUrl}
+									<img class="ppt-vedlegg-bilde" src={slide.vedlegg.bildeUrl} alt={slide.vedlegg.navn || slide.vedlegg.fil} />
+									{#if slide.vedlegg.siderTotal > 1}<span class="ppt-vedlegg-side">{slide.vedlegg.side}/{slide.vedlegg.siderTotal}</span>{/if}
 									{:else}
 									<span class="ppt-vedlegg"><span class="ppt-vedlegg-ikon">{@html mdi('paperclip', 22)}</span><span class="ppt-vedlegg-navn">{slide.vedlegg.navn || slide.vedlegg.fil}</span>{#if slide.vedlegg.notat}<span class="ppt-vedlegg-notat">{slide.vedlegg.notat}</span>{/if}</span>
 									{/if}
