@@ -241,7 +241,7 @@ function lagGruppeMapper() {
 export function buildOutline(svc, showInstr, valg = {}) {
 	const out = [];
 	// eksternt innhold i print: bryter per profil (eksportInnst[profil].printVedlegg)
-	const printVedlegg = valg.printVedlegg !== false;
+	const printVedlegg = valg.vedlegg !== false && valg.printVedlegg !== false;
 	let vedPn = 0;
 	// planens slide-tekster per ledd (Eksport legger dem p lysPpt.planTekst):
 	// nummermatching p innhold i stedet for gruppe-indeks, slik at
@@ -396,9 +396,14 @@ export function buildOutline(svc, showInstr, valg = {}) {
 			for (const v of (it.vedlegg ?? [])) {
 				const maal = v.maal ?? 'skjerm';
 				if (maal === 'skjerm' || printVedlegg === false) continue;
+				const thumb = !!valg.vedleggThumb;
 				if (v.type === 'bilde') {
 					v.__pn = ++vedPn;
-					out.push({ heading: 'bilde', vedlegg: v });
+					out.push({ heading: 'bilde', vedlegg: v, thumb });
+				} else if (thumb && (v.type === 'pdf' || /\.(pdf|pptx|ppt|odp)$/i.test(v.fil ?? '')) && valg.vedleggData?.[v.fil]?.sider?.length) {
+					// rasteriserte sider (pdf, eller pptx via soffice) som små bilder
+					v.__pn = ++vedPn;
+					out.push({ heading: 'bilde', vedlegg: { ...v, fil: v.fil }, sider: valg.vedleggData[v.fil].sider, thumb: true });
 				} else {
 					v.__pn = ++vedPn;
 					out.push({ text: '[Vedlegg P' + v.__pn + ': ' + (v.navn || v.fil) + ']', muted: true });
@@ -438,10 +443,14 @@ export async function exportWord(svc, showInstr, filnavn, valg = {}, tilDisk = f
 			// eksternt innhold: bilde inline med bildetekst (data forhåndslest av Eksport)
 			const d = valg.vedleggData?.[p.vedlegg.fil];
 			if (d?.data) {
-				const u8 = Uint8Array.from(atob(d.data.split(',').pop() ?? ''), (c) => c.charCodeAt(0));
+				const pageData = p.sider?.length ? p.sider : ['data:' + (d.mime ?? 'image/png') + ';base64,' + d.data];
+				const bw = p.thumb ? 180 : 600;
 				paras.push(new Paragraph({
 					alignment: AlignmentType.CENTER,
-					children: [new ImageRun({ data: u8, transformation: { width: 600, height: Math.max(60, Math.round(600 * (d.h ?? d.w) / (d.w ?? 1))) } })],
+					children: pageData.map((url) => new ImageRun({
+						data: Uint8Array.from(atob(url.split(',').pop() ?? ''), (c) => c.charCodeAt(0)),
+						transformation: { width: bw, height: Math.max(40, Math.round(bw * (d.h ?? d.w) / (d.w ?? 1))) }
+					})),
 					spacing: { after: Math.round(1 * MM) }
 				}));
 				paras.push(new Paragraph({
@@ -894,10 +903,11 @@ export function byggSlidePlan(svc, valg = {}) {
 	};
 	/** Eksternt innhold (vedlegg) på leddet — emitteres som vedleggsslides
 	 *  etter leddets egne slides. 'print'-mål hoppes over her (PPTX = skjerm); utskriftsbanene håndterer det selv (fase 2). */
-	const emitVedlegg = (it) => {
+	const emitVedlegg = (it, nokkel = null) => {
 		for (const v of (it.vedlegg ?? [])) {
 			if ((v.maal ?? 'skjerm') === 'print') continue;
-			legg({ big: false, blank: false, vedlegg: v, segs: [], notat: v.notat ?? '' });
+			// nokkel med: vedleggsslides fører til leddets lysbildetall i manuset
+			legg({ big: false, blank: false, vedlegg: v, nokkel, segs: [], notat: v.notat ?? '' });
 		}
 	};
 	legg({ big: true, segs: svc.name + (svc.date ? '\n' + nlDate(svc.date) : '') + (svc.kirkeaar ? '\n' + svc.kirkeaar.name : ''), notat: '' });
@@ -944,7 +954,7 @@ export function byggSlidePlan(svc, valg = {}) {
 					for (const ekstra of (valg.ekstra ?? [])) {
 						if ((ekstra?.etter ?? '') === nokkel) emitEkstra(ekstra);
 					}
-					emitVedlegg(it);
+					if (valg.vedlegg !== false) emitVedlegg(it, nokkel); // per profil-bryter
 					continue;
 				}
 				const vers = salmeVis.split(/\n\s*\n/).map((v) => v.trim()).filter(Boolean);
@@ -957,7 +967,7 @@ export function byggSlidePlan(svc, valg = {}) {
 				for (const ekstra of (valg.ekstra ?? [])) {
 					if ((ekstra?.etter ?? '') === nokkel) emitEkstra(ekstra);
 				}
-				emitVedlegg(it);
+				if (valg.vedlegg !== false) emitVedlegg(it, nokkel); // per profil-bryter
 				continue;
 			}
 			let lines = [];
@@ -979,7 +989,7 @@ export function byggSlidePlan(svc, valg = {}) {
 			for (const ekstra of (valg.ekstra ?? [])) {
 				if ((ekstra?.etter ?? '') === nokkel) emitEkstra(ekstra);
 			}
-			emitVedlegg(it);
+			if (valg.vedlegg !== false) emitVedlegg(it, nokkel); // per profil-bryter
 		}
 	}
 	// nummerer slidene (1-basert) og registrer posisjonene til alle ledd
@@ -1064,6 +1074,29 @@ export function lysbildeTallFor(plan, manuscript, ppt = null) {
 	return tall;
 }
 
+/** Rasteriser en PDF (base64) til side-dataURLs — gjenbrukt av PPTX-vedlegg
+ *  og av print-thumbnailene (pdf/pptx-sider i Word/PDF). */
+export async function rasteriserPdf(dataB64, mime, sider = null) {
+	const pdfjs = await import('pdfjs-dist');
+	try {
+		pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).href;
+	} catch { /* fake worker som reserve */ }
+	const bytes = Uint8Array.from(atob(dataB64), (c) => c.charCodeAt(0));
+	const doc = await pdfjs.getDocument({ data: bytes }).promise;
+	const sideNr = (Array.isArray(sider) && sider.length ? sider : Array.from({ length: doc.numPages }, (_, i) => i + 1))
+		.filter((nr) => nr >= 1 && nr <= doc.numPages);
+	const ut = [];
+	for (const nr of sideNr) {
+		const page = await doc.getPage(nr);
+		const viewport = page.getViewport({ scale: 2 });
+		const canvas = document.createElement('canvas');
+		canvas.width = viewport.width; canvas.height = viewport.height;
+		await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+		ut.push(canvas.toDataURL('image/jpeg', 0.86));
+	}
+	return ut;
+}
+
 export async function exportPptx(svc, valg = {}, tilDisk = false) {
 	const pptx = new PptxGenJS();
 	pptx.layout = 'LAYOUT_16x9';
@@ -1146,26 +1179,7 @@ export async function exportPptx(svc, valg = {}, tilDisk = false) {
 			return r?.ok ? r : null;
 		} catch { return null; }
 	};
-	const pdfSideDataUrls = async (r, sider) => {
-		const pdfjs = await import('pdfjs-dist');
-		try {
-			pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).href;
-		} catch { /* fake worker som reserve */ }
-		const bytes = Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0));
-		const doc = await pdfjs.getDocument({ data: bytes }).promise;
-		const sideNr = (Array.isArray(sider) && sider.length ? sider : Array.from({ length: doc.numPages }, (_, i) => i + 1))
-			.filter((nr) => nr >= 1 && nr <= doc.numPages);
-		const ut = [];
-		for (const nr of sideNr) {
-			const page = await doc.getPage(nr);
-			const viewport = page.getViewport({ scale: 2 });
-			const canvas = document.createElement('canvas');
-			canvas.width = viewport.width; canvas.height = viewport.height;
-			await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-			ut.push(canvas.toDataURL('image/jpeg', 0.86));
-		}
-		return ut;
-	};
+	const pdfSideDataUrls = (r, sider) => rasteriserPdf(r.data, r.mime, sider);
 	// feil samles og rapporteres — aldri stille
 	const vedleggFeil = [];
 	const addVedleggSlide = async (v) => {
@@ -1303,7 +1317,7 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 	const RED = [192, 57, 43];
 	const GRAY = [119, 119, 119];
 
-	const printVedlegg = valg.printVedlegg !== false; // eksternt innhold i print (bryter per profil)
+	const printVedlegg = valg.vedlegg !== false && valg.printVedlegg !== false; // eksternt innhold i print (per profil)
 	let col = 0;
 	let y = margin;
 	let flytCx = null; // nåværende x i den flytende teksten (slidegrenser midt i linje)
@@ -1640,18 +1654,29 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 				if (v.type === 'bilde') {
 					const d = valg.vedleggData?.[v.fil];
 					if (d?.data) {
-						const bw = kolonner === 2 ? colW : Math.min(colW * 2 + colGap, mm.w - 2 * margV - 2 * margin);
+						const fullB = kolonner === 2 ? colW : Math.min(colW * 2 + colGap, mm.w - 2 * margV - 2 * margin);
+						const bw = valg.vedleggThumb ? Math.min(fullB, 45) : fullB;
 						const iw = Math.min(bw, 165);
 						const ih = Math.max(20, iw * (d.h ?? d.w) / (d.w ?? 1));
 						nySideHvisNodvendig(ih + 6);
 						doc.addImage('data:' + (d.mime ?? 'image/png') + ';base64,' + d.data, d.mime?.includes('png') ? 'PNG' : 'JPEG', x0(), y, iw, ih);
-						if (spor) spor.push({ type: 'bilde', data: 'data:' + (d.mime ?? 'image/png') + ';base64,' + d.data, x: x0(), y, w: iw, h: ih });
 						y += ih + 1.2;
 						skrivLinjer('Bilde: ' + (v.navn ?? v.fil) + (v.notat ? ' — ' + v.notat : ''), { red: true, italics: true, size: S(9.5) });
 						y += 1.5;
 					} else {
 						skrivLinjer('[Bildet ' + (v.fil ?? '') + ' kunne ikke hentes]', { gray: true, italics: true, size: S(9.5) });
 					}
+				} else if (valg.vedleggThumb && valg.vedleggData?.[v.fil]?.sider?.length) {
+					// rasteriserte sider (pdf / pptx-via-soffice) som små bilder
+					const fullB = kolonner === 2 ? colW : Math.min(colW * 2 + colGap, mm.w - 2 * margV - 2 * margin);
+					const iw = Math.min(fullB, 45);
+					const ih = Math.max(20, iw * 297 / 210); // portrett (A4) tilnærming
+					for (const u of valg.vedleggData[v.fil].sider) {
+						nySideHvisNodvendig(ih + 6);
+						doc.addImage(u, u.includes('image/png') ? 'PNG' : 'JPEG', x0(), y, iw, ih);
+						y += ih + 1.2;
+					}
+					skrivLinjer('[Vedlegg ' + (v.type === 'video' ? 'film' : v.type === 'pdf' ? 'dokument' : 'fil') + ' — ' + (v.navn || v.fil) + ']', { red: true, italics: true, size: S(9.5) });
 				} else {
 					skrivLinjer('[Vedlegg ' + (v.type === 'video' ? 'film' : v.type === 'pdf' ? 'dokument' : 'fil') + ' — ' + (v.navn || v.fil) + ']', { red: true, italics: true, size: S(9.5) });
 				}

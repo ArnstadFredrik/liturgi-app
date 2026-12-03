@@ -1895,6 +1895,7 @@ svg.sf-ikon { vertical-align: -0.35em; }
 .ppt-side.lys { background: #FFFFFF; }
 .ppt-side.lys .ppt-side-innhold { color: #1A1A1E; }
 .ppt-vedlegg { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; border: 1.5px dashed rgba(255,255,255,0.35); border-radius: 10px; max-width: 86%; }
+.ppt-vedlegg-bilde { max-width: 96%; max-height: 100%; object-fit: contain; display: block; margin: auto; }
 .ppt-vedlegg-ikon { opacity: 0.8; }
 .ppt-vedlegg-navn { font-weight: 650; }
 .ppt-vedlegg-notat { font-size: 0.62em; opacity: 0.75; }

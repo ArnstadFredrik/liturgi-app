@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { byggSlidePlan } from '../../src/lib/export.js';
+import { byggSlidePlan, lysbildeTallFor } from '../../src/lib/export.js';
 
 const TREKK = (vedlegg, over = {}) => ({
 	name: 'T', date: '',
@@ -41,4 +41,28 @@ test('vedlegg: uten vedlegg endres ingenting (regresjon)', () => {
 	const plan = byggSlidePlan(TREKK([]), { tomSlideModus: 'av', tekstSkala: 1 });
 	assert.ok(plan.length > 0);
 	assert.equal(plan.filter((p) => p.vedlegg).length, 0);
+});
+
+test('vedlegg: manustall får thumbnail-nummeret når vedleggene er med', () => {
+	const v = { id: 'v1', navn: 'B', fil: 'b.png', type: 'bilde', maal: 'skjerm', notat: '' };
+	const svc = { name: 'T', date: '', sections: [{ title: 'I', items: [
+		{ id: 'x1', type: 'tekst', enabled: true, heading: 'A', text: 'Første.', alts: [], vedlegg: [v] },
+		{ id: 'x2', type: 'tekst', enabled: true, heading: 'B', text: 'Andre.', alts: [] },
+	] }] };
+	const plan = byggSlidePlan(svc, { tomSlideModus: 'av', tekstSkala: 1 });
+	const ved = plan.find((p) => p.vedlegg);
+	assert.ok(ved?.nokkel === '0:0', 'vedleggsslide har leddets nokkel');
+	const tall = lysbildeTallFor(plan, svc);
+	assert.deepEqual(tall['0:0'].map((t) => t.n), [2, 3]); // innhold + thumbnail
+});
+
+test('vedlegg: bryter av → manuset får bare første relevante tall', () => {
+	const v = { id: 'v1', navn: 'B', fil: 'b.png', type: 'bilde', maal: 'skjerm', notat: '' };
+	const svc = { name: 'T', date: '', sections: [{ title: 'I', items: [
+		{ id: 'x1', type: 'tekst', enabled: true, heading: 'A', text: 'Første.', alts: [], vedlegg: [v] },
+	] }] };
+	const plan = byggSlidePlan(svc, { tomSlideModus: 'av', tekstSkala: 1, vedlegg: false });
+	assert.equal(plan.filter((p) => p.vedlegg).length, 0);
+	const tall = lysbildeTallFor(plan, svc);
+	assert.deepEqual(tall['0:0'].map((t) => t.n), [2]);
 });

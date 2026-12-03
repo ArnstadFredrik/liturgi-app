@@ -2,7 +2,7 @@
 	import { app, markDirty } from '$lib/store.svelte.js';
 	import { Toggle } from '@ui-sdk/svelte/toggle';
 	import { saveCurrent, saveCurrentToFile } from '$lib/fileio.svelte.js';
-	import { exportWord, exportPptx, buildPdfBase64, byggSlidePlan, byggPdfSider, nlDate, safeName, roleSegments, splitChunks, delPptSider, delPptSegs, flytAvsnitt, stripNotat, lysbildeTallFor } from '$lib/export.js';
+	import { rasteriserPdf, exportWord, exportPptx, buildPdfBase64, byggSlidePlan, byggPdfSider, nlDate, safeName, roleSegments, splitChunks, delPptSider, delPptSegs, flytAvsnitt, stripNotat, lysbildeTallFor } from '$lib/export.js';
 	import { lookupKirkeaar } from '$lib/kirkeaar.js';
 	import { tilKode, lesKode, kodeFor, standardFor, skrivKode, nesteKode, speilInnhold } from '$lib/eksport-valg.js';
 	import { prompt } from '$lib/modal.svelte.js';
@@ -465,9 +465,13 @@ function lagreMeny(e) {
 		if (aktiv === 'Skjerm') { pdfSider = []; rendrerStatus = ''; return; }
 		if (!o || (app.kind !== 'service' && app.kind !== 'template')) { pdfSider = []; rendrerStatus = ''; return; }
 		try {
-			const valg = { storrelse: getInnst('storrelse', 'A5'), kolonner: getInnst('kolonner', aktiv === 'Menighet' ? 2 : 1), marger: getInnst('marger', aktiv === 'Menighet' ? 'smal' : 'normal'), tittel: getInnst('tittel', true), visAvsnittstitler: getInnst('visAvsnittstitler', true), avstand: getInnst('avstand', 'normal'), skriftSkala: { hoveddel: 1, ledd: 1, tekst: 1, ...skrift } };
+			const valg = { storrelse: getInnst('storrelse', 'A5'), kolonner: getInnst('kolonner', aktiv === 'Menighet' ? 2 : 1), vedlegg: getInnst('vedlegg', true), vedleggThumb: getInnst('vedleggThumb', false), marger: getInnst('marger', aktiv === 'Menighet' ? 'smal' : 'normal'), tittel: getInnst('tittel', true), visAvsnittstitler: getInnst('visAvsnittstitler', true), avstand: getInnst('avstand', 'normal'), skriftSkala: { hoveddel: 1, ledd: 1, tekst: 1, ...skrift } };
 			// NB: les RESULTATET, aldri pdfSider-state her — effekten skriver pdfSider,
 			// så å lese den i samme effekt gir en uendelig effekt-loop.
+			// bilde-data til forhåndsvisningen (ppData leses → re-rendrer når lastet)
+			const ud = {};
+			for (const fil in ppData) { const u = ppData[fil]; ud[fil] = { data: u.split(',')[1] ?? '', mime: u.slice(5, u.indexOf(';') || 10) }; }
+			valg.vedleggData = ud;
 			const sider = byggPdfSider(klonMedValg(o, aktiv), aktiv === 'Menighet' ? false : getInnst('instr', true), valg).sider;
 			pdfSider = sider;
 			// Avsnitt → side-kartlegging (brukes av Avsnitt-listen i høyremenyen)
@@ -1142,17 +1146,31 @@ function lagreMeny(e) {
 		return safeName([o?.date ?? '', o?.name ?? '', profil].filter(Boolean).join(' - '));
 	}
 
-	/** Les alle print-mål-bilder för eksporten (data + mål i px). */
-	async function hentVedleggData() {
+	/** Les vedleggsfiler för eksporten (data + mål i px). Med thumbnails på
+	 *  rasteriseres også pdf-en — og pptx via LibreOffice — til side-bilder. */
+	async function hentVedleggData(thumb) {
 		const ut = {};
 		const filer = new Set();
 		for (const sec of (o?.sections ?? [])) for (const it of (sec.items ?? [])) for (const v of (it.vedlegg ?? [])) {
-			if (v.type === 'bilde' && (v.maal ?? 'skjerm') !== 'skjerm') filer.add(v.fil);
+			if ((v.maal ?? 'skjerm') === 'skjerm') continue;
+			if (v.type === 'bilde' || (thumb && (v.type === 'pdf' || /\.(pdf|pptx|ppt|odp)$/i.test(v.fil ?? '')))) filer.add(v.fil);
 		}
 		await Promise.all([...filer].map(async (fil) => {
 			try {
+				if (/\.(pptx|ppt|odp)$/i.test(fil)) {
+					if (!thumb) return;
+					const c = await window.liturgi?.vedleggSofficePdf?.(o.filePath ?? '', fil);
+					if (!c?.ok) return;
+					ut[fil] = { data: 'data:application/pdf;base64,' + c.data, mime: 'application/pdf', sider: await rasteriserPdf(c.data, 'application/pdf') };
+					return;
+				}
 				const r = await window.liturgi?.vedleggLes?.(o.filePath ?? '', fil);
 				if (!r?.ok) return;
+				if ((r.mime ?? '').includes('pdf')) {
+					if (!thumb) return;
+					ut[fil] = { data: 'data:application/pdf;base64,' + r.data, mime: r.mime, sider: await rasteriserPdf(r.data, r.mime) };
+					return;
+				}
 				const url = 'data:' + (r.mime ?? 'image/png') + ';base64,' + r.data;
 				const m = await new Promise((res) => {
 					const img = new Image();
@@ -1164,6 +1182,24 @@ function lagreMeny(e) {
 			} catch { }
 		}));
 		return ut;
+	// bilde-data til forhåndsvisningen: lastes asynkront når dokumentet endres
+	let ppData = $state({});
+	$effect(() => {
+		ppData = {};
+		const filpath = o?.filePath ?? '';
+		const filer = new Set();
+		for (const sec of (o?.sections ?? [])) for (const it of (sec.items ?? [])) for (const v of (it.vedlegg ?? [])) {
+			if (v.type === 'bilde') filer.add(v.fil);
+		}
+		[...filer].forEach(async (fil) => {
+			try {
+				const r = await window.liturgi?.vedleggLes?.(filpath, fil);
+				if (!r?.ok) return;
+				ppData = { ...ppData, [fil]: 'data:' + (r.mime ?? 'image/png') + ';base64,' + r.data };
+			} catch { }
+		});
+	});
+
 	}
 
 	async function eksporterProfil(profil) {
@@ -1172,14 +1208,15 @@ function lagreMeny(e) {
 		let n = 0;
 		// vedlegg til print: filinnholdet forhåndsleses (bilde-data + mål),
 		// bryteren printVedlegg leses pr profil i eksportbanen
-		const vedleggData = await hentVedleggData();
+		const vedleggData = await hentVedleggData(getInnstP(profil, 'vedleggThumb', false));
 		// Menighetsprogrammet har aldri instruksjoner; ellers PROFILENS egne instr-valg
 		const instr = profil === 'Menighet' ? false : getInnstP(profil, 'instr', true);
 		if (formater.word) {
 			let kopi = klonMedValg(o, profil);
 			const res = await exportWord(kopi, instr, base + '.docx', {
 				tittel: getInnstP(profil, 'tittel', true),
-				printVedlegg: getInnstP(profil, 'printVedlegg', true),
+				vedlegg: getInnstP(profil, 'vedlegg', true),
+				vedleggThumb: getInnstP(profil, 'vedleggThumb', false),
 				vedleggData,
 				storrelse: getInnstP(profil, 'storrelse', 'A5'),
 				kolonner: getInnstP(profil, 'kolonner', profil === 'Menighet' ? 2 : 1),
@@ -1197,7 +1234,8 @@ function lagreMeny(e) {
 		if (formater.pdf && isElectron) {
 						let kopi = klonMedValg(o, profil);
 								const { base64 } = buildPdfBase64(kopi, instr, {
-						printVedlegg: getInnstP(profil, 'printVedlegg', true),
+						vedlegg: getInnstP(profil, 'vedlegg', true),
+				vedleggThumb: getInnstP(profil, 'vedleggThumb', false),
 						vedleggData,
 						storrelse: getInnstP(profil, 'storrelse', 'A5'),
 						kolonner: getInnstP(profil, 'kolonner', profil === 'Menighet' ? 2 : 1),
@@ -1232,6 +1270,7 @@ function lagreMeny(e) {
 			visLeddtitler: getInnstP('Skjerm', 'leddtitler', false),
 			justering: getInnstP('Skjerm', 'justering', 'center'),
 			lysBakgrunn: getInnstP('Skjerm', 'lysBakgrunn', false),
+			vedlegg: getInnstP('Skjerm', 'vedlegg', true),
 			// vedlegs-filer som ikke kom med i eksporten: melding i stedet for stillhet
 			paaVedleggFeil: (feil) => toast.warning('Ikke med i eksporten — ' + feil.join('; '))
 		}, isElectron);
@@ -1421,7 +1460,8 @@ function lagreMeny(e) {
 					<Toggle class="eks-toggle" pressed={getInnst('instr', true)} title="Instruksjonene (rød kursiv) med i Word/PDF-eksporten. Menighetsprogrammet har aldri instruksjoner." onPressedChange={(v) => setInnst('instr', v)}>{@html mdi('text', 14)} Instruksjoner</Toggle>
 					<Toggle class="eks-toggle" pressed={getInnst('salmeinfo', true)} title="Salmeinfo (tekst/melodi/oversettelse og ©-linjer fra salmedatabasen) med i eksporten. Gjelder alle profiler." onPressedChange={(v) => setInnst('salmeinfo', v)}>{@html mdi('copyright', 14)} Salmeinfo</Toggle>
 					<Toggle class="eks-toggle" pressed={getInnst('korteTitler', false)} title="Korte titler: salmene vises som kun nummer og tittel, uten leddets navn (som «Inngangssalme:»). Først og fremst for plass i 2-kolonne-visning." onPressedChange={(v) => setInnst('korteTitler', v)}>{@html mdi('format-title', 14)} Korte titler</Toggle>
-					<Toggle class="eks-toggle" pressed={getInnst('printVedlegg', true)} title='Eksterne filer (bilder/film/dokumenter) med i Word/PDF-eksporten for denne profilen' onPressedChange={(v) => setInnst('printVedlegg', v)}>{@html mdi('paperclip', 14)} Vedlegg</Toggle>
+					<Toggle class="eks-toggle" pressed={getInnst('vedlegg', true)} title='Eksterne filer (bilder/film/dokumenter) med i eksporten for denne profilen' onPressedChange={(v) => setInnst('vedlegg', v)}>{@html mdi('paperclip', 14)} Vedlegg</Toggle>
+					<Toggle class="eks-toggle" pressed={getInnst('vedleggThumb', false)} title='Bilder og pdf/pptx-sider vises som små thumbnails i stedet for full bredde' onPressedChange={(v) => setInnst('vedleggThumb', v)}>{@html mdi('image-outline', 14)} Thumbnails</Toggle>
 				</div>
 			</div>
 			{/if}
@@ -1588,7 +1628,11 @@ function lagreMeny(e) {
 								{#if !slide.blank}
 								<div class="ppt-side-innhold" style="font-size: {(slide.big ? slide.tittelStorrelse : slide.tekstStorrelse) * 0.67 * pptZoom}px; text-align: {getInnst('justering', 'center')}">
 									{#if slide.vedlegg}
+									{#if pptVedData[slide.vedlegg.fil]}
+									<img class="ppt-vedlegg-bilde" src={pptVedData[slide.vedlegg.fil]} alt={slide.vedlegg.navn || slide.vedlegg.fil} />
+									{:else}
 									<span class="ppt-vedlegg"><span class="ppt-vedlegg-ikon">{@html mdi('paperclip', 22)}</span><span class="ppt-vedlegg-navn">{slide.vedlegg.navn || slide.vedlegg.fil}</span>{#if slide.vedlegg.notat}<span class="ppt-vedlegg-notat">{slide.vedlegg.notat}</span>{/if}</span>
+									{/if}
 									{:else}
 									{#each slide.deler as del}
 										<span class:ppt-red={del.red} class:ppt-demp={del.small} class:ppt-bold={del.bold} class:ppt-kursiv={del.italics} class:ppt-sup={del.sup}>{del.text}</span>
