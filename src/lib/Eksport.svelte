@@ -1191,13 +1191,15 @@ function lagreMeny(e) {
 				if (/\.(pptx|ppt|odp)$/i.test(fil)) {
 					const c = await window.liturgi?.vedleggSofficePdf?.(o.filePath ?? '', fil);
 					if (!c?.ok) return;
-					ut[fil] = { data: 'data:application/pdf;base64,' + c.data, mime: 'application/pdf', sider: await rasteriserPdf(c.data, 'application/pdf') };
+								const m = await rasteriserPdf(c.data, 'application/pdf');
+				ut[fil] = { data: 'data:application/pdf;base64,' + c.data, mime: 'application/pdf', sider: m.sider, pw: m.pw, ph: m.ph };
 					return;
 				}
 				const r = await window.liturgi?.vedleggLes?.(o.filePath ?? '', fil);
 				if (!r?.ok) return;
 				if ((r.mime ?? '').includes('pdf')) {
-					ut[fil] = { data: 'data:application/pdf;base64,' + r.data, mime: r.mime, sider: await rasteriserPdf(r.data, r.mime) };
+					const m = await rasteriserPdf(r.data, r.mime);
+				ut[fil] = { data: 'data:application/pdf;base64,' + r.data, mime: r.mime, sider: m.sider, pw: m.pw, ph: m.ph };
 					return;
 				}
 				const url = 'data:' + (r.mime ?? 'image/png') + ';base64,' + r.data;
