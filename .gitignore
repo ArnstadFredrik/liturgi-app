@@ -13,6 +13,7 @@ out/
 *.blockmap
 *.snap
 electron-builder-cache/
+electron/byggnr.txt
 
 # env
 .env
