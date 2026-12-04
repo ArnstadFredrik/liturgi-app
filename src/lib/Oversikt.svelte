@@ -353,7 +353,7 @@ function leddTekst(it) {
 		<div class="m-deler-tabell ovr-deler-tabell">
 			<div class="m-deler-rad m-deler-head"><span></span><span>Hoveddel</span><span>Ledd</span><span>Type</span><span></span><span></span></div>
 			{#each app.current.sections as sec, si (si)}
-				<div class="m-deler-rad ovr-sec-rad" class:deler-dragging={dragSeksjon === si}
+				<div class="m-deler-rad ovr-sec-rad" role="presentation" class:deler-dragging={dragSeksjon === si}
 					class:drag-target={overSeksjon === si && overSeksjonFor && dragSeksjon !== null}
 					class:drag-target-etter={overSeksjon === si && !overSeksjonFor && dragSeksjon !== null}
 					ondragover={(e) => { if (dragLed) dragOverSeksjonLed(e, si); else dragOverSeksjon(e, si); }}
@@ -375,7 +375,7 @@ function leddTekst(it) {
 				</div>
 				{#if erApen(si)}
 					{#each sec.items ?? [] as it, ii (ii)}
-						<div class="m-deler-rad m-deler-ledd ovr-led" class:borte={it.enabled === false}
+						<div class="m-deler-rad m-deler-ledd ovr-led" role="presentation" class:borte={it.enabled === false}
 							class:deler-dragging={dragLed && dragLed.sec === si && dragLed.idx === ii}
 							class:drag-target={overLed && overLed.sec === si && overLed.idx === ii && overLedFor}
 							class:drag-target-etter={overLed && overLed.sec === si && overLed.idx === ii && !overLedFor}

@@ -1496,7 +1496,7 @@ function lagreMeny(e) {
 </script>
 <svelte:window onclick={stengDrops} />
 
-<div id="eksport-side" oncontextmenu={(e) => { if (e.target.closest('.eksport-rad, .ppt-side')) return; e.preventDefault(); eksMeny(e.clientX, e.clientY); }}>
+<div id="eksport-side" role="presentation" oncontextmenu={(e) => { if (e.target.closest('.eksport-rad, .ppt-side')) return; e.preventDefault(); eksMeny(e.clientX, e.clientY); }}>
 
 	{#if !o || (app.kind !== 'service' && app.kind !== 'template')}
 		<p class="eksport-ingress">Åpne en gudstjeneste eller en mal for å eksportere.</p>
@@ -1583,7 +1583,8 @@ function lagreMeny(e) {
 		<div class="eksport-kolonner">
 			<div class="eksport-liste" use:lenket>
 									{#each ekstraEtter('') as ee (ee.i)}
-						<div class="eksport-rad eksport-egen" data-slot={'e' + ee.i}
+						<div class="eksport-rad eksport-egen" role="button" tabindex="0" data-slot={'e' + ee.i}
+						onkeydown={(e) => { if (e.key === 'Enter') visSlide('e' + ee.i); }}
 						draggable="true"
 						onclick={(e) => { if (!e.target.closest('button, input, textarea')) visSlide('e' + ee.i); }}
 						oncontextmenu={(e) => menyEkstra(e, ee.i)}
@@ -1606,7 +1607,8 @@ function lagreMeny(e) {
 				{#each o.sections as sec, si (si)}
 					<div class="sidehead eksport-seksjon" data-sec={si}>{sec.title}</div>
 					{#each sec.items as it, ii (slot(si, ii))}
-						<div class="eksport-rad" class:med={erMed(si, ii, it)} class:deaktivert={it.enabled === false}
+						<div class="eksport-rad" role="button" tabindex="0" class:med={erMed(si, ii, it)} class:deaktivert={it.enabled === false}
+							onkeydown={(e) => { if (e.key === 'Enter') visSide(slot(si, ii)); }}
 						data-slot={slot(si, ii)}
 						onclick={(e) => { if (e.target.closest('button, input, label, textarea, select, a')) return; if (aktiv === 'Skjerm') visSlide(slot(si, ii)); else visSide(slot(si, ii)); }}
 						oncontextmenu={(e) => menyLedd(e, si, ii)}
@@ -1716,8 +1718,9 @@ function lagreMeny(e) {
 									{/if}
 	{#if aktiv === 'Skjerm'}
 						{#each ekstraEtter(slot(si, ii)) as ee (ee.i)}
-							<div class="eksport-rad eksport-egen" data-slot={'e' + ee.i}
-							draggable="true"
+							<div class="eksport-rad eksport-egen" role="button" tabindex="0" data-slot={'e' + ee.i}
+						onkeydown={(e) => { if (e.key === 'Enter') visSlide('e' + ee.i); }}
+						draggable="true"
 							oncontextmenu={(e) => menyEkstra(e, ee.i)}
 							ondragstart={(e) => { dragEkstra = ee.i; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(ee.i)); }}
 							ondragover={(e) => { if (dragEkstra !== null && dragEkstra !== ee.i) e.preventDefault(); }}
@@ -1745,7 +1748,7 @@ function lagreMeny(e) {
 				<div class="ppt-side-liste" use:lenket>
 					{#each pptSlides as slide, si (si)}
 						<div class="ppt-rad">
-							<div class="ppt-side" class:stor={slide.big} class:tom={slide.blank} class:ledd-start={slide.leddStart} class:lys={slide.lys}
+							<div class="ppt-side" role="presentation" class:stor={slide.big} class:tom={slide.blank} class:ledd-start={slide.leddStart} class:lys={slide.lys}
 								style="width: {480 * pptZoom}px"
 								title={slide.leddStart ? 'Første side i leddet' + (slide.notat ? ': ' + slide.notat : '') : undefined}
 								onclick={() => { if (aktiv === 'Skjerm') { const slot = slotForSlide(si); if (slot) visListeRad(slot); } }}>
@@ -1790,7 +1793,7 @@ function lagreMeny(e) {
 					<p class="eks-forhvisning-lader">Rendrer forhåndsvisning …</p>
 				{:else}
 					{#each pdfSider as side, si}
-						<div class="eks-side" style="width: {side.w * PX_PER_MM * zoomNivå}px"
+						<div class="eks-side" role="presentation" style="width: {side.w * PX_PER_MM * zoomNivå}px"
 							onclick={() => { if (aktiv !== 'Skjerm') visSideRad(si + 1); }}>
 							<svg class="eks-pdf-svg" viewBox="0 0 {side.w} {side.h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Side {si + 1}" style="width: {side.w * PX_PER_MM * zoomNivå}px; display: block; background: white">
 								{#each side.ops as op}

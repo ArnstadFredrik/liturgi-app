@@ -119,7 +119,7 @@
 	}
 </script>
 
-<aside id="sidebar" onclick={(e) => { if (window.innerWidth <= 840 && e.target.closest("button, .nm, li, label")) app.sidebarSkjult = true; }}>
+<aside id="sidebar" role="presentation" onclick={(e) => { if (window.innerWidth <= 840 && e.target.closest("button, .nm, li, label")) app.sidebarSkjult = true; }}>
 	<h1>Liturgi</h1>
 	<button class="wide" onclick={newService}>{@html mdi('church')} Ny gudstjeneste</button>
 	<hr class="side-skiller" />
@@ -129,7 +129,7 @@
 			<ul class="list">
 				{#each åpne as e (e.åpenId)}
 					<li class:active={app.current?.__åpenId === e.åpenId} class:dirty={e.dirty}>
-						<span class="nm" onclick={() => åpneNy(e)} title={e.path ?? 'Ikke lagret ennå'}>
+						<span class="nm" role="button" tabindex="0" onkeydown={(e) => { if (e.key === 'Enter') e.currentTarget.click(); }} onclick={() => åpneNy(e)} title={e.path ?? 'Ikke lagret ennå'}>
 							{#if e.dirty}<span class="dirty-dot" title="Ulagrede endringer"></span>{/if}
 							<span class="nm-t">{navn(e)}</span>
 							{#each underLinjer(e.obj) as linje}<span class="under" class:under-dato={linje.startsWith('søndag') || /^\d/.test(linje)}>{linje}</span>{/each}
@@ -149,7 +149,7 @@
 			<ul class="list">
 						{#each app.åpneMaler as m (m.åpenMalId)}
 					<li class:active={app.current?.__åpenMalId === m.åpenMalId} class:dirty={m.dirty}>
-						<span class="nm" onclick={() => åpneMalFraListe(m)} title={m.obj.name}>
+						<span class="nm" role="button" tabindex="0" onkeydown={(e) => { if (e.key === 'Enter') e.currentTarget.click(); }} onclick={() => åpneMalFraListe(m)} title={m.obj.name}>
 							{#if m.dirty}<span class="dirty-dot" title="Ulagrede endringer"></span>{/if}
 							{m.obj.name ?? m.name}
 							{#if m.dev}<span class="dev-merke" title="Åpnet fra Malverktøy — lagres tilbake til prosjektet">dev</span>{/if}
@@ -169,7 +169,7 @@
 			{#if isElectron}
 				{#each recent as s (s.path)}
 					<li>
-						<span class="nm" onclick={() => openServiceFile(s.path)} title={s.path}>
+						<span class="nm" role="button" tabindex="0" onkeydown={(e) => { if (e.key === 'Enter') e.currentTarget.click(); }} onclick={() => openServiceFile(s.path)} title={s.path}>
 							<span class="nm-t">{s.name}</span>
 							{#each underLinjer(s) as linje}<span class="under">{linje}</span>{/each}
 						</span>
@@ -183,7 +183,7 @@
 			{:else}
 				{#each sortedServices() as s (s.id)}
 					<li class:active={app.current === s}>
-						<span class="nm" onclick={() => openService(s.id)}>
+						<span class="nm" role="button" tabindex="0" onkeydown={(e) => { if (e.key === 'Enter') e.currentTarget.click(); }} onclick={() => openService(s.id)}>
 							<span class="nm-t">{s.name}</span>
 							{#each underLinjer(s) as linje}<span class="under">{linje}</span>{/each}
 						</span>

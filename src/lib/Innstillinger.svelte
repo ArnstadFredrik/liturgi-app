@@ -14,11 +14,11 @@
 
 	const isElectron = typeof window !== 'undefined' && !!window.liturgi?.isElectron;
 
-	let datamappe = '';
+	let datamappe = $state('');
 
 	/** Vis baner relative til hjemmekatalogen (~) — db-en lagrer absolutt bane. */
 	const kortSti = (sti) => (sti || '').replace(/^\/Users\/[^/]+(?=\/|$)/, '~');
-	let jobber = false;
+	let jobber = $state(false);
 	// aktiv undermodul: app.innFane ('generelt' | 'prekenforberedelse') — styres fra modul-topp
 	let forbModul = $state(false); // Kirkeårets generering + prekenforberedelse-knappen
 	let forbRediger = $state(false); // modulen i sidemenyen (redigeringsmodulen)
@@ -603,7 +603,7 @@ function settForbModul(v) {
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 		<div class="skjerm-lag" role="presentation" onclick={() => (malDokVis = false)}>
 			<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-			<div class="forb-dok-modal" role="dialog" aria-modal="true" aria-label="Malspråket" onclick={(e) => e.stopPropagation()}>
+			<div class="forb-dok-modal" role="dialog" aria-modal="true" aria-label="Malspråket" tabindex="-1" onclick={(e) => e.stopPropagation()}>
 				<div class="forb-dok-topp">
 					<div class="forb-dok-tittel">Malspråket for prekenforberedelse</div>
 					<button class="inn-handling" onclick={() => (malDokVis = false)}>Lukk</button>

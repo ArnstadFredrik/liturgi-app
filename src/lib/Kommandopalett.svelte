@@ -342,8 +342,12 @@
 <svelte:window onkeydown={tast} onapen-palett={(e) => apenMed(e.detail ?? '')} />
 
 {#if aapen}
-	<div class="kp-bakgrunn" onclick={lukk}>
-		<div class="kp-boks" onclick={(e) => e.stopPropagation()}>
+	<div class="kp-bakgrunn" role="presentation" tabindex="-1" onclick={lukk}>
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+		<div class="kp-boks" role="dialog" tabindex="-1" onclick={(e) => e.stopPropagation()}>
 			{#if stak.length}
 				<div class="kp-brod">
 					{#each stak as s, i (i)}
@@ -367,10 +371,12 @@
 				{#if filtrert.length === 0}
 					<div class="kp-tom">Ingen treff</div>
 				{:else}
+								<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions, a11y_no_interactive_element_to_noninteractive_role -->
 					{#each filtrert as f, i (f.item.id)}
 						{@const k = f.item}
 						{@const ok = k.enabled()}
 						<div
+							role="button" tabindex="-1"
 							class="kp-rad" class:sel={i === valgt} class:av={!ok} class:fare={k.fare} class:underm={!!k.under}
 							onclick={() => { if (!ok) return; if (k.under) { gaaInn(k); return; } lukk(); k.kjor(); }}
 							onmousemove={() => (valgt = i)}

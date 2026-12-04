@@ -348,7 +348,8 @@
 						{#if aapen}
 							<ul class="toc-ledd">
 								{#each (sec.items ?? []).filter((it) => it.enabled !== false) as it (it.id)}
-									<li onclick={() => gotoLedd(i, it)} title="Gå til leddet">
+									<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+																		<li onclick={() => gotoLedd(i, it)} title="Gå til leddet">
 										<span class="nm">{leddNavn(it)}</span>
 									</li>
 								{/each}

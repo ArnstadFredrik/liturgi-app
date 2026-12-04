@@ -106,7 +106,7 @@
 	}
 </script>
 
-<div class="insp-gruppe" oncontextmenu={natMeny}>
+<div class="insp-gruppe" role="presentation" oncontextmenu={natMeny}>
 	<div class="sidehead">{app.kind === 'template' ? 'Mal' : 'Gudstjeneste'}</div>
 	{#if app.kind === 'service'}
 		<div class="insp-rad">

@@ -185,7 +185,7 @@ import { erOriginalMal } from '$lib/fileio.svelte.js';
 
 <div class="deler-tabell-rom">
 	<p class="muted m-velg-hint">Merk hver hoveddel med alternativer (flervalg — delen tas kun med når alle merkede er på ved oppretting) og variasjon (enten/eller — bare den valgte tas med). En hoveddel uten merke kan styre enkeltleddene: åpne raden med chevronen og merk leddene der. Valgfrie ledd merkes med «Valgfri» og får «Standard»-bryter (forhåndsvalgt ved oppretting). Originalmaler uten egne standardvalg har alle valgfrie ledd med som standard. Katalogene gjelder for malen og styrer valgene i «Opprett»-dialogen.</p>
-	{#if apenCelle}<div class="m-deler-overlay" onclick={() => { apenCelle = null; }}></div>{/if}
+	{#if apenCelle}<div class="m-deler-overlay" role="presentation" onclick={() => { apenCelle = null; }}></div>{/if}
 	<div class="fb-visning-velger m-deler-faner" role="tablist">
 		<button role="tab" aria-selected={fane === 'hoveddeler'} class:sel={fane === 'hoveddeler'} onclick={() => { fane = 'hoveddeler'; apenCelle = null; }}>Hoveddeler</button>
 		<button role="tab" aria-selected={fane === 'innstillinger'} class:sel={fane === 'innstillinger'} onclick={() => { fane = 'innstillinger'; apenCelle = null; }}>Innstillinger</button>
@@ -197,7 +197,7 @@ import { erOriginalMal } from '$lib/fileio.svelte.js';
 		<div class="m-deler-tabell">
 			<div class="m-deler-rad m-deler-head"><span></span><span>Hoveddel</span><span>Alternativ</span><span>Variasjon</span><span>Valgfri</span><span>Standard</span></div>
 			{#each mal?.sections ?? [] as sec, si (si)}
-				<div class="m-deler-rad" class:drag-target={dragOverSi === si && dragFor} class:drag-target-etter={dragOverSi === si && !dragFor} class:deler-dragging={dragSi === si}
+				<div class="m-deler-rad" role="presentation" class:drag-target={dragOverSi === si && dragFor} class:drag-target-etter={dragOverSi === si && !dragFor} class:deler-dragging={dragSi === si}
 					ondragover={(e) => dragOverRad(e, si)} ondrop={(e) => droppRad(e, si)} ondragend={() => { dragSi = null; dragOverSi = null; }}>
 					<DraHandel onstart={(e) => startDragRad(e, si)} aktiv={dragSi !== null} title="Dra for å endre rekkefølge" />
 					<span class="m-deler-navn">
@@ -298,7 +298,7 @@ import { erOriginalMal } from '$lib/fileio.svelte.js';
 								{/if}
 							</div>
 							<span class="m-deler-bryter-celle">
-								<button type="button" class="avpaa-bryter-knapp" role="checkbox" aria-checked={it.optional === true}
+								<button type="button" class="avpaa-bryter-knapp" role="checkbox" aria-label="Valgfritt ledd" aria-checked={it.optional === true}
 									disabled={styrt}
 									title="Valgfri: leddet kan slås av/på i «Opprett»-dialogen"
 									onclick={() => { it.optional = !(it.optional === true); markDirty(); }}>
@@ -307,7 +307,7 @@ import { erOriginalMal } from '$lib/fileio.svelte.js';
 							</span>
 							<span class="m-deler-bryter-celle">
 								{#if it.optional === true}
-									<button type="button" class="avpaa-bryter-knapp" role="checkbox" aria-checked={it.valgStandard === true}
+									<button type="button" class="avpaa-bryter-knapp" role="checkbox" aria-label="Standard i eksporten" aria-checked={it.valgStandard === true}
 										disabled={styrt}
 										title="Valgt som standard når gudstjenesten opprettes (originalmaler uten egne standardvalg: alle valgfrie ledd er med)"
 										onclick={() => { it.valgStandard = !(it.valgStandard === true); markDirty(); }}>

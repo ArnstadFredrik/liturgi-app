@@ -146,7 +146,8 @@
 	{#if åpenMeny}
 		{@const menyMal = åpenMeny ? app.templates.find((x) => x.id === åpenMeny.id) : null}
 		{#if menyMal}
-			<div class="rad-meny-liste" role="menu" bind:this={menyEl} style="top: {åpenMeny.top}px; left: {åpenMeny.left}px;" onclick={(e) => e.stopPropagation()}>
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+			<div class="rad-meny-liste" role="menu" tabindex="-1" bind:this={menyEl} style="top: {åpenMeny.top}px; left: {åpenMeny.left}px;" onclick={(e) => e.stopPropagation()}>
 				<button role="menuitem" onclick={() => { const m = menyMal; åpenMeny = null; åpneOriginal(harSeed(m) ? BUILTIN_TEMPLATES.find((bt) => bt.id === m.id) : m); }} title="Åpner direkte i redigering; lagres til prosjektet med «Lagre til prosjektet»">{@html mdi('pencil', 14)} Rediger seed</button>
 				<button role="menuitem" onclick={() => { const m = menyMal; åpenMeny = null; åpneForhåndsvisning(m); }} title="Forhåndsvisning uten redigering">{@html mdi('script-text-outline', 14)} Åpne</button>
 				{#if erWip(menyMal)}
@@ -229,14 +230,6 @@
 		padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px;
 		background: var(--card); margin: 16px 0;
 	}
-	.mal-liste { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 10px; }
-	.mal-liste li {
-		display: flex; align-items: center; justify-content: space-between; gap: 14px;
-		padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card);
-	}
-	.mal-info { display: grid; gap: 2px; }
-	.navn { font-weight: 600; }
-	.beskr { font-size: 13px; color: var(--muted-foreground); }
 .utkast-boks {
 	padding: 12px 14px; border: 1px solid var(--accent); border-radius: 8px;
 	background: var(--card); margin: 16px 0;
@@ -248,9 +241,6 @@
 }
 .utkast-navn { flex: 1; }
 .utkast-tid { color: var(--muted-foreground); font-size: 13px; }
-	.w-mal-slett { color: var(--muted); }
-	.w-mal-slett:hover { color: #c0392b; border-color: #c0392b; }
-	.w-mal-slett:hover :global(svg) { color: #c0392b; }
 	.rad-meny-knapp:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 6px; }
 	.th-sort {
 		background: none; border: none; color: inherit; font: inherit;

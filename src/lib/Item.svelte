@@ -457,13 +457,14 @@
 	}
 </script>
 
-<div class="item" class:off={it.enabled === false} oncontextmenu={context} ondragover={(e) => e.preventDefault()} ondrop={droppVedlegg}>
+<div class="item" role="presentation" class:off={it.enabled === false} oncontextmenu={context} ondragover={(e) => e.preventDefault()} ondrop={droppVedlegg}>
 	<div class="item-head" title="Dra i linjen over for å flytte leddet">
 		{#if bokstav}<span class="bokstav-badge" title="Bokstav i skriftlesningslista">{bokstav}</span>{/if}
 		<span class="item-eyebrow">
 			{TYPE_LABEL[it.type] ?? 'Tekst'}{#if it.alts && it.alts.length}&nbsp;· {it.alts.length} alternativer{/if}
 		</span>
-		<span class="item-title" class:tom={!it.heading}
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+		<span class="item-title" role="textbox" tabindex="0" class:tom={!it.heading}
 			contenteditable={it.__lenket ? 'false' : 'plaintext-only'} spellcheck="false"
 			data-ph="Legg til tittel"
 			use:titler={{ tekst: it.heading }}

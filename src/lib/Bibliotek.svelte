@@ -332,7 +332,7 @@ function grupperEtterLedd(rader) {
 						<label class="biblio-felt"><span>Mappe</span>
 							<input bind:value={skjema.mappe} placeholder="F.eks. «Forbønner» eller «Bakke og Gyland»" spellcheck="false" list="biblio-mapper" />
 							<datalist id="biblio-mapper">
-								{#each [...new Set(brukerrader.map((r) => r.mappe).filter(Boolean))] as m (m)}<option value={m} />{/each}
+								{#each [...new Set(brukerrader.map((r) => r.mappe).filter(Boolean))] as m (m)}<option value={m}>{m}</option>{/each}
 							</datalist>
 						</label>
 						<label class="biblio-felt"><span>Ledd</span>

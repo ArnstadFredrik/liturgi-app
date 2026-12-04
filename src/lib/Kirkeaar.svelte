@@ -419,7 +419,7 @@ import { onMount } from 'svelte';
 	}
 </script>
 
-<div id="kirkeaar-modul" oncontextmenu={(e) => { e.preventDefault(); openContextMenu(e.clientX, e.clientY, [
+<div id="kirkeaar-modul" role="presentation" oncontextmenu={(e) => { e.preventDefault(); openContextMenu(e.clientX, e.clientY, [
 			{ label: 'Prekenforberedelse', action: () => prekenforberedelse(), disabled: !valgtDag },
 			{ label: 'Åpne prekenforberedelse-mappe', action: () => apneForbMappe() },
 			...(__DEV_MODE__ ? [{ label: 'Simuler henting (dev)', action: () => { simulerHenting = true; if (valgtDag) hentTeksterBakgrunn(valgtDag); } }] : []),

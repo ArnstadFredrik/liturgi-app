@@ -907,6 +907,8 @@ function angre() {
 		{:else}
 			<div
 				class="et-rik lit-text"
+				role="textbox"
+				tabindex="0"
 				bind:this={rikel}
 				contenteditable="true"
 				spellcheck="false"
@@ -917,7 +919,7 @@ function angre() {
 		{/if}
 	</div>
 {:else}
-	<div class={cls} onclick={start}>
+	<div class={cls} role="button" tabindex="0" onkeydown={(e) => { if (e.key === 'Enter') start(); }} onclick={start}>
 		{#if value}
 			{@html kind === 'etikett' ? value : litHtml(value)}
 		{:else}

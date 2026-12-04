@@ -104,7 +104,6 @@
 		const rest = malerForType.filter((t) => !erMalFavoritt(t.name));
 		return { favoritter, originaler: rest.filter((t) => erOriginalMal(t)), brukere: rest.filter((t) => !erOriginalMal(t)) };
 	});
-	console.log('[modal-mount] maler=' + app.templates.length + ' nyType=' + nyType + ' filtrert=' + malerForType.length + ' typer=' + app.templates.map((t) => malType(t)).join(','));
 
 	// sørg for at valgt mal passer typen når type byttes. NB: malerForType kan være
 	// stale i denne effekten (oppdateres av en annen $effect) — filtrer direkte på
@@ -1237,7 +1236,8 @@
 					</div>
 					<div class="hd-liste">
 						{#each hdValgteGrupper() as g2 (g2.ledd)}
-							<div class="hd-gruppe" class:sel={hdValgt?.ledd === g2.ledd}
+							<div class="hd-gruppe" role="button" tabindex="0" class:sel={hdValgt?.ledd === g2.ledd}
+								onkeydown={(e) => { if (e.key === 'Enter') e.currentTarget.click(); }}
 								onclick={() => { hdValgt = hdValgt?.ledd === g2.ledd ? null : g2; }}>
 								<span class="hd-gruppe-navn">{g2.ledd}</span>
 								<span class="hd-gruppe-antall">{g2.rader.length}</span>
@@ -1304,7 +1304,8 @@
 				<p class="muted m-velg-hint">Velg målformen malen er skrevet i, eller legg til en ny. Målformen avgjør hvilken mal-liste den vises i.</p>
 				<div class="m-dg-liste">
 					{#each m.former as f (f)}
-						<div class="m-dg-rad" class:sel={m.valgt === f} role="radio" aria-checked={m.valgt === f}
+						<div class="m-dg-rad" class:sel={m.valgt === f} role="radio" tabindex="0" aria-checked={m.valgt === f}
+							onkeydown={(e) => { if (e.key === 'Enter') m.valgt = f; }}
 							onclick={() => { m.valgt = f; }}>
 							<span class="m-dg-navn">{målformLabel(f)}</span>
 						</div>

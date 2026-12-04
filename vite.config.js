@@ -22,8 +22,31 @@ function bibelProxy() {
 	};
 }
 
+const SKJEME_BIB = {
+	'pptxgenjs': 'pptxgenjs',
+	'jsPDF': 'jspdf',
+	'docx': 'docx',
+	'pdfjs-dist': 'pdfjs-dist',
+	'pdfjs-dist/pdf.worker': 'pdfjs-dist/pdf.worker',
+};
+
 export default defineConfig({
 	plugins: [sveltekit(), bibelProxy()],
+	// Bygg-advarselen "chunk over 500 kB" eksportbibliotekene pt langt ned i
+	// egne chunks (de lastes bare når eksporten brukes) — layouten er ellers uendret
+	build: {
+		chunkSizeWarningLimit: 600, // de to største chunks er ~500 kB etter at bibliotekene er splittet
+			output: {
+				manualChunks(id) {
+					if (!id.includes('node_modules')) return undefined;
+					for (const [chunk, navn] of Object.entries(SKJEME_BIB)) {
+						if (id.includes('node_modules/' + navn)) return 'skjerm-' + chunk;
+					}
+					return undefined;
+				}
+			}
+		}
+	},
 	// DEV-modul-flagg: __DEV_MODE__ = true KUN i «npm run build:dev» / «npm run electron:dev»
 	// (VITE_DEV_MODE=1). Publiserte bygg (npm run build / app:mac / CI) har den aldri,
 	// så dev-verktøyene (f.eks. malverktøyet) tree-shakes ut av produksjonsbyggget.
