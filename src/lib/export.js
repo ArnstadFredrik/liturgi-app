@@ -263,6 +263,16 @@ export function buildOutline(svc, showInstr, valg = {}) {
 	// planens slide-tekster per ledd (Eksport legger dem p lysPpt.planTekst):
 	// nummermatching p innhold i stedet for gruppe-indeks, slik at
 	// innledning/avslutning-valgene i visningen ikke forskjutter tallene
+	/** Lysbildemanus-linje: vedleggets slide-nummmer ved leddet ('Vedlegg: navn — slide 14'). */
+	const emittVedleggLysLinje = (si, ii, it, out) => {
+		const vNr = valg.lysbildeTall?.lysPpt?.vedleggs?.[si + ':' + ii];
+		if (!vNr?.length) return;
+		const med = (it.vedlegg ?? []).filter((x) => (x.maal ?? 'skjerm') !== 'print');
+		med.forEach((x, xi) => {
+			if (x.__pn == null || vNr[xi] == null) return;
+			out.push({ text: 'Vedlegg: ' + (x.navn || x.fil) + ' — slide ' + vNr[xi], muted: true });
+		});
+	};
 	const planTekstMap = valg.lysbildeTall?.lysPpt?.planTekst ?? null;
 	const norm = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 60);
 	// ordnet matcher: manuses tekstdeling presenteres sekvensielt, og skal matche
@@ -320,6 +330,7 @@ export function buildOutline(svc, showInstr, valg = {}) {
 				// hode/bibelref-modus: kun overskrift (+ referanse) — men vedlegget
 				// følger leddet uansett innholdsvalget («kun overskrift + vedlegg»)
 				vedleggOut(it);
+				emittVedleggLysLinje(si, ii, it, out);
 				continue;
 			}
 			if (instrAktiv(it, showInstr)) out.push({ text: it.instr, muted: true });
@@ -416,6 +427,7 @@ export function buildOutline(svc, showInstr, valg = {}) {
 			// eksternt innhold (print-mål): bilder inline, øvrig som kryssreferanse;
 			// P-nummeret deles med vedleggskapittelet i exportWord/buildPdfBase64
 			vedleggOut(it);
+			emittVedleggLysLinje(si, ii, it, out);
 		}
 	}
 	return out;
@@ -1033,6 +1045,10 @@ else for (const [gi, grp] of delPptSegs(roleSegments(joined), tekstStorrelse).en
 		// slide før neste emission + blank-logikken håndteres i lysbildeTallFor
 		sist = s.nr;
 	}
+	plan.vedleggSlides = {}; // leddnøkkel -> [slide-nr] (lysbildemanuset viser tallene)
+	for (const s of plan) {
+		if (s.vedlegg && s.nokkel != null) (plan.vedleggSlides[s.nokkel] ??= []).push(s.nr);
+	}
 		// Smart: blank side til slutt hvis siste viste ledd har skjult avslutning
 	// eller det ligger skjulte ledd etter det (fremdeles aldri dobbelt-blank)
 	if (tomModus === 'smart' && (skjulte || forrigeSkjultAvsl) && plan.length && !plan[plan.length - 1].blank) legg({ blank: true });
@@ -1044,6 +1060,20 @@ return plan;
  *  per vers/del). Ledd uten slides (ikke i skjermutvalget): sliden som vises
  *  under det = neste emitterte slide − 1 (blanken foran neste innhold, eller
  *  forrige innholdsslide når tomSlide er av). Ingen slide etter → intet tall. */
+/** '14, 15, 16' -> '14-16' (kun sammenhengende sekvenser komprimeres). */
+export function talkomprimering(nrListe) {
+	if (!nrListe?.length) return '';
+	const ut = [];
+	let fra = nrListe[0], forrige = nrListe[0];
+	for (const n of nrListe.slice(1)) {
+		if (n === forrige + 1) { forrige = n; continue; }
+		ut.push(fra === forrige ? String(fra) : fra + '-' + forrige);
+		fra = forrige = n;
+	}
+	ut.push(fra === forrige ? String(fra) : fra + '-' + forrige);
+	return ut.join(', ');
+}
+
 export function lysbildeTallFor(plan, manuscript, ppt = null) {
 	const tall = {};
 	if (!manuscript?.sections || !plan?.posisjoner) return tall;
@@ -1056,6 +1086,7 @@ export function lysbildeTallFor(plan, manuscript, ppt = null) {
 		(planTekst[s.nokkel] ??= []).push({ n: s.nr, tekst: txt, del: s.del ?? 0 });
 	}
 	Object.defineProperty(tall, 'planTekst', { value: planTekst, enumerable: false });
+	if (plan?.vedleggSlides) Object.defineProperty(tall, 'vedleggs', { value: plan.vedleggSlides, enumerable: false });
 	// pptx-delingsparametere følger med kartet (non-enumerable: påvirker ikke
 	// nøkkeltellingen eller JSON-persistering)
 	if (ppt) Object.defineProperty(tall, 'lysPpt', { value: ppt, enumerable: false });
@@ -1560,8 +1591,10 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 
 	// Eksternt innhold (vedlegg) pr ledd — bilder inline, øvrig som kryssreferanse.
 	// Kjøres også for ledd i 'hode'/bibelref-modus («kun overskrift + vedlegg»).
-	const tegnVedlegg = (it) => {
-		for (const v of (it.__vedleggAv === false ? [] : (it.vedlegg ?? []))) {
+	const tegnVedlegg = (it, nokkel) => {
+		// lysbildemanuset: vedleggs-slidenes numre fra Skjerm-planen (lysbildeTall.lysPpt.vedleggs)
+		const lysVed = valg.lysbildeTall?.lysPpt?.vedleggs?.[nokkel] ?? null;
+		for (const [vi, v] of (it.__vedleggAv === false ? [] : (it.vedlegg ?? [])).entries()) {
 			if (v.type === 'bilde') {
 				const d = valg.vedleggData?.[v.fil];
 				if (d?.data) {
@@ -1572,7 +1605,7 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 					nySideHvisNodvendig(ih + 6);
 					doc.addImage('data:' + (d.mime ?? 'image/png') + ';base64,' + d.data, d.mime?.includes('png') ? 'PNG' : 'JPEG', x0(), y, iw, ih);
 					y += ih + 1.2;
-					skrivLinjer('Bilde: ' + (v.navn ?? v.fil) + (v.notat ? ' — ' + v.notat : ''), { red: true, italics: true, size: S(9.5) });
+					skrivLinjer('Bilde: ' + (v.navn ?? v.fil) + (v.notat ? ' — ' + v.notat : '') + (lysVed?.[vi] != null ? ' — slide ' + lysVed[vi] : ''), { red: true, italics: true, size: S(9.5) });
 					y += 1.5;
 				} else {
 					skrivLinjer('[Bildet ' + (v.fil ?? '') + ' kunne ikke hentes]', { gray: true, italics: true, size: S(9.5) });
@@ -1588,9 +1621,11 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 					doc.addImage(u, u.includes('image/png') ? 'PNG' : 'JPEG', x0(), y, iw, ih);
 					y += ih + 1.2;
 				}
-				skrivLinjer('[Vedlegg ' + (v.type === 'video' ? 'film' : v.type === 'pdf' ? 'dokument' : 'fil') + ' — ' + (v.navn || v.fil) + ']', { red: true, italics: true, size: S(9.5) });
+					if (lysVed?.[vi] != null) { skrivLinjer('Vedlegg: ' + (v.navn || v.fil) + ' — slide ' + lysVed[vi], { gray: true, italics: true, size: S(9.5) }); y += 0.9; }
+				else 				skrivLinjer('[Vedlegg ' + (v.type === 'video' ? 'film' : v.type === 'pdf' ? 'dokument' : 'fil') + ' — ' + (v.navn || v.fil) + ']', { red: true, italics: true, size: S(9.5) });
 			} else {
-				skrivLinjer('[Vedlegg ' + (v.type === 'video' ? 'film' : v.type === 'pdf' ? 'dokument' : 'fil') + ' — ' + (v.navn || v.fil) + ']', { red: true, italics: true, size: S(9.5) });
+					if (lysVed?.[vi] != null) { skrivLinjer('Vedlegg: ' + (v.navn || v.fil) + ' — slide ' + lysVed[vi], { gray: true, italics: true, size: S(9.5) }); y += 0.9; }
+				else 				skrivLinjer('[Vedlegg ' + (v.type === 'video' ? 'film' : v.type === 'pdf' ? 'dokument' : 'fil') + ' — ' + (v.navn || v.fil) + ']', { red: true, italics: true, size: S(9.5) });
 			}
 		}
 	};
@@ -1652,7 +1687,7 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 			if (it.__visInnhold === false) {
 				// hode/bibelref-modus: kun overskrift (+ referanse) — men vedlegget
 				// skal fortsatt komme med («kun overskrift + vedlegg»)
-				tegnVedlegg(it);
+				tegnVedlegg(it, nokkel);
 				continue;
 			}
 			if (instrAktiv(it, showInstr ?? true)) { instrY = y; skrivLinjer(it.instr.replace(/\{\{\/?r\}\}/g, ''), { red: true, italics: true, size: S(9.5) }); y += 1.5; }
@@ -1743,7 +1778,7 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 			// vedleggsbildet oppå den siste tekstlinjen.
 			if (linjeTegnet) y += S(10.5, 'tekst') * 0.48 + 1.1;
 			linjeTegnet = false;
-			tegnVedlegg(it);
+			tegnVedlegg(it, nokkel);
 		}
 		if (spor) spor.push({ type: 'fase', navn: 'p2-seksjon' });
 	}

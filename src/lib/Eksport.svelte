@@ -1398,6 +1398,13 @@ function lagreMeny(e) {
 					(planTekst[s.nokkel] ??= []).push({ n: s.nr, tekst: txt, del: s.del ?? 0 });
 				}
 				Object.defineProperty(tall.lysPpt, 'planTekst', { value: planTekst, enumerable: false });
+				// vedleggs-slidenes numre per ledd (manuset får 'Vedlegg: navn — slide N')
+				const vedTall = {};
+				for (const s of res.plan) {
+					if (!s.vedlegg || s.nokkel == null) continue;
+					(vedTall[s.nokkel] ??= []).push(s.nr);
+				}
+				Object.defineProperty(tall.lysPpt, 'vedleggs', { value: vedTall, enumerable: false });
 				// filnavnet: profilen (Medarbeider) byttes ut med «Lysbildemanus»
 				const base = safeName([o?.date ?? '', o?.name ?? '', 'Lysbildemanus'].filter(Boolean).join(' - '));
 				const innst = {
@@ -1409,7 +1416,10 @@ function lagreMeny(e) {
 					visAvsnittstitler: getInnstP('Medarbeider', 'visAvsnittstitler', true),
 					avstand: getInnstP('Medarbeider', 'avstand', 'normal'),
 					skriftSkala: { hoveddel: 1, ledd: 1, tekst: 1, ...(o?.eksportInnst?.['Medarbeider']?.skriftSkala ?? {}) },
-					lysbildeTall: tall
+					lysbildeTall: tall,
+					// vedleggene følger med også i manuset (samme som Medarbeider-utskriften)
+					vedleggData: await hentVedleggData(true),
+					vedleggThumb: getInnstP('Medarbeider', 'vedleggThumb', false)
 				};
 				if (lysFormater.pdf && isElectron) {
 					const { base64 } = buildPdfBase64(medKopi, getInnst('instr', true), innst);
