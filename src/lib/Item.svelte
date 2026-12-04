@@ -1,6 +1,6 @@
 <script>
 	import { app, markDirty, uid, hentBibelteksterPåNytt } from '$lib/store.svelte.js';
-	import { chooseOneModal, valgModal, fjernFlereModal, adminAltsModal, prompt } from '$lib/modal.svelte.js';
+	import { chooseOneModal, valgModal, vedleggModal, fjernFlereModal, adminAltsModal, prompt } from '$lib/modal.svelte.js';
 	import { bibSokModal } from '$lib/modal.svelte.js';
 	import { toast } from 'svelte-sonner';
 	import { openContextMenu } from '$lib/contextmenu.svelte.js';
@@ -353,6 +353,23 @@
 		}
 	}
 
+	function behandleVedlegg() {
+		vedleggModal(it.vedlegg ?? []);
+	}
+
+	/** 'Eksporter alle profiler' fra kontekstmenyen: Eksport-modulens eksporterAlle,
+	 *  via window-hook så lenge modulen er montert; ellers åpner vi modulen. */
+	function eksporterAlleFra() {
+		if (typeof window !== 'undefined' && window.__eksporterAlle) { window.__eksporterAlle().catch?.(() => { }); return; }
+		app.visning = 'eksport';
+		toast.info('Åpner eksporten — gudstjenesten ligg ikke valgt for eksport ennå.');
+	}
+
+	function slettBekreft() {
+		const navn = it.heading || (it.salmeNr ? 'Salme ' + it.salmeNr : 'leddet');
+		valgModal('Slette leddet?', '«' + navn + '» slettes fra gudstjenesten. Bruk «Fjern fra gudstjenesten» hvis det skal beholdes i dokumentet.', 'Slett', 'Avbryt', () => del());
+	}
+
 	function context(e) {
 		e.preventDefault();
 		const o = app.current;
@@ -366,42 +383,44 @@
 			...(erMal && !o?.__devMal && erOriginalMal(o) ? [{ label: 'Lagre som kopi', action: () => lagreMalSomKopi() }] : []),
 			...(erMal && !o?.__devMal && !erOriginalMal(o) ? [{ label: 'Lagre', action: () => saveCurrent() }] : []),
 			'sep',
-			{ label: 'Flytt opp', action: () => move(-1), disabled: ii === 0 },
-			{ label: 'Flytt ned', action: () => move(1), disabled: ii === items.length - 1 },
+			{ label: 'Flytt opp', disabled: ii === 0, action: () => move(-1) },
+			{ label: 'Flytt ned', disabled: ii === items.length - 1, action: () => move(1) },
 			'sep',
-			{ label: 'Legg til del over', action: () => nyttLedd(0) },
+			{ label: 'Legg til over', action: () => nyttLedd(0) },
+			{ label: 'Legg til under', action: () => nyttLedd(1) },
 			{ label: 'Nytt hovedavsnitt …', action: () => nyttHovedavsnitt() },
-			{ label: 'Legg til del under', action: () => nyttLedd(1) },
-			{ label: 'Hent innhold fra biblioteket …', action: () => hentFraBibliotek('innhold') },
-			{ label: 'Hent ledd fra biblioteket …', action: () => hentFraBibliotek('ledd') },
-			...(erLesningsLedd(it) && !erMal ? [{ label: 'Hent bibeltekster på nytt', action: hentPåNytt }] : []),
+			{ label: 'Hent innhold', submenu: [{ label: 'Hent fra biblioteket …', action: () => hentFraBibliotek('innhold') }] },
+			{ label: 'Hent ledd', submenu: [{ label: 'Hent fra biblioteket …', action: () => hentFraBibliotek('ledd') }] },
+			{ label: 'Vedlegg', submenu: [
+				{ label: 'Legg til vedlegg …', action: () => leggTilVedlegg() },
+				{ label: (it.vedSted === 'foer' ? '✓ ' : '') + 'Før innholdet (som innledning)', action: () => { it.vedSted = it.vedSted === 'foer' ? undefined : 'foer'; markDirty(); } },
+				{ label: (!it.vedSted ? '✓ ' : '') + 'Etter innholdet', action: () => { it.vedSted = undefined; markDirty(); } },
+				{ label: 'Behandle vedlegg …', disabled: !(it.vedlegg ?? []).length, action: behandleVedlegg },
+			]},
+			{ label: 'Endre type …', action: skiftType },
+			...(erLesningsLedd(it) && !erMal ? [{ label: 'Oppdater bibeltekster', action: hentPåNytt }] : []),
+			'sep',
 			{ label: 'Innledning', checked: introAltsLen > 0, action: () => introAltsLen ? fjernGruppe('introAlts', 'selIntro', 'Innledning') : opprettGruppe('introAlts', 'selIntro', 'Innledning') },
 			{ label: 'Avslutning', checked: avslAltsLen > 0, action: () => avslAltsLen ? fjernGruppe('avslutningAlts', 'selAvsl', 'Avslutning') : opprettGruppe('avslutningAlts', 'selAvsl', 'Avslutning') },
-			{ label: 'Eksternt innhold: legg til fil …', action: () => leggTilVedlegg() },
-			{ label: (it.vedSted === 'foer' ? '✓ ' : '') + 'Eksternt innhold: før innholdet (som innledning)', action: () => { it.vedSted = it.vedSted === 'foer' ? undefined : 'foer'; markDirty(); } },
-			{ label: (!it.vedSted ? '✓ ' : '') + 'Eksternt innhold: etter innholdet', action: () => { it.vedSted = undefined; markDirty(); } },
-			{ label: 'Skift type …', action: skiftType },
-			{ label: (it.sideskift ? '✓ Sideskift før dette leddet' : 'Sideskift før dette leddet'), action: () => { it.sideskift = it.sideskift ? undefined : true; markDirty(); } },
-			// instruksjonsfelt med av/på (som innledning/avslutning): teksten
-			// beholdes når feltet er av; 'på' gjenåpner feltet og rydder gamle
-			// whitespace-plassholdere (' ') fra den gamle Legg-til-modellen
 			{ label: (it.instrPaa !== false && (it.instrPaa === true || (it.instr ?? '').trim())) ? 'Instruks: av' : 'Instruks: på', action: () => {
 				const on = it.instrPaa === true || (it.instrPaa == null && (it.instr ?? '').trim());
 				it.instrPaa = !on;
 				if (it.instrPaa && !(it.instr ?? '').trim()) it.instr = '';
 				markDirty();
 			} },
-			'sep',
 			{ label: (o?.visInstr ?? true) ? '✓ Vis instruksjoner' : 'Vis instruksjoner', action: () => { if (o) { o.visInstr = !(o.visInstr ?? true); markDirty(); } } },
 			{ label: (o?.visRoles ?? true) ? '✓ Vis roller' : 'Vis roller', action: () => { if (o) { o.visRoles = !(o.visRoles ?? true); markDirty(); } } },
 			{ label: (o?.visSalmeinfo ?? true) ? '✓ Vis salmeinfo' : 'Vis salmeinfo', action: () => { if (o) { o.visSalmeinfo = !(o.visSalmeinfo ?? true); markDirty(); } } },
 			'sep',
 			{ label: it.enabled ? 'Fjern fra gudstjenesten' : 'Ta med i gudstjenesten', action: toggle },
 			'sep',
-			{ label: 'Eksportér …', action: () => { app.visning = 'eksport'; } },
-			{ label: 'Eksportér aktiv profil', action: () => { app.visning = 'eksport'; window.__eksportKunAktiv = true; } },
+			{ label: 'Eksporter', submenu: [
+				{ label: 'Gå til eksport', action: () => { app.visning = 'eksport'; } },
+				{ label: 'Eksporter alle profiler', action: () => eksporterAlleFra() },
+				{ label: (it.sideskift ? '✓ ' : '') + 'Sideskift før dette leddet', action: () => { it.sideskift = it.sideskift ? undefined : true; markDirty(); } },
+			]},
 			'sep',
-			{ label: 'Slett leddet', action: del, danger: true }
+			{ label: 'Slett leddet', danger: true, action: slettBekreft }
 		]);
 	}
 

@@ -190,6 +190,12 @@ export function valgModal(title, message, okLabel, cancelLabel, ok, onAvbryt) {
 	showModal({ type: 'valg', title, message, okLabel, cancelLabel, ok, onAvbryt });
 }
 
+/** Behandle vedlegg på leddet: navn, målt, notat, vis-fil og fjern.
+ *  Vedleggsobjektene redigeres in-place (samme referanser som i dokumentet). */
+export function vedleggModal(vedlegg) {
+	showModal({ type: 'vedlegg', title: 'Behandle vedlegg', vedlegg, okLabel: 'Lukk' });
+}
+
 /** Manuelt valg av kirkeårsdag. ok(k) med fullt kirkeårsobjekt; onAvbryt kalles ved Avbryt. */
 export function kirkeaarListeModal(dato, ok, onAvbryt) {
 	showModal({ type: 'kirkeaarListe', title: 'Velg kirkeårsdag', dato, ok, onAvbryt });

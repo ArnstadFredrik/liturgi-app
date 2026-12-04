@@ -442,7 +442,7 @@ function lagreMeny(e) {
 		const n = p === 'alle' ? eksporterAlle() : eksporterProfil(p);
 		Promise.resolve(n).catch((e) => toast.error('Klarte ikke eksportere: ' + (e?.message ?? e)));
 	};
-	$effect(() => () => { window.__eksMeny = null; window.__eksTilLedd = null; window.__eksProfilInfo = null; window.__eksByttProfil = null; window.__eksKjor = null; });
+	$effect(() => () => { window.__eksMeny = null; window.__eksTilLedd = null; window.__eksProfilInfo = null; window.__eksporterAlle = null; window.__eksByttProfil = null; window.__eksKjor = null; });
 
 	/** Portal: flytt panel-noden inn i høyre sidemeny (#toc-side) mens eksportvisningen er åpen. */
 	function portal(node, target) {
@@ -1442,6 +1442,7 @@ function lagreMeny(e) {
 	}
 
 
+	window.__eksporterAlle = () => eksporterAlle(); // kontekstmenyen kan eksportere direkt
 	async function eksporterAlle() {
 		if (!o) return;
 		eksporterer = true;

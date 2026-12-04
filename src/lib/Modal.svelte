@@ -2,7 +2,7 @@
 	import { app, applyKirkeaar, finnSkriftlesningSeksjon } from '$lib/store.svelte.js';
 	import { untrack } from 'svelte';
 	import { erMalFavoritt, malAlternativer, secAlternativer } from '$lib/store.svelte.js';
-	import { closeModal, showModal, confirmBox, kirkeaarListeModal, adminAltsModal, bibSokModal, chooseOneModal, valgModal, velgTeksterModal, skriftBokstav,	maalformModal, delerTabellModal, malType } from '$lib/modal.svelte.js';
+	import { closeModal, showModal, confirmBox, kirkeaarListeModal, adminAltsModal, bibSokModal, chooseOneModal, valgModal, vedleggModal, velgTeksterModal, skriftBokstav,	maalformModal, delerTabellModal, malType } from '$lib/modal.svelte.js';
 	import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from '@ui-sdk/svelte/dialog';
 	import DelerTabell from '$lib/DelerTabell.svelte';
 	import FilterDropdown from '$lib/FilterDropdown.svelte';
@@ -644,6 +644,7 @@
 		if (m.type === 'prompt') m.ok(name.trim());
 		else if (m.type === 'nyMal') m.ok(name.trim(), nyMalBase === 'tom' ? null : nyMalBase);
 		else if (m.type === 'confirm' || m.type === 'valg') m.ok();
+		else if (m.type === 'vedlegg') closeModal();
 		else if (m.type === 'lukk') { m.ok(); return; } // onLagre lukker selv (kan bli avbrutt av lagre-dialog)
 		else if (m.type === 'newService') {
 			const opprett = () => {
@@ -796,6 +797,19 @@
 	}
 	// Escape håndteres av ui-sdk Dialog (globalt); Enter forblir lokalt for input-feltene
 	// Dialogen er kontrollert: mount = pen (komponenten remountes pr visning
+	const VED_IKON = { bilde: 'image-outline', video: 'movie-open-outline', lyd: 'music-box-outline', pdf: 'file-pdf-box', pptx: 'paperclip', lenke: 'link-variant', annet: 'paperclip' };
+	function slettVedModal(v, liste) {
+		valgModal('Fjern vedlegget?', '«' + (v.navn || v.fil) + '» fjernes fra gudstjenesten (filen flyttes til papirkurven).', 'Fjern', 'Avbryt', async () => {
+			try { await window.liturgi?.vedleggSlett?.(app.current?.filePath ?? '', v.fil); } catch { }
+			const idx = (liste ?? []).indexOf(v);
+			if (idx >= 0) (liste ?? []).splice(idx, 1);
+			const cur = app.current;
+			if (cur) for (const sec of (cur.sections ?? [])) for (const it of (sec.items ?? [])) {
+				if ((it.vedlegg ?? []).length === 0 && it.vedlegg) delete it.vedlegg;
+			}
+			markDirtyIModal();
+		});
+	}
 	// via {#key} i +page.svelte). Utenfor-klikk avvises: bakgrunnsklikk skal
 	// ikke kaste bort midt-i-en-flyt skjemaer.
 	let apen = $state(true);
@@ -1069,6 +1083,29 @@
 				{/if}
 			{:else if m.type === 'valg'}
 				<p>{m.message}</p>
+			{:else if m.type === 'vedlegg'}
+				<p class="m-hint">Navnet, målet og notatet styrer hvordan vedlegget kommer med i eksporten. Filene ligger i gudstjenestens .filer-mappe.</p>
+				<div class="m-ved-liste">
+					{#each m.vedlegg as v (v.id)}
+						<div class="m-ved-rad">
+							<span class="m-ved-ikon" title={v.type}>{@html mdi(VED_IKON[v.type] ?? 'paperclip', 18)}</span>
+							<div class="m-ved-felter">
+								<input class="m-ved-navn" bind:value={v.navn} placeholder="Navn som vises i eksporten" spellcheck="false" oninput={() => markDirtyIModal()} />
+								<select class="m-ved-maal" bind:value={v.maal} onchange={() => markDirtyIModal()} title="Hvor vedlegget brukes">
+									<option value="skjerm">Skjerm (PPTX)</option>
+									<option value="print">Print (Word/PDF)</option>
+									<option value="begge">Begge</option>
+								</select>
+								<input class="m-ved-notat" bind:value={v.notat} placeholder="Notat (regissørnotat på sliden)" spellcheck="false" oninput={() => markDirtyIModal()} />
+								<span class="m-ved-fil">{v.fil}</span>
+							</div>
+							<div class="m-ved-knapper">
+								<button type="button" class="m-ved-btn" title="Vis filen i Finder" onclick={() => window.liturgi?.vedleggApne?.(app.current?.filePath ?? '', v.fil)}>{@html mdi('eye-outline', 16)}</button>
+								<button type="button" class="m-ved-btn m-ved-slett" title="Fjern fra leddet" onclick={() => slettVedModal(v, m.vedlegg)}>{@html mdi('delete-outline', 16)}</button>
+							</div>
+						</div>
+					{/each}
+				</div>
 			{:else if m.type === 'lukk'}
 				<p>{m.message}</p>
 			{:else if m.type === 'kirkeaarListe'}
