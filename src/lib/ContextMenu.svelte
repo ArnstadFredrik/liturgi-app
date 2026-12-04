@@ -53,7 +53,7 @@
 					{:else if item.submenu}
 						<MenuSub>
 							<MenuSubTrigger class="ctx-item ctx-sub" disabled={item.disabled}>
-								{item.label}<span class="ctx-pil">▸</span>
+								{item.checked ? '✓ ' : ''}{item.label}
 							</MenuSubTrigger>
 							<MenuSubContent class="ctx-menu">
 								{#each item.submenu as sub, j (j)}
