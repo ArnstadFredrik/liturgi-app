@@ -35,7 +35,8 @@ export default defineConfig({
 	// Bygg-advarselen "chunk over 500 kB" eksportbibliotekene pt langt ned i
 	// egne chunks (de lastes bare når eksporten brukes) — layouten er ellers uendret
 	build: {
-		chunkSizeWarningLimit: 600, // de to største chunks er ~500 kB etter at bibliotekene er splittet
+		chunkSizeWarningLimit: 700, // eksportbibliotekene (pptxgenjs/jsPDF/docx/pdf.js) ligger i egne chunks, største er ~660 kB
+		rollupOptions: {
 			output: {
 				manualChunks(id) {
 					if (!id.includes('node_modules')) return undefined;

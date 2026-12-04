@@ -11,7 +11,13 @@
 	import Welcome from '$lib/Welcome.svelte';
 	import Maler from '$lib/Maler.svelte';
 	import Bibliotek from '$lib/Bibliotek.svelte';
-	import Eksport from '$lib/Eksport.svelte';
+	// Eksport-modulen (største bibliotekene) lastes dynamisk for å dele chunk'en
+	let EksportKomp = $state(null);
+	$effect(() => {
+		if (app.visning === 'eksport' || app.visning === 'eksoversikt' || app.visning === '') {
+			import('$lib/Eksport.svelte').then((m) => { EksportKomp = m.default; });
+		}
+	});
 	import EksOversikt from '../lib/EksOversikt.svelte';
 	import Salmer from '$lib/Salmer.svelte';
 	import Oversikt from '$lib/Oversikt.svelte';
@@ -292,7 +298,7 @@
 			<ModulTopp tittel={modul.tittel} faner={modul.faner} aktiv={modul.aktiv} />
 		{/if}
 		{#if app.visning === 'eksport' && app.current}
-			<Eksport />
+			{#if EksportKomp}<EksportKomp />{:else}<p class="muted">Laster eksportmodulen …</p>{/if}
 		{:else if app.visning === 'eksoversikt' && app.current}
 			<EksOversikt />
 		{:else if app.visning === 'maldeler' && app.current && app.kind === 'template'}
