@@ -175,60 +175,18 @@
 		const har = Array.isArray(l) && l.length;
 		const radLabel = (i) => (l[i]?.label || 'Alternativ ' + String.fromCharCode(97 + i));
 		openContextMenu(e.clientX, e.clientY, [
-			// lager-handlinger for maler (dokumentnivå):
-			//  • brukermal → Lagre  • originalmal → Lagre som kopi  • dev-original → Lagre til prosjektet
-			...(erMal && o?.__devMal ? [
-				{ label: 'Lagre til prosjektet', action: () => saveCurrent() },
-				{ label: 'Lagre som kopi', action: () => lagreMalSomKopi() }
+			...(har ? [{ label: 'Administrer alternativer …', action: () => adminAlts(liste, selNokkel) }] : []),
+			...(har ? ['sep'] : []),
+			...(har ? l.map((a, i) => ({
+				label: (selNokkel && it[selNokkel] === i ? '✓ ' : '') + radLabel(i),
+				action: () => { if (selNokkel) it[selNokkel] = i; markDirty(); }
+			})) : []),
+			...(har ? ['sep'] : []),
+			...(!har ? [{ label: 'Opprett «' + label + '»-gruppe', action: () => opprettGruppe(liste, selNokkel, label) }] : []),
+			...(har && (selNokkel === 'selIntro' || selNokkel === 'selAvsl') ? [
+				{ label: 'Fjern hele ' + label.toLowerCase(), action: () => fjernGruppe(liste, selNokkel), danger: true }
 			] : []),
-			...(erMal && !o?.__devMal && erOriginalMal(o) ? [{ label: 'Lagre som kopi', action: () => lagreMalSomKopi() }] : []),
-			...(erMal && !o?.__devMal && !erOriginalMal(o) ? [{ label: 'Lagre', action: () => saveCurrent() }] : []),
-			// 8 seksjoner med skillelinje mellom (ikke før første element):
-			// S1 — flytting
-			{ label: 'Flytt opp', disabled: ii === 0, action: () => move(-1) },
-			{ label: 'Flytt ned', disabled: ii === items.length - 1, action: () => move(1) },
-			'sep',
-			// S2 — oppretting
-			{ label: 'Legg til del', submenu: [
-				{ label: 'Legg til over', action: () => nyttLedd(0) },
-				{ label: 'Legg til under', action: () => nyttLedd(1) },
-				{ label: 'Nytt hovedavsnitt …', action: () => nyttHovedavsnitt() }
-			]},
-			// S3 — henting
-			{ label: 'Hent innhold', submenu: [{ label: 'Hent fra biblioteket …', action: () => hentFraBibliotek('innhold') }] },
-			{ label: 'Hent ledd', submenu: [{ label: 'Hent fra biblioteket …', action: () => hentFraBibliotek('ledd') }] },
-			// S4 — vedlegg, type og bibeltekster
-			{ label: 'Vedlegg', submenu: [
-				{ label: 'Legg til vedlegg …', action: () => leggTilVedlegg() },
-				{ label: 'Behandle vedlegg …', disabled: !(it.vedlegg ?? []).length, action: behandleVedlegg }
-			]},
-			{ label: 'Endre type …', action: skiftType },
-			...(erLesningsLedd(it) && !erMal ? [{ label: 'Oppdater bibeltekster', action: hentPåNytt }] : []),
-			'sep',
-			// S5 — deler hvis karakter (av/på, likt utseende med checkmark for på)
-			{ label: 'Innledning', checked: introAltsLen > 0, action: () => introAltsLen ? fjernGruppe('introAlts', 'selIntro', 'Innledning') : opprettGruppe('introAlts', 'selIntro', 'Innledning') },
-			{ label: 'Avslutning', checked: avslAltsLen > 0, action: () => avslAltsLen ? fjernGruppe('avslutningAlts', 'selAvsl', 'Avslutning') : opprettGruppe('avslutningAlts', 'selAvsl', 'Avslutning') },
-			{ label: 'Instruks', checked: it.instrPaa !== false && (it.instrPaa === true || (it.instr ?? '').trim()), action: () => {
-				const on = it.instrPaa === true || (it.instrPaa == null && (it.instr ?? '').trim());
-				it.instrPaa = !on;
-				if (it.instrPaa && !(it.instr ?? '').trim()) it.instr = '';
-				markDirty();
-			} },
-			'sep',
-			// S6 — visning
-			{ label: (o?.visInstr ?? true) ? '✓ Vis instruksjoner' : 'Vis instruksjoner', action: () => { if (o) { o.visInstr = !(o.visInstr ?? true); markDirty(); } } },
-			{ label: (o?.visRoles ?? true) ? '✓ Vis roller' : 'Vis roller', action: () => { if (o) { o.visRoles = !(o.visRoles ?? true); markDirty(); } } },
-			{ label: (o?.visSalmeinfo ?? true) ? '✓ Vis salmeinfo' : 'Vis salmeinfo', action: () => { if (o) { o.visSalmeinfo = !(o.visSalmeinfo ?? true); markDirty(); } } },
-			'sep',
-			// S7 — fjern/git utvalg
-			{ label: it.enabled ? 'Fjern fra gudstjenesten' : 'Ta med i gudstjenesten', action: toggle },
-			'sep',
-			// S8 — eksport og sletting
-			{ label: 'Eksporter', submenu: [
-				{ label: 'Gå til eksport', action: () => { app.visning = 'eksport'; } },
-				{ label: 'Eksporter alle profiler', action: () => eksporterAlleFra() }
-			]},
-			{ label: 'Slett leddet', danger: true, action: slettBekreft }
+			...(!har ? [{ label: 'Hent fra biblioteket …', action: () => hentGruppeFraBib(liste, selNokkel, label) }] : [])
 		]);
 	}
 
@@ -428,9 +386,11 @@
 			{ label: 'Flytt opp', disabled: ii === 0, action: () => move(-1) },
 			{ label: 'Flytt ned', disabled: ii === items.length - 1, action: () => move(1) },
 			'sep',
-			{ label: 'Legg til over', action: () => nyttLedd(0) },
-			{ label: 'Legg til under', action: () => nyttLedd(1) },
-			{ label: 'Nytt hovedavsnitt …', action: () => nyttHovedavsnitt() },
+			{ label: 'Legg til del', submenu: [
+				{ label: 'Legg til over', action: () => nyttLedd(0) },
+				{ label: 'Legg til under', action: () => nyttLedd(1) },
+				{ label: 'Nytt hovedavsnitt …', action: () => nyttHovedavsnitt() }
+			]},
 			{ label: 'Hent innhold', submenu: [{ label: 'Hent fra biblioteket …', action: () => hentFraBibliotek('innhold') }] },
 			{ label: 'Hent ledd', submenu: [{ label: 'Hent fra biblioteket …', action: () => hentFraBibliotek('ledd') }] },
 			{ label: 'Vedlegg', submenu: [
@@ -442,7 +402,7 @@
 			'sep',
 			{ label: 'Innledning', checked: introAltsLen > 0, action: () => introAltsLen ? fjernGruppe('introAlts', 'selIntro', 'Innledning') : opprettGruppe('introAlts', 'selIntro', 'Innledning') },
 			{ label: 'Avslutning', checked: avslAltsLen > 0, action: () => avslAltsLen ? fjernGruppe('avslutningAlts', 'selAvsl', 'Avslutning') : opprettGruppe('avslutningAlts', 'selAvsl', 'Avslutning') },
-			{ label: (it.instrPaa !== false && (it.instrPaa === true || (it.instr ?? '').trim())) ? 'Instruks: av' : 'Instruks: på', action: () => {
+			{ label: 'Instruks', checked: it.instrPaa !== false && (it.instrPaa === true || (it.instr ?? '').trim()), action: () => {
 				const on = it.instrPaa === true || (it.instrPaa == null && (it.instr ?? '').trim());
 				it.instrPaa = !on;
 				if (it.instrPaa && !(it.instr ?? '').trim()) it.instr = '';
