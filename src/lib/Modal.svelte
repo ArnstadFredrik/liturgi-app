@@ -1084,6 +1084,13 @@
 			{:else if m.type === 'valg'}
 				<p>{m.message}</p>
 			{:else if m.type === 'vedlegg'}
+				{#if m.it}
+				<div class="m-ved-plas" role="radiogroup" aria-label="Plassering">
+					<span>Plassering:</span>
+					<button type="button" role="radio" aria-checked={m.it.vedSted !== 'foer'} class={m.it.vedSted !== 'foer' ? 'm-type-btn sel' : 'm-type-btn'} onclick={() => { m.it.vedSted = undefined; markDirtyIModal(); }}>Etter innholdet</button>
+					<button type="button" role="radio" aria-checked={m.it.vedSted === 'foer'} class={m.it.vedSted === 'foer' ? 'm-type-btn sel' : 'm-type-btn'} onclick={() => { m.it.vedSted = 'foer'; markDirtyIModal(); }}>Før innholdet (som innledning)</button>
+				</div>
+				{/if}
 				<p class="m-hint">Navnet, målet og notatet styrer hvordan vedlegget kommer med i eksporten. Filene ligger i gudstjenestens .filer-mappe.</p>
 				<div class="m-ved-liste">
 					{#each m.vedlegg as v (v.id)}

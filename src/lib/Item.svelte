@@ -354,7 +354,7 @@
 	}
 
 	function behandleVedlegg() {
-		vedleggModal(it.vedlegg ?? []);
+		vedleggModal(it.vedlegg ?? [], it);
 	}
 
 	/** 'Eksporter alle profiler' fra kontekstmenyen: Eksport-modulens eksporterAlle,
@@ -393,8 +393,6 @@
 			{ label: 'Hent ledd', submenu: [{ label: 'Hent fra biblioteket …', action: () => hentFraBibliotek('ledd') }] },
 			{ label: 'Vedlegg', submenu: [
 				{ label: 'Legg til vedlegg …', action: () => leggTilVedlegg() },
-				{ label: (it.vedSted === 'foer' ? '✓ ' : '') + 'Før innholdet (som innledning)', action: () => { it.vedSted = it.vedSted === 'foer' ? undefined : 'foer'; markDirty(); } },
-				{ label: (!it.vedSted ? '✓ ' : '') + 'Etter innholdet', action: () => { it.vedSted = undefined; markDirty(); } },
 				{ label: 'Behandle vedlegg …', disabled: !(it.vedlegg ?? []).length, action: behandleVedlegg },
 			]},
 			{ label: 'Endre type …', action: skiftType },
@@ -417,7 +415,6 @@
 			{ label: 'Eksporter', submenu: [
 				{ label: 'Gå til eksport', action: () => { app.visning = 'eksport'; } },
 				{ label: 'Eksporter alle profiler', action: () => eksporterAlleFra() },
-				{ label: (it.sideskift ? '✓ ' : '') + 'Sideskift før dette leddet', action: () => { it.sideskift = it.sideskift ? undefined : true; markDirty(); } },
 			]},
 			'sep',
 			{ label: 'Slett leddet', danger: true, action: slettBekreft }
