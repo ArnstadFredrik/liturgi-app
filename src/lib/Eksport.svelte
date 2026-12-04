@@ -973,6 +973,13 @@ function lagreMeny(e) {
 		]);
 	}
 	/** Høyreklikkmeny for et ledd (Skjerm): ny manuell side over/under leddet. */
+	/** ':side' per profil — dokument-nivå-sideskift som standard. */
+	function sideNa(it) {
+		const lagret = lesValg(valgProfil());
+		const v = lagret?.[nokkel(it) + ':side'];
+		return v !== undefined ? v : !!it.sideskift;
+	}
+
 	function menyLedd(e, si, ii) {
 		e.preventDefault();
 		const it = o.sections[si]?.items?.[ii];
@@ -990,6 +997,7 @@ function lagreMeny(e) {
 				{ label: 'Ny side under leddet', action: () => nyPptSideVed(slot(si, ii), 'under') }
 			);
 		}
+		punkter.push({ label: (sideNa(it) ? '✓ ' : '') + 'Sideskift før dette leddet', action: () => { settDel(it, ':side', !sideNa(it)); } });
 		openContextMenu(e.clientX, e.clientY, punkter);
 	}
 	function pptZoomTil(v) {
@@ -1145,6 +1153,8 @@ function lagreMeny(e) {
 				it.__visInnhold = kode === 'alt' && ((!erB && lagret?.[it.id + ':t'] !== undefined) ? lagret[it.id + ':t'] : true);
 				// eksternt innhold pr ledd pr profil (':ved' i leddoversikten)
 				it.__vedleggAv = lagret?.[it.id + ':ved'] !== false;
+				// sideskift pr ledd pr profil (':side'); dokument-nivå-verdien er standard
+				it.__sideskift = lagret?.[it.id + ':side'] !== undefined ? lagret[it.id + ':side'] : !!it.sideskift;
 				// per-ledd bibelreferanse: er Bibelreferanse-valgt, skift innholdet til referansen
 				// og legg referansen til overskriften
 				const bref = brProfil ? (brLagret?.[it.id + ':br'] ?? false)

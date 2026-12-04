@@ -797,6 +797,33 @@
 	}
 	// Escape håndteres av ui-sdk Dialog (globalt); Enter forblir lokalt for input-feltene
 	// Dialogen er kontrollert: mount = pen (komponenten remountes pr visning
+	const STD_PROFILER = ['Prest', 'Menighet', 'Medarbeider', 'Skjerm'];
+	function vedProfilerListe() {
+		try {
+			const hook = window.__eksProfilInfo?.()?.profiler ?? [];
+			const doc = Object.keys(app.current?.eksportValg ?? {});
+			return [...new Set([...STD_PROFILER, ...hook, ...doc])];
+		} catch { return [...STD_PROFILER]; }
+	}
+	function vedValgt(v, pro) {
+		if (Array.isArray(v.profiler)) return v.profiler.includes(pro);
+		const m = v.maal ?? 'skjerm';
+		if (m === 'begge') return true;
+		if (m === 'print') return pro !== 'Skjerm';
+		return pro === 'Skjerm';
+	}
+	function vedBytt(v, pro) {
+		const s = new Set(Array.isArray(v.profiler) ? v.profiler
+			: (v.maal ?? 'skjerm') === 'begge' ? ['Prest', 'Menighet', 'Medarbeider', 'Skjerm']
+			: (v.maal ?? 'skjerm') === 'print' ? ['Prest', 'Menighet', 'Medarbeider']
+			: ['Skjerm']);
+		if (s.has(pro)) s.delete(pro); else s.add(pro);
+		v.profiler = [...s];
+		// maal beholdes i sync for eksportbanene
+		v.maal = !v.profiler.length ? 'skjerm' : !v.profiler.includes('Skjerm') ? 'print'
+			: v.profiler.some((x) => x !== 'Skjerm') ? 'begge' : 'skjerm';
+		markDirtyIModal();
+	}
 	const VED_IKON = { bilde: 'image-outline', video: 'movie-open-outline', lyd: 'music-box-outline', pdf: 'file-pdf-box', pptx: 'paperclip', lenke: 'link-variant', annet: 'paperclip' };
 	function slettVedModal(v, liste) {
 		valgModal('Fjern vedlegget?', '«' + (v.navn || v.fil) + '» fjernes fra gudstjenesten (filen flyttes til papirkurven).', 'Fjern', 'Avbryt', async () => {
@@ -1098,11 +1125,12 @@
 							<span class="m-ved-ikon" title={v.type}>{@html mdi(VED_IKON[v.type] ?? 'paperclip', 18)}</span>
 							<div class="m-ved-felter">
 								<input class="m-ved-navn" bind:value={v.navn} placeholder="Navn som vises i eksporten" spellcheck="false" oninput={() => markDirtyIModal()} />
-								<select class="m-ved-maal" bind:value={v.maal} onchange={() => markDirtyIModal()} title="Hvor vedlegget brukes">
-									<option value="skjerm">Skjerm (PPTX)</option>
-									<option value="print">Print (Word/PDF)</option>
-									<option value="begge">Begge</option>
-								</select>
+								<div class="m-ved-profiler" title="Profilene vedlegget er med i">
+									{#each vedProfilerListe() as pro (pro)}
+									<button type="button" class="m-ved-prof" class:sel={vedValgt(v, pro)}
+										onclick={() => vedBytt(v, pro)}>{pro}</button>
+									{/each}
+								</div>
 								<input class="m-ved-notat" bind:value={v.notat} placeholder="Notat (regissørnotat på sliden)" spellcheck="false" oninput={() => markDirtyIModal()} />
 								<span class="m-ved-fil">{v.fil}</span>
 							</div>

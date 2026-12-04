@@ -301,7 +301,7 @@ export function buildOutline(svc, showInstr, valg = {}) {
 		for (let ii = 0; ii < sec.items.length; ii++) {
 			const it = sec.items[ii];
 			if (!it.enabled) continue;
-			if (it.sideskift && !(si === 0 && ii === 0)) out.push({ heading: 'sideskift' });
+			if ((it.__sideskift ?? it.sideskift) && !(si === 0 && ii === 0)) out.push({ heading: 'sideskift' });
 			const nokkel = si + ':' + ii;
 			const lys = valg.lysbildeTall ? valg.lysbildeTall[si + ':' + ii] ?? null : null;
 			const ppt = valg.lysbildeTall?.lysPpt ?? valg.lysbildePpt ?? null;
@@ -1663,7 +1663,7 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 			const it = sec.items[ii];
 			if (!it.enabled) continue;
 			// sideskift: ny side før leddet (Word-fanget i buildOutline-renderen)
-			if (it.sideskift && !(si === 0 && ii === 0)) { doc.addPage(); y = margin; col = 0; }
+			if ((it.__sideskift ?? it.sideskift) && !(si === 0 && ii === 0)) { doc.addPage(); y = margin; col = 0; }
 			const nokkel = si + ':' + ii;
 			const lys = lysTall ? lysTall[nokkel] ?? null : null;
 			// pptx-delingsparametere: uten dem kan ikke manuset speile slidenes

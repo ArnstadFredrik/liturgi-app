@@ -1554,6 +1554,9 @@ html.electron .toc-toggle { top: 5px; right: 12px; }
 .m-ved-btn { padding: 5px; line-height: 0; border-radius: 8px; }
 .m-ved-slett:hover { filter: drop-shadow(0 0 0.35rem rgba(192, 57, 43, 0.55)); }
 .m-ved-plas { display: flex; align-items: center; gap: 8px; font-size: 0.92em; }
+.m-ved-profiler { display: flex; flex-wrap: wrap; gap: 5px; }
+.m-ved-prof { font: inherit; font-size: 0.82em; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--border, rgba(255,255,255,0.18)); opacity: 0.62; }
+.m-ved-prof.sel { opacity: 1; border-color: var(--accent, #c0392b); color: var(--foreground, inherit); }
 /* Av/på-bryter (mac-nativ switch) i Ny-modalen — logikk = checkbox/radio, utseende = switch */
 .avpaa {
 	display: flex;
