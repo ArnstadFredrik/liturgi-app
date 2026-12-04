@@ -461,6 +461,7 @@ function lagreMeny(e) {
 	let innstVersjon = $state(0); // økes ved setInnst — garanterer at forhåndsvisningen re-rendrer
 	let statusTimer = null; // debounca «Oppdatert»-banneret (ingen blink ved raske re-rendringer)
 	$effect(() => {
+		window.__lastEffect = 'eks:pdfSider'; // frys-diagnose
 		innstVersjon; // avhengighet: re-render når sideinnstillingene endres
 		if (aktiv === 'Skjerm') { pdfSider = []; rendrerStatus = ''; return; }
 		if (!o || (app.kind !== 'service' && app.kind !== 'template')) { pdfSider = []; rendrerStatus = ''; return; }
@@ -864,6 +865,7 @@ function lagreMeny(e) {
 	// bygg forhåndsvisningen når Skjerm-profilen er aktiv eller noe endres (live)
 	$effect(() => {
 		if (aktiv !== 'Skjerm') return;
+		window.__lastEffect = 'eks:ppt'; // frys-diagnose
 		// les Skjerm-profilens egne nøkler (følger forhåndsvisningen live ved endring)
 		const SK = 'Skjerm';
 		for (const k of ['tekstSkala', 'tittelSkala', 'visTittel', 'leddtitler', 'justering', 'tomSlide']) getInnstP(SK, k, undefined);
@@ -1259,6 +1261,7 @@ function lagreMeny(e) {
 	// forhåndsvisningen viser akkurat det eksporten gjør
 	let ppData = $state({});
 	$effect(() => {
+		window.__lastEffect = 'eks:ppdata'; // frys-diagnose
 		ppData = {};
 		const filpath = o?.filePath ?? '';
 		const filer = new Set();

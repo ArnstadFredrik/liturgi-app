@@ -365,6 +365,11 @@ function parseLiturgi(raw) {
 		if (!data || !Array.isArray(data.sections)) return null;
 		delete data.__dirty; // gamle filer kan ha flagget bakt inn — åpnes alltid rent
 		data.malForm = data.malForm ?? 'bokmål'; // gamle filer: bokmål er standard
+		// renske eksportvalg-nøkkel-rester fra sett-signatur-bugen (tom nøkkel '')
+		for (const prof of Object.keys(data.eksportValg ?? {})) {
+			const satt = data.eksportValg[prof];
+			if (satt && typeof satt === 'object' && '' in satt) delete satt[''];
+		}
 		return data;
 	} catch {
 		return null;

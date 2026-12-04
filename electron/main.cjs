@@ -1197,7 +1197,7 @@ function createWindow(port) {
 	});
 	win.webContents.on('did-finish-load', () => {
 		splashFase(72, 'Laster visningen …');
-		win.webContents.executeJavaScript(`window.addEventListener('error', (e) => console.error('WINDOW-ERROR:', e.message, e.filename, e.lineno, e.colno, e.error && e.error.stack ? e.error.stack.slice(0, 3000) : '')); window.addEventListener('unhandledrejection', (e) => console.error('WINDOW-REJ:', String(e.reason && e.reason.stack || e.reason).slice(0, 3000)));`).catch(() => {});
+		win.webContents.executeJavaScript(`window.addEventListener('error', (e) => console.error('WINDOW-ERROR:', e.message, e.filename, e.lineno, e.colno, e.error && e.error.stack ? e.error.stack.slice(0, 3000) : '', 'LAST-EFFECT:', window.__lastEffect ?? 'ukjent', 'VISNING:', window.__app?.visning ?? '?')); window.addEventListener('unhandledrejection', (e) => console.error('WINDOW-REJ:', String(e.reason && e.reason.stack || e.reason).slice(0, 3000), 'LAST-EFFECT:', window.__lastEffect ?? 'ukjent'));`).catch(() => {});
 	});
 	win.webContents.on('render-process-gone', (_e, d) => {
 		console.log('[RENDER-PROSESS BORT]', JSON.stringify(d).slice(0, 300));
