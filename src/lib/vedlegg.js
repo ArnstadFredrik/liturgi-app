@@ -6,7 +6,7 @@
 // legacy-fallet beholdes for print, så gamle dokumenter med kun maal
 // ikke mister print-vedleggene før de er rørt i modalen.
 
-export const VED_PROFILER = ['Prest', 'Menighet', 'Medarbeider', 'Skjerm'];
+export const VED_PROFILER = ['Prest', 'Medarbeider', 'Menighet', 'Skjerm']; // samme rekkefølge som eksportmodulen
 
 /** Er vedlegget v med i profilen p? */
 export function vedleggProfil(v, p) {

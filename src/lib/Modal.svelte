@@ -12,7 +12,7 @@
 	import EditableText from '$lib/EditableText.svelte';
 	import { litHtml } from '$lib/lit.js';
 	import { mdi } from '$lib/mdi.js';
-	import { vedleggProfilSett, vedleggSetProfil } from '$lib/vedlegg.js';
+	import { vedleggProfilSett, vedleggSetProfil, VED_PROFILER } from '$lib/vedlegg.js';
 	import { lookupKirkeaar, hentTekster, kirkeaarDager, lesTeksterCache } from '$lib/kirkeaar.js';
 
 	const m = $derived(app.modal);
@@ -797,7 +797,7 @@
 	}
 	// Escape håndteres av ui-sdk Dialog (globalt); Enter forblir lokalt for input-feltene
 	// Dialogen er kontrollert: mount = pen (komponenten remountes pr visning
-	const STD_PROFILER = ['Prest', 'Menighet', 'Medarbeider', 'Skjerm'];
+	const STD_PROFILER = VED_PROFILER; // samme rekkefølge som eksportmodulen
 	function vedProfilerListe() {
 		try {
 			const hook = window.__eksProfilInfo?.()?.profiler ?? [];
