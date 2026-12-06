@@ -2,6 +2,7 @@ import { Document, Packer, Paragraph, TextRun, HeadingLevel, Footer, PageNumber,
 import PptxGenJS from 'pptxgenjs';
 import JSZip from 'jszip';
 import { jsPDF } from 'jspdf';
+import { vedleggProfil } from './vedlegg.js';
 import { leddTekst, salmeTekst, erPlassholderTekst } from './lit.js';
 
 const ROLE_RE = /^((?:L|ML|M|A|KA|K|L\/ML|ML\/L|L\/M|KA\/L))(\s*\|)(.*)$/;
@@ -241,10 +242,13 @@ function lagGruppeMapper() {
 export function buildOutline(svc, showInstr, valg = {}) {
 	const out = [];
 	let vedPn = 0;
+	// profil-filter pr vedlegg (klonMedValg setter __eksProfil; direkte kall = legacy, alle med)
+	const vedPro = svc?.__eksProfil ?? null;
+	const medIFeil = (v) => !vedPro || vedleggProfil(v, vedPro);
 	/** Eksternt innhold pr ledd — kjøres også for hode/bibelref-ledd
 	 *  (vedlegget er SELVSTENDIG av innholdsvalget, styres kun av ':ved'). */
 	const vedleggOut = (it) => {
-		for (const v of (it.__vedleggAv === false ? [] : (it.vedlegg ?? []))) {
+		for (const v of (it.__vedleggAv === false ? [] : (it.vedlegg ?? [])).filter(medIFeil)) {
 			const thumb = !!valg.vedleggThumb;
 			if (v.type === 'bilde') {
 				v.__pn = ++vedPn;
@@ -267,7 +271,7 @@ export function buildOutline(svc, showInstr, valg = {}) {
 	const emittVedleggLysLinje = (si, ii, it, out) => {
 		const vNr = valg.lysbildeTall?.lysPpt?.vedleggs?.[si + ':' + ii];
 		if (!vNr?.length) return;
-		const med = (it.vedlegg ?? []).filter((x) => (x.maal ?? 'skjerm') !== 'print');
+		const med = (it.vedlegg ?? []).filter((x) => vedleggProfil(x, 'Skjerm'));
 		med.forEach((x, xi) => {
 			if (x.__pn == null || vNr[xi] == null) return;
 			out.push({ text: 'Vedlegg: ' + (x.navn || x.fil) + ' — slide ' + vNr[xi], muted: true });
@@ -931,14 +935,14 @@ export function byggSlidePlan(svc, valg = {}) {
 	const emitVedlegg = (it, nokkel = null) => {
 		if (it.__vedleggAv === false) return; // ':ved' i leddoversikten
 		for (const v of (it.vedlegg ?? [])) {
-			if ((v.maal ?? 'skjerm') === 'print') continue;
+			if (!vedleggProfil(v, 'Skjerm')) continue; // profilvalget (modalen)styrer
 			// nokkel med: vedleggsslides fører til leddets lysbildetall i manuset
 			legg({ big: false, blank: false, vedlegg: v, nokkel, segs: [], notat: v.notat ?? '' });
 		}
 	};
 	/** Vil leddet gi vedleggs-slides på Skjerm nå? (mål «print» er ikke for PPTX.) */
 	const harVedleggSkjerm = (it) => it.__vedleggAv !== false &&
-		(it.vedlegg ?? []).some((v) => (v.maal ?? 'skjerm') !== 'print');
+		(it.vedlegg ?? []).some((v) => vedleggProfil(v, 'Skjerm'));
 	legg({ big: true, segs: svc.name + (svc.date ? '\n' + nlDate(svc.date) : '') + (svc.kirkeaar ? '\n' + svc.kirkeaar.name : ''), notat: '' });
 	for (const ekstra of (valg.ekstra ?? [])) {
 		if ((ekstra?.etter ?? '') === '') emitEkstra(ekstra);
@@ -1347,6 +1351,7 @@ export async function exportPptx(svc, valg = {}, tilDisk = false) {
  *  valg.hefte: kompakt 4-siders modus (menighetsprogram som brettes) — mindre skrift,
  *  strammere mellomrom og smalere marg. */
 export function buildPdfBase64(svc, showInstr, valg = {}) {
+	const vedPro = svc?.__eksProfil ?? null; // profil-filter pr vedlegg (print/word-klonen)
 	const skriftSkala = { hoveddel: 1, ledd: 1, tekst: 1, ...(valg.skriftSkala ?? {}) }; // manuell fontjustering (forhåndsvisning + eksport)
 	const a5 = valg.storrelse === 'A5';
 	const hefte = !!valg.hefte;
@@ -1594,7 +1599,7 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 	const tegnVedlegg = (it, nokkel) => {
 		// lysbildemanuset: vedleggs-slidenes numre fra Skjerm-planen (lysbildeTall.lysPpt.vedleggs)
 		const lysVed = valg.lysbildeTall?.lysPpt?.vedleggs?.[nokkel] ?? null;
-		for (const [vi, v] of (it.__vedleggAv === false ? [] : (it.vedlegg ?? [])).entries()) {
+		for (const [vi, v] of (it.__vedleggAv === false ? [] : (it.vedlegg ?? [])).filter((v) => !vedPro || vedleggProfil(v, vedPro)).entries()) {
 			if (v.type === 'bilde') {
 				const d = valg.vedleggData?.[v.fil];
 				if (d?.data) {

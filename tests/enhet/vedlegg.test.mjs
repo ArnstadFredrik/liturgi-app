@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { byggSlidePlan, lysbildeTallFor, byggPdfSider } from '../../src/lib/export.js';
+import { vedleggProfil, vedleggSetProfil } from '../../src/lib/vedlegg.js';
 
 const TREKK = (vedlegg, over = {}) => ({
 	name: 'T', date: '',
@@ -141,4 +142,58 @@ test('vedlegg: print-session beholder sidens aspektforhold (pw/ph)', () => {
 	const sider = byggPdfSider(svc, false, { storrelse: 'A4', vedleggData: d }).sider;
 	const op = sider.flatMap((s) => s.ops.filter((op2) => op2.type === 'bilde'))[0];
 	assert.ok(Math.abs(op.h / op.w - 1684 / 1190) < 0.01, 'aspekt ' + (op.h / op.w).toFixed(3));
+});
+
+// —— profil-modellen (v.profiler) + synk med eksportprofilene ——
+
+test('vedlegg: profiler-array styrer — modalens valg gjelder både skjerm og print', () => {
+	const v1 = { id: 'v1', fil: 'a.png', type: 'bilde', profiler: ['Skjerm'] };
+	assert.ok(vedleggProfil(v1, 'Skjerm'));
+	assert.ok(!vedleggProfil(v1, 'Menighet'), 'ikke i Menighet');
+	const v2 = { id: 'v2', fil: 'b.png', type: 'bilde', profiler: ['Menighet'] };
+	assert.ok(!vedleggProfil(v2, 'Skjerm'), 'ikke på lysbildene');
+	assert.ok(vedleggProfil(v2, 'Menighet'));
+});
+
+test('vedlegg: legacy maal fortsatt lenient for print (gamle dokumenter)', () => {
+	const v = { id: 'v1', fil: 'a.png', type: 'bilde', maal: 'skjerm' };
+	assert.ok(vedleggProfil(v, 'Skjerm'));
+	assert.ok(vedleggProfil(v, 'Prest'), 'print tok med alle før profil-modellen');
+	assert.ok(!vedleggProfil({ ...v, maal: 'print' }, 'Skjerm'));
+});
+
+test('vedlegg: vedleggSetProfil holder profiler og maal i sync begge veier', () => {
+	const v = { id: 'v1', fil: 'a.png', type: 'bilde', maal: 'skjerm' };
+	vedleggSetProfil(v, 'Menighet', true);
+	assert.deepEqual([...new Set(v.profiler)].sort(), ['Menighet', 'Skjerm']);
+	assert.equal(v.maal, 'begge');
+	vedleggSetProfil(v, 'Skjerm', false);
+	assert.deepEqual(v.profiler, ['Menighet']);
+	assert.equal(v.maal, 'print');
+});
+
+test('vedlegg: profiler uten Skjerm gir ingen vedleggs-slides i skjerm-planen', () => {
+	const v = { id: 'v1', navn: 'B', fil: 'b.png', type: 'bilde', profiler: ['Menighet'], notat: '' };
+	const plan = byggSlidePlan(TREKK([v]), { tomSlideModus: 'av', tekstSkala: 1 });
+	assert.equal(plan.filter((p) => p.vedlegg).length, 0);
+});
+
+test('vedlegg: print-banen respekterer __eksProfil fra klonen (profil-filter)', () => {
+	const vSkjerm = { id: 'v1', navn: 'Bare skjerm', fil: 's.pdf', type: 'pdf', profiler: ['Skjerm'], notat: '' };
+	const vMenighet = { id: 'v2', navn: 'Menighet', fil: 'm.pdf', type: 'pdf', profiler: ['Menighet'], notat: '' };
+	const svc = { name: 'T', date: '', sections: [{ title: 'I', items: [
+		{ id: 'x1', type: 'tekst', enabled: true, heading: 'A', text: 'Første.', alts: [], vedlegg: [vSkjerm, vMenighet] },
+	] }] };
+	const data = { 's.pdf': { sider: ['data:image/jpeg;base64,AAAA'] }, 'm.pdf': { sider: ['data:image/jpeg;base64,BBBB'] } };
+	// Menighet-profilen: bare vMenighet
+	const menighet = byggPdfSider({ ...svc, __eksProfil: 'Menighet' }, false, { storrelse: 'A4', vedleggData: data }).sider;
+	const opsMen = menighet.flatMap((s) => s.ops.filter((op) => op.type === 'bilde'));
+	assert.equal(opsMen.length, 1, 'kun Menighet-vedlegget i Menighet-profilen');
+	// Skjerm-profilen: bare vSkjerm
+	const skjerm = byggPdfSider({ ...svc, __eksProfil: 'Skjerm' }, false, { storrelse: 'A4', vedleggData: data }).sider;
+	const opsSkj = skjerm.flatMap((s) => s.ops.filter((op) => op.type === 'bilde'));
+	assert.equal(opsSkj.length, 1, 'kun Skjerm-vedlegget i Skjerm-profilen');
+	// uten __eksProfil (direkte kall/legacy): alle med
+	const alle = byggPdfSider(svc, false, { storrelse: 'A4', vedleggData: data }).sider;
+	assert.equal(alle.flatMap((s) => s.ops.filter((op) => op.type === 'bilde')).length, 2);
 });

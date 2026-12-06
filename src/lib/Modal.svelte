@@ -12,6 +12,7 @@
 	import EditableText from '$lib/EditableText.svelte';
 	import { litHtml } from '$lib/lit.js';
 	import { mdi } from '$lib/mdi.js';
+	import { vedleggProfilSett, vedleggSetProfil } from '$lib/vedlegg.js';
 	import { lookupKirkeaar, hentTekster, kirkeaarDager, lesTeksterCache } from '$lib/kirkeaar.js';
 
 	const m = $derived(app.modal);
@@ -805,22 +806,19 @@
 		} catch { return [...STD_PROFILER]; }
 	}
 	function vedValgt(v, pro) {
-		if (Array.isArray(v.profiler)) return v.profiler.includes(pro);
-		const m = v.maal ?? 'skjerm';
-		if (m === 'begge') return true;
-		if (m === 'print') return pro !== 'Skjerm';
-		return pro === 'Skjerm';
+		return vedleggProfilSett(v).has(pro);
 	}
 	function vedBytt(v, pro) {
-		const s = new Set(Array.isArray(v.profiler) ? v.profiler
-			: (v.maal ?? 'skjerm') === 'begge' ? ['Prest', 'Menighet', 'Medarbeider', 'Skjerm']
-			: (v.maal ?? 'skjerm') === 'print' ? ['Prest', 'Menighet', 'Medarbeider']
-			: ['Skjerm']);
-		if (s.has(pro)) s.delete(pro); else s.add(pro);
-		v.profiler = [...s];
-		// maal beholdes i sync for eksportbanene
-		v.maal = !v.profiler.length ? 'skjerm' : !v.profiler.includes('Skjerm') ? 'print'
-			: v.profiler.some((x) => x !== 'Skjerm') ? 'begge' : 'skjerm';
+		const pa = !vedleggProfilSett(v).has(pro);
+		vedleggSetProfil(v, pro, pa);
+		// speil til eksporten: aktivering av en profil i modalen tar ':ved'-borten
+		// (eksportValg) tilbake til 'med' for den profilen
+		if (pa && m.it) {
+			const cur = app.current;
+			if (cur?.eksportValg?.[pro] && cur.eksportValg[pro][m.it.id + ':ved'] === false) {
+				cur.eksportValg[pro][m.it.id + ':ved'] = true;
+			}
+		}
 		markDirtyIModal();
 	}
 	const VED_IKON = { bilde: 'image-outline', video: 'movie-open-outline', lyd: 'music-box-outline', pdf: 'file-pdf-box', pptx: 'paperclip', lenke: 'link-variant', annet: 'paperclip' };

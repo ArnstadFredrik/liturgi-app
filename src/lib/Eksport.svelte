@@ -4,6 +4,7 @@
 	import { saveCurrent, saveCurrentToFile } from '$lib/fileio.svelte.js';
 	import { rasteriserPdf, exportWord, exportPptx, buildPdfBase64, byggSlidePlan, byggPdfSider, nlDate, safeName, roleSegments, splitChunks, delPptSider, delPptSegs, flytAvsnitt, stripNotat, lysbildeTallFor } from '$lib/export.js';
 	import { lookupKirkeaar } from '$lib/kirkeaar.js';
+	import { vedleggProfil, vedleggSetProfil } from '$lib/vedlegg.js';
 	import { tilKode, lesKode, kodeFor, standardFor, skrivKode, nesteKode, speilInnhold } from '$lib/eksport-valg.js';
 	import { prompt } from '$lib/modal.svelte.js';
 	import { openContextMenu } from '$lib/contextmenu.svelte.js';
@@ -635,7 +636,10 @@ function lagreMeny(e) {
 	function visVed(si, ii, it) {
 		if (it && it.enabled === false) return false;
 		const v = lesValg(valgProfil())?.[nokkel(it) + ':ved'];
-		return v !== undefined ? v : true;
+		if (v === false) return false;
+		// profilvalget i Behandle vedlegg-modalen: vedlegget må være med i AKTIV profil
+		const vs = it.vedlegg ?? [];
+		return !vs.length || vs.some((x) => vedleggProfil(x, valgProfil()));
 	}
 
 	function visDel(si, ii, d, it) {
@@ -1106,6 +1110,8 @@ function lagreMeny(e) {
 		// cwd for vedleggslesing: filePath strippedes av JSON-replaceren, så
 		// runtime-basen må overføres særskilt (vedlegg: sidekatalogen)
 		kopi.__vedleggBase = svc?.filePath ?? '';
+		// profilnavnet trengs for vedleggs-profil-filteret (print/word)
+		kopi.__eksProfil = profil;
 		// lagrede valg i filen går foran øktens midlertidige valg.
 		// brProfil (pptx → Skjerm): SKJERM-profilens visning er styrende for
 		// alle per-ledd valg (hovedboks, innhold, innledning/avslutning, bibelref)
@@ -1180,7 +1186,7 @@ function lagreMeny(e) {
 					// Leddet vises fortsatt på Skjerm når vedleggene følger — da skal ikke
 					// Smart sette blank FØR leddet (vedlegget blir «første» lysbilde)
 					const bareVedlegg = it.__vedleggAv !== false &&
-						(it.vedlegg ?? []).some((v) => (v.maal ?? 'skjerm') !== 'print');
+						(it.vedlegg ?? []).some((v) => vedleggProfil(v, 'Skjerm'));
 					if (it.introAlts?.length) { it.introAlts = []; it.__skjultIntro = !bareVedlegg; }
 					if (it.avslutningAlts?.length) { it.avslutningAlts = []; it.__skjultAvsl = true; }
 				}
@@ -1670,7 +1676,7 @@ function lagreMeny(e) {
 																				{#if (it.vedlegg ?? []).length}
 										<button type="button" class="eksport-innhold-indi" class:av={!visVed(si, ii, it)}
 											title={visVed(si, ii, it) ? 'Eksternt innhold er med i eksporten for denne profilen — klikk for å ta det bort' : 'Eksternt innhold er ikke med for dette leddet i eksporten — klikk for å ta det med'}
-											onclick={() => settDel(it, ':ved', !visVed(si, ii, it))}>
+											onclick={() => { const ny = !visVed(si, ii, it); settDel(it, ':ved', ny); if (ny) for (const v of (it.vedlegg ?? [])) vedleggSetProfil(v, valgProfil(), true); }}>
 											{@html mdi('paperclip')}
 											<span>{visVed(si, ii, it) ? ('Vedlegg med' + ((it.vedlegg ?? []).length > 1 ? ' (' + it.vedlegg.length + ')' : '')) : 'Vedlegg uten'}</span>
 										</button>
