@@ -52,3 +52,21 @@ leser, er det editoren viser):
 | Verktøylinjens md-imantipulering avbryter undo/vim-historikk | Vi måler per knapp; hvis avvik, å ferr stegne til en kompakt tagdialog med dialogen ('gjør alt gjennom innstilling) |
 | lit.js-paritet når chips rendres | Regresjon 9.5 må står her |
 | Eksport (lit.js) endrer seg av litEnd videre | lit.js holdes THE kilden; innstilling om intern bruk må ikke endre den |
+
+## Fase 9.7 levert (8fdb130): alle liturgi-markører i WYSIWYG + autocomplete
+
+- @COPYRIGHT/@c: linjemerke lit-copyright, prefiks skjult i WYSIWYG, ©-chip.
+- @n-kortformen skjules i WYSIWYG (var bare @NOTAT).
+- Sammensatte roller (L/ML, ML/L, L/M, KA/L, P, Prek): lit-rolle + skjul,
+  regexen speiler lit.js (lengste alternativ først).
+- Chips (9.1) levert: Bibelref/Notis/Instruks/©/Refreng ↓/Refreng slutt ↑ som
+  Decoration.widget ved linjeslutt — aldri del av doc, uteblir på rå
+  markørlinjen i hybrid.
+- Plugin: @codemirror/autocomplete (offisiell suite). cm6-fulfor.js =
+  CompletionSource (node-testbar): '@', '{{', BIB/FOT, stor bokstav → rolle.
+  Eksterne WYSIWYG-pakker vurdert og avvist (React/vanilla-bundet, dupliserer
+  in-house-dekorasjonsmønsteret): @latentic/live-markdown-core,
+  @plannotator/atomic-editor, codemirror-markdown-canvas.
+- Verktøylinje: ©-knapp; PREF-stripping dekker alle prefiksformer.
+- Verifisering: 164/164 enhetstester, svelte-check 0 feil, bygg ok.
+  Mac-runde: npm run app:mac + klikk-gjennom-kontroll av autocomplete/chips.
