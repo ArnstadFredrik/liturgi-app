@@ -43,9 +43,11 @@
 	/** Chip-widget (fase 9.1): visnings-etikett parallell lit.js (fotnote/
 	 *  notat/copyright/refreng-badges). Kun dekorasjon — aldri del av doc. */
 	class ChipWidget {
-		constructor(tekst, klasse) { this.t = tekst; this.k = klasse; }
-		toDOM() { const s = document.createElement('span'); s.className = 'cm-chip ' + (this.k || ''); s.textContent = this.t; return s; }
-		eq(o) { return o.t === this.t && o.k === this.k; }
+		constructor(tekst, klasse, tittel) { this.t = tekst; this.k = klasse; this.ti = tittel || ''; }
+		toDOM() { const s = document.createElement('span'); s.className = 'cm-chip ' + (this.k || ''); s.textContent = this.t; if (this.ti) s.title = this.ti; return s; }
+		eq(o) { return o.t === this.t && o.k === this.k && o.ti === this.ti; }
+		// klikk går til editoren (caret plasseres i linjen) — badget er aldri redigerbart
+		ignoreEvent() { return false; }
 	}
 	function bygg(state, hybridModus) {
 		const linje = state.selection.main.head;
@@ -59,7 +61,8 @@
 		// (try/catch tyste og klippet skjul-dekorene — derav synlige merker).
 		const deko = [];
 		for (const m of nm) {
-			if (m.chip) deko.push(Decoration.widget({ widget: new ChipWidget(m.chip, m.cklasse), side: 10 }).range(m.from));
+			// side: -10 = badget flyter FØR (skjulte) prefikset — det bærer markøren i teksten uten å være ren tekst
+			if (m.chip) deko.push(Decoration.widget({ widget: new ChipWidget(m.chip, m.cklasse, m.tittel), side: -10 }).range(m.from));
 			if (!m.klasse) continue;
 			// @codemirror/view docs: replace UTEN widget skjuler rekkevidden
 			// helt — uavhengig av CSS. Farge-klasser beholder mark.

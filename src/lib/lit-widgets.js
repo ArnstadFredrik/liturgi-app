@@ -186,8 +186,19 @@ const CHIPS = {
 	'refreng-slutt': { tekst: 'Refreng slutt ↑', cklasse: 'lit-refreng' },
 };
 
-/** Chip-markør for linjen: {from: pos, to: pos, chip, cklasse} — rendres
- *  som Decoration.widget på slutten av linjen (aldrig del av dokumentet). */
+/** Chip-markør for linjen: {from: pos, to: pos, chip, cklasse}.
+ *  Chipsen FLYTER i teksten der prefiksen begynner (linjestart) og er
+ *  Decoration.widget — aldri del av dokumentet, kan ikke slettes og
+ *  går ikke i stykker ved redigering (i motsetning til gamle modulens
+ *  tekst-badges). Hover-tittel forklarer markøren. */
+const CHIP_TITTEL = {
+	notat: 'Instruksjon — lagres som @NOTAT-linje',
+	bibelref: 'Bibelreferanse — lagres som BIBELREF | linje',
+	fotnote: 'Tekstnotis — lagres som FOTNOTE | linje',
+	copyright: 'Salmeinfo — lagres som @COPYRIGHT | linje',
+	'refreng-start': 'Refreng — blokken er kursivert i visning og eksport',
+	'refreng-slutt': 'Slutten på refrengblokken',
+};
 function litChip(linje, off, slutt) {
 	let t = null;
 	if (/^\s*@(?:NOTAT|n)\b/.test(linje)) t = 'notat';
@@ -198,7 +209,7 @@ function litChip(linje, off, slutt) {
 	else if (/^\s*\{\{\s*\/\s*refreng\s*\}\}/.test(linje)) t = 'refreng-slutt';
 	if (!t) return null;
 	const c = CHIPS[t];
-	return { from: slutt, to: slutt, chip: c.tekst, cklasse: c.cklasse };
+	return { from: off, to: off, chip: c.tekst, cklasse: c.cklasse, tittel: CHIP_TITTEL[t] };
 }
 
 /** Bakoverkompatiblitet med Cm6Kilde.svelte sin tidligere import. */
