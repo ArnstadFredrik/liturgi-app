@@ -38,7 +38,7 @@
 			const l0 = v.indexOf('\n', ev); const linjeSlutt = l0 === -1 ? v.length : l0;
 			const linje = v.slice(linjeStart, linjeSlutt);
 			for (const k of knapper) {
-				if (k.id === 'rolle') k.on = linje.startsWith('{{r}}') || /^(ML|P|KA|K|M|A|Prek|L)\s*\|/.test(linje);
+				if (k.id === 'rolle') k.on = linje.startsWith('{{r}}') || /^(Prek|L\/ML|ML\/L|L\/M|KA\/L|ML|KA|L|K|M|A|P)\s*\|/.test(linje);
 				else if (k.id === 'fett') k.on = v.slice(s - 2, s) === '**' && v.slice(ev, ev + 2) === '**';
 				else if (k.id === 'kursiv') k.on = v.slice(s - 1, s) === '*' && v.slice(ev, ev + 1) === '*';
 				else if (k.id === 'hevet') k.on = v.slice(s - 2, s) === '^{' && v.slice(ev, ev + 1) === '}';
@@ -46,6 +46,7 @@
 				else if (k.id === 'bibelref') k.on = linje.startsWith('BIBELREF | ');
 				else if (k.id === 'fotnote') k.on = linje.startsWith('FOTNOTE | ');
 				else if (k.id === 'notat') k.on = /^@(N|n)OTAT ?/.test(linje);
+				else if (k.id === 'copyright') k.on = /^@(?:COPYRIGHT|copyright|c)\b/.test(linje);
 				else if (k.id === 'refreng') k.on = v.lastIndexOf('{{refreng}}', s) > -1 && v.indexOf('{{/refreng}}', s) > s;
 			}
 		} catch {}
@@ -93,12 +94,12 @@
 			}
 		} else if (cmd === 'liste') {
 			// ny prefiks overtar gamle (editableTekst-mønsteret)
-			const PREF = /^(BIBELREF \| |FOTNOTE \| |@NOTAT ?|- |)/;
+			const PREF = /^(BIBELREF \| |FOTNOTE \| |@(?:COPYRIGHT|copyright|c)\b ?\|? ?|@NOTAT ?|- |)/;
 			const ren = linje.replace(PREF, '');
 			ny = v.slice(0, linjeStart) + (linje.startsWith('- ') ? '' : '- ') + ren + v.slice(linjeSlutt);
 			nySel = { s: linjeStart + 2, ev: linjeSlutt + 2 };
 		} else if (cmd === 'fotnote') {
-			const PREF = /^(BIBELREF \| |FOTNOTE \| |@NOTAT ?|- |)/;
+			const PREF = /^(BIBELREF \| |FOTNOTE \| |@(?:COPYRIGHT|copyright|c)\b ?\|? ?|@NOTAT ?|- |)/;
 			if (linje.startsWith('FOTNOTE | ')) {
 				ny = v.slice(0, linjeStart) + linje.replace(/^FOTNOTE \| /, '') + v.slice(linjeSlutt);
 				nySel = { s: linjeStart, ev: linjeStart };
@@ -117,12 +118,12 @@
 				ny = v.slice(0, linjeStart) + '{{r}}' + linje + '{{/r}}' + v.slice(linjeSlutt);
 				nySel = { s: linjeStart + 4, ev: linjeSlutt + 4 };
 			}
-		} else if (cmd === 'bibelref' || cmd === 'notat') {
-			const pref = cmd === 'bibelref' ? 'BIBELREF | ' : '@NOTAT ';
-			const prefNokel = cmd === 'bibelref' ? 'BIBELREF |' : '@NOTAT';
+		} else if (cmd === 'bibelref' || cmd === 'notat' || cmd === 'copyright') {
+			const pref = cmd === 'bibelref' ? 'BIBELREF | ' : cmd === 'copyright' ? '@COPYRIGHT | ' : '@NOTAT ';
+			const prefNokel = cmd === 'bibelref' ? 'BIBELREF |' : cmd === 'copyright' ? '@COPYRIGHT' : '@NOTAT';
 			const PREF = /^(BIBELREF \| |FOTNOTE \| |@NOTAT ?|- |)/;
 			if (linje.startsWith(prefNokel)) {
-				ny = v.slice(0, linjeStart) + linje.replace(/^(BIBELREF \| |FOTNOTE \| |@NOTAT ?|- )/, '') + v.slice(linjeSlutt);
+				ny = v.slice(0, linjeStart) + linje.replace(/^(BIBELREF \| |FOTNOTE \| |@(?:COPYRIGHT|copyright|c)\b ?\|? ?|@NOTAT ?|- )/, '') + v.slice(linjeSlutt);
 				nySel = { s: linjeStart, ev: linjeStart };
 			} else {
 				const ren = linje.replace(PREF, '');
@@ -157,6 +158,7 @@
 		{ id: 'bibelref', on: false, ikon: mdi('book-open-variant', 15), tittel: 'Bibelreferanse (BIBELREF | )', handling: () => verktoy('bibelref') },
 		{ id: 'fotnote', on: false, ikon: mdi('script-text-outline', 15), tittel: 'Liten tekstnotis (FOTNOTE | )', handling: () => verktoy('fotnote') },
 		{ id: 'notat', on: false, ikon: mdi('comment-quote-outline', 15), tittel: 'Notat (@NOTAT )', handling: () => verktoy('notat') },
+		{ id: 'copyright', on: false, ikon: mdi('copyright', 15), tittel: 'Salmeinfo (© @COPYRIGHT | )', handling: () => verktoy('copyright') },
 	]);
 
 	function done() {

@@ -10,6 +10,8 @@
 	import { EditorView, keymap, lineNumbers, Decoration, ViewPlugin, drawSelection } from '@codemirror/view';
 	import { Compartment, RangeSetBuilder, Prec } from '@codemirror/state';
 	import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+	import { autocompletion } from '@codemirror/autocomplete';
+	import { litFulfor } from './cm6-fulfor.js';
 	import { litDekorasjoner, litHybridMerker } from './lit-widgets.js';
 	import { vim } from '@replit/codemirror-vim';
 	import { registrerEx, vimTilstand, kjorEx, fangMeldinger } from './cm6-ex.js';
@@ -38,6 +40,13 @@
 	const merkePlugin = lagMerkePlugin(hybrid);
 	const hybridRom = new Compartment();
 
+	/** Chip-widget (fase 9.1): visnings-etikett parallell lit.js (fotnote/
+	 *  notat/copyright/refreng-badges). Kun dekorasjon — aldri del av doc. */
+	class ChipWidget {
+		constructor(tekst, klasse) { this.t = tekst; this.k = klasse; }
+		toDOM() { const s = document.createElement('span'); s.className = 'cm-chip ' + (this.k || ''); s.textContent = this.t; return s; }
+		eq(o) { return o.t === this.t && o.k === this.k; }
+	}
 	function bygg(state, hybridModus) {
 		const linje = state.selection.main.head;
 		const aktivLinje = hybridModus ? state.doc.lineAt(linje).number - 1 : -1;
@@ -50,6 +59,7 @@
 		// (try/catch tyste og klippet skjul-dekorene — derav synlige merker).
 		const deko = [];
 		for (const m of nm) {
+			if (m.chip) deko.push(Decoration.widget({ widget: new ChipWidget(m.chip, m.cklasse), side: 10 }).range(m.from));
 			if (!m.klasse) continue;
 			// @codemirror/view docs: replace UTEN widget skjuler rekkevidden
 			// helt — uavhengig av CSS. Farge-klasser beholder mark.
@@ -90,6 +100,7 @@
 				history(),
 				keymap.of([...defaultKeymap, ...historyKeymap]),
 				drawSelection(),
+				autocompletion({ override: [litFulfor] }),
 				EditorView.lineWrapping,
 				hybridRom.of(lagMerkePlugin(hybrid)),
 				EditorView.theme({
@@ -105,6 +116,10 @@
 					'.lit-kursiv': { fontStyle: 'italic' },
 					'.lit-sup': { fontSize: '0.78em', verticalAlign: 'super' },
 					'.lit-refreng': { fontStyle: 'italic' },
+					'.lit-copyright': { color: '#7a6a58', fontStyle: 'italic', fontSize: '0.9em' },
+					'.cm-chip': { display: 'inline-block', margin: '0 0 0 6px', padding: '0 6px', borderRadius: '8px', fontSize: '10.5px', lineHeight: '1.5', background: 'rgba(122, 106, 88, 0.12)', color: '#7a6a58', verticalAlign: 'baseline', userSelect: 'none' },
+					'.cm-chip.lit-notat': { color: '#c0392b', background: 'rgba(192, 57, 43, 0.10)' },
+					'.cm-chip.lit-bibel': { color: '#2563eb', background: 'rgba(37, 99, 235, 0.10)' },
 					'.cm-gutters': { background: 'transparent', border: 'none' },
 				}),
 				oppdater,

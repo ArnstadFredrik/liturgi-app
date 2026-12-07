@@ -15,7 +15,7 @@
  *   lit-refreng (linjer i {{refreng}}...{{/refreng}}, kursiv blokk)
  */
 
-const ROLLE = /^((?:ML|P|KA|K|M|A|Prek|L)\s*\|)/;
+const ROLLE = /^((?:Prek|L\/ML|ML\/L|L\/M|KA\/L|ML|KA|L|K|M|A|P)(\s*\|))/;
 const BIBEL = /BIBELREF \| (\S.*)/;
 const FOTNOTE = /FOTNOTE \| (\S.*)/;
 
@@ -34,6 +34,7 @@ export function litMerker(tekst) {
 		if (refreng && linje.trim()) ut.push({ from: off, to: slutt, klasse: 'lit-refreng' });
 		let m = linje.match(/^@(NOTAT|n)\b/);
 		if (m) { ut.push({ from: off, to: slutt, klasse: 'lit-notat' }); off = slutt + 1; continue; }
+		if (/^@(?:COPYRIGHT|copyright|c)\b/.test(linje)) { ut.push({ from: off, to: slutt, klasse: 'lit-copyright' }); off = slutt + 1; continue; }
 		m = linje.match(ROLLE);
 		if (m) ut.push({ from: off, to: off + m[1].length, klasse: 'lit-rolle' });
 		m = linje.match(BIBEL);
@@ -118,9 +119,11 @@ export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false) {
 		const linje = linjer[li];
 		const slutt = off + linje.length;
 		if (li === aktivLinje && !wysiwyg) {
-			// aktiv linje: hele råområdet synes (som vanlig inline) */
+			// aktiv linje: hele råområdet synes (som vanlig inline) — ingen chip her
 			ut.push(...litInline(linje, off));
 		} else {
+			const ch = litChip(linje, off, slutt);
+			if (ch) ut.push(ch);
 			// overskrift: '#'-prefixet skjules, teksten beholder lit-overskrift
 			const om = linje.match(/^\s{0,3}#{1,6}\s/);
 			if (om) ut.push({ from: off, to: off + om[0].length, klasse: 'lit-skjul' });
@@ -130,9 +133,11 @@ export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false) {
 			if (bm) ut.push({ from: off, to: off + bm[0].length, klasse: 'lit-skjul' });
 			const fm = linje.match(/^\s*FOTNOTE \| /);
 			if (fm) ut.push({ from: off, to: off + fm[0].length, klasse: 'lit-skjul' });
-			const nm = linje.match(/^\s*@[Nn]OTAT\s?/);
+			const nm = linje.match(/^\s*@(?:NOTAT|n)\b ?\|? ?/);
 			if (nm) ut.push({ from: off, to: off + nm[0].length, klasse: 'lit-skjul' });
-			const rm = linje.match(/^\s*(?:ML|P|KA|K|M|A|Prek|L)\s*\|\s?/);
+			const cm = linje.match(/^\s*@(?:COPYRIGHT|copyright|c)\b ?\|? ?/);
+			if (cm) ut.push({ from: off, to: off + cm[0].length, klasse: 'lit-skjul' });
+			const rm = linje.match(/^\s*(?:Prek|L\/ML|ML\/L|L\/M|KA\/L|ML|KA|L|K|M|A|P)(\s*\|\s?)/);
 			if (rm) ut.push({ from: off, to: off + rm[0].length, klasse: 'lit-skjul' });
 			const lm = linje.match(/^\s{0,4}(?:-|–|\*|\d+[.)])\s/);
 			if (lm) ut.push({ from: off, to: off + lm[0].length, klasse: 'lit-skjul' });
@@ -168,6 +173,32 @@ export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false) {
 	}
 	ut.sort((x, y) => x.from - y.from || y.to - x.to);
 	return ut;
+}
+
+// Chip-etiketter parallell lit.js linjeEditHtml: visningens badges.
+// cklasse matcher lit.js sin chip-farge (bibelref/fotnote = fotnote, notat, copyright, refreng).
+const CHIPS = {
+	notat: { tekst: 'Instruks', cklasse: 'lit-notat' },
+	bibelref: { tekst: 'Bibelref', cklasse: 'lit-bibel' },
+	fotnote: { tekst: 'Notis', cklasse: 'lit-fotnote' },
+	copyright: { tekst: '©', cklasse: 'lit-copyright' },
+	'refreng-start': { tekst: 'Refreng ↓', cklasse: 'lit-refreng' },
+	'refreng-slutt': { tekst: 'Refreng slutt ↑', cklasse: 'lit-refreng' },
+};
+
+/** Chip-markør for linjen: {from: pos, to: pos, chip, cklasse} — rendres
+ *  som Decoration.widget på slutten av linjen (aldrig del av dokumentet). */
+function litChip(linje, off, slutt) {
+	let t = null;
+	if (/^\s*@(?:NOTAT|n)\b/.test(linje)) t = 'notat';
+	else if (/^\s*BIBELREF \|/.test(linje)) t = 'bibelref';
+	else if (/^\s*FOTNOTE \|/.test(linje)) t = 'fotnote';
+	else if (/^\s*@(?:COPYRIGHT|copyright|c)\b/.test(linje)) t = 'copyright';
+	else if (/^\s*\{\{\s*refreng\s*\}\}/.test(linje)) t = 'refreng-start';
+	else if (/^\s*\{\{\s*\/\s*refreng\s*\}\}/.test(linje)) t = 'refreng-slutt';
+	if (!t) return null;
+	const c = CHIPS[t];
+	return { from: slutt, to: slutt, chip: c.tekst, cklasse: c.cklasse };
 }
 
 /** Bakoverkompatiblitet med Cm6Kilde.svelte sin tidligere import. */
