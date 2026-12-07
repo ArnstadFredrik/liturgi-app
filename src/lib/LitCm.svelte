@@ -9,7 +9,7 @@
 	import { onMount, onDestroy } from 'svelte';
 	import { EditorView, keymap, lineNumbers, Decoration, ViewPlugin, drawSelection } from '@codemirror/view';
 	import { Compartment, RangeSetBuilder, Prec } from '@codemirror/state';
-	import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+	import { defaultKeymap, history, historyKeymap, undo, redo } from '@codemirror/commands';
 	import { autocompletion } from '@codemirror/autocomplete';
 	import { litFulfor } from './cm6-fulfor.js';
 	import { litDekorasjoner, litHybridMerker } from './lit-widgets.js';
@@ -157,6 +157,9 @@
 				view.dispatch({ selection: { anchor: at, head: Math.min(e2 ?? s2 ?? 0, view.state.doc.length) } });
 				view.focus();
 			},
+			// verktøylinjen: angre/gjør igjen (CM6-historikk, vim-kompatibel)
+			angre: () => { try { undo(view); view.focus(); } catch {} },
+			gjoerIgjen: () => { try { redo(view); view.focus(); } catch {} },
 		};
 	}
 

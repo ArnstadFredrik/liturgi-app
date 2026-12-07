@@ -43,6 +43,7 @@
 				else if (k.id === 'kursiv') k.on = v.slice(s - 1, s) === '*' && v.slice(ev, ev + 1) === '*';
 				else if (k.id === 'hevet') k.on = v.slice(s - 2, s) === '^{' && v.slice(ev, ev + 1) === '}';
 				else if (k.id === 'liste') k.on = linje.startsWith('- ');
+				else if (k.id === 'overskrift') k.on = /^#{1,2} /.test(linje);
 				else if (k.id === 'bibelref') k.on = linje.startsWith('BIBELREF | ');
 				else if (k.id === 'fotnote') k.on = linje.startsWith('FOTNOTE | ');
 				else if (k.id === 'notat') k.on = /^@(N|n)OTAT ?/.test(linje);
@@ -130,6 +131,16 @@
 				ny = v.slice(0, linjeStart) + pref + ren + v.slice(linjeSlutt);
 				nySel = { s: linjeStart + pref.length, ev: linjeSlutt + pref.length };
 			}
+		} else if (cmd === 'overskrift') {
+			// sykler ingen → '# ' (md-h) → '## ' (md-h2) → ingen
+			const ren = linje.replace(/^#{1,2} /, '');
+			const neste = linje.startsWith('## ') ? '' : linje.startsWith('# ') ? '## ' : '# ';
+			ny = v.slice(0, linjeStart) + neste + ren + v.slice(linjeSlutt);
+			nySel = { s: linjeStart + neste.length, ev: linjeSlutt + neste.length };
+		} else if (cmd === 'angre' || cmd === 'gjoerIgjen') {
+			// CM6-historikk via cmApi (ingen tekst-manipulasjon her)
+			api[cmd]();
+			return;
 		} else if (cmd === 'refreng') {
 			const A = v.lastIndexOf('{{refreng}}', s), B = v.indexOf('{{/refreng}}', s);
 			if (A !== -1 && B !== -1 && A < s) {
@@ -153,12 +164,15 @@
 		{ id: 'fett', on: false, ikon: mdi('format-bold', 15), tittel: 'Fet (mod+B)', handling: () => verktoy('fett') },
 		{ id: 'kursiv', on: false, ikon: mdi('format-italic', 15), tittel: 'Kursiv (mod+I)', handling: () => verktoy('kursiv') },
 		{ id: 'hevet', on: false, ikon: mdi('format-superscript', 15), tittel: 'Hevet versnummer', handling: () => verktoy('hevet') },
+		{ id: 'overskrift', on: false, ikon: mdi('format-title', 15), tittel: 'Overskrift (ingen → # → ## )', handling: () => verktoy('overskrift') },
 		{ id: 'liste', on: false, ikon: mdi('format-list-bulleted', 15), tittel: 'Punktliste (- tekst)', handling: () => verktoy('liste') },
 		{ id: 'refreng', on: false, ikon: mdi('repeat', 15), tittel: 'Refreng (avsnittsblokke)', handling: () => verktoy('refreng') },
 		{ id: 'bibelref', on: false, ikon: mdi('book-open-variant', 15), tittel: 'Bibelreferanse (BIBELREF | )', handling: () => verktoy('bibelref') },
 		{ id: 'fotnote', on: false, ikon: mdi('script-text-outline', 15), tittel: 'Liten tekstnotis (FOTNOTE | )', handling: () => verktoy('fotnote') },
 		{ id: 'notat', on: false, ikon: mdi('comment-quote-outline', 15), tittel: 'Notat (@NOTAT )', handling: () => verktoy('notat') },
 		{ id: 'copyright', on: false, ikon: mdi('copyright', 15), tittel: 'Salmeinfo (© @COPYRIGHT | )', handling: () => verktoy('copyright') },
+		{ id: 'angre', on: false, ikon: mdi('undo', 15), tittel: 'Angre', handling: () => verktoy('angre') },
+		{ id: 'gjoerIgjen', on: false, ikon: mdi('redo', 15), tittel: 'Gjør igjen', handling: () => verktoy('gjoerIgjen') },
 	]);
 
 	function done() {
