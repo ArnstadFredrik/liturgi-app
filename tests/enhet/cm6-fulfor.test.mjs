@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { litMerker, litHybridMerker } from '../../src/lib/lit-widgets.js';
 import { litFulfor, rolleSnippet } from '../../src/lib/cm6-fulfor.js';
+import { justerMotSkjul } from '../../src/lib/lit-widgets.js';
 
 /** Falsk CompletionContext: bare det litFulfor trenger. */
 function ctx(linje, pos = linje.length) {
@@ -86,4 +87,46 @@ test('fullf\u00f8ring: BIB/FOT gir linjeprefiks, stor bokstav gir rolle', () => 
 
 test('rolleSnippet plasserer caret-bakse', () => {
 	assert.equal(rolleSnippet('L'), '{{r}}L | ${}${/r}');
+});
+
+// —— merkebeskyttelse: skjulte markører er atommessige (fase 9.8) ——
+
+const ROLLE_LINJE = '{{r}}L/ML |{{/r}} Gode Gud,';
+const SKJUL = (tekst) => litHybridMerker(tekst, -1, true).filter((m) => m.klasse === 'lit-skjul').map((m) => ({ from: m.from, to: m.to }));
+
+test('beskyttelse: Enter ved verdistart flyttes FØR åpningsmarkøren', () => {
+	const skjul = SKJUL(ROLLE_LINJE); // [0,5) '{{r}}' og [11,17) '{{/r}}'
+	const r = justerMotSkjul(ROLLE_LINJE, [{ from: 5, to: 5, insert: '\n' }], skjul);
+	assert.ok(r.endret);
+	assert.deepEqual(r.endringer, [{ from: 0, to: 0, insert: '\n' }]);
+	assert.equal(r.posMap.get(5), 0);
+});
+
+test('beskyttelse: Enter før lukkemarkøren flyttes ETTER den', () => {
+	const skjul = SKJUL(ROLLE_LINJE);
+	const r = justerMotSkjul(ROLLE_LINJE, [{ from: 11, to: 11, insert: '\n' }], skjul);
+	assert.deepEqual(r.endringer, [{ from: 17, to: 17, insert: '\n' }]);
+});
+
+test('beskyttelse: backspace som treffer markøren delvis sletter HELE markøren', () => {
+	const skjul = SKJUL(ROLLE_LINJE);
+	// backspace ved verdistart (pos 5): sletter siste tegn av '{{r}}'
+	const r = justerMotSkjul(ROLLE_LINJE, [{ from: 4, to: 5, insert: '' }], skjul);
+	assert.deepEqual(r.endringer, [{ from: 0, to: 5, insert: '' }]);
+});
+
+test('beskyttelse: vanlig redigering i verdien røres ikke', () => {
+	const skjul = SKJUL(ROLLE_LINJE);
+	const r = justerMotSkjul(ROLLE_LINJE, [{ from: 8, to: 9, insert: '' }], skjul);
+	assert.ok(!r.endret);
+	// innsetting midt i verdien
+	const r2 = justerMotSkjul(ROLLE_LINJE, [{ from: 7, to: 7, insert: 'X' }], skjul);
+	assert.ok(!r2.endret);
+});
+
+test('beskyttelse: BIBELREF-prefiks er atomisk (Enter ved verdistart → før prefikset)', () => {
+	const t = 'BIBELREF | Joh 3,16';
+	const skjul = SKJUL(t);
+	const r = justerMotSkjul(t, [{ from: 11, to: 11, insert: '\n' }], skjul);
+	assert.deepEqual(r.endringer, [{ from: 0, to: 0, insert: '\n' }]);
 });

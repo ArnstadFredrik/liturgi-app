@@ -214,3 +214,66 @@ function litChip(linje, off, slutt) {
 
 /** Bakoverkompatiblitet med Cm6Kilde.svelte sin tidligere import. */
 export const finnMerker = litDekorasjoner;
+
+// —— merkebeskyttelse ved redigering (fase 9.8) ——
+// Skjulte markører ({{r}}, {{/r}}, BIBELREF |-prefiks, @NOTAT, …) skal være
+// atommessige i WYSIWYG: Enter/backspace ved kanten skal flytte/utvide til
+// hele markøren — aldri splitte den. REN funksjon, node-testbar.
+
+/** Klassifiser skjult markør: 'aapning' (før verdien) | 'lukking' (etter). */
+function skjulType(tekst, m) {
+	const t = tekst.slice(m.from, m.to);
+	return /^\s*\{\{\s*\//.test(t) || /^\s*\{\{\s*\/\s*refreng/.test(t) ? 'lukking' : 'aapning';
+}
+
+/**
+ * Juster redigeringsendringer mot skjulte markører.
+ * endringer: [{from, to, insert}] (fra-dokument-koordinater).
+ * skjul: [{from, to}] (lit-skjul-områdene for nåværende modus).
+ * Regler:
+ *  • innsetting STRICTLY INNE i en markør → flyttes til markørens slutt
+ *  • innsetting rett ETTER en åpningsmarkør → flyttes til FØR den (Enter
+ *    på verdistart = ny linje FØR hele linjeenheten)
+ *  • innsetting rett FØR en lukkemarkør → flyttes til ETTER den
+ *  • sletting som treffer en markør DELVIS → utvides til hele markøren
+ * Returnerer { endringer, posMap, endret }.
+ */
+export function justerMotSkjul(tekst, endringer, skjul) {
+	const posMap = new Map();
+	const justerPos = (pos) => {
+		// strengt inni
+		for (const m of skjul) {
+			if (m.from < pos && pos < m.to) { posMap.set(pos, m.to); return m.to; }
+		}
+		for (const m of skjul) {
+			if (pos === m.to && skjulType(tekst, m) === 'aapning') { posMap.set(pos, m.from); return m.from; }
+			if (pos === m.from && skjulType(tekst, m) === 'lukking') { posMap.set(pos, m.to); return m.to; }
+		}
+		return pos;
+	};
+	const ut = endringer.map((c) => ({ ...c }));
+	let endret = false;
+	for (const c of ut) {
+		if (c.from === c.to) {
+			const ny = justerPos(c.from);
+			if (ny !== c.from) { c.from = c.to = ny; endret = true; }
+		} else {
+			// sletting: utvid delvis-treff til hele markøren (frem til stabil)
+			let stabil = false;
+			while (!stabil) {
+				stabil = true;
+				for (const m of skjul) {
+					const overlap = Math.max(c.from, m.from) < Math.min(c.to, m.to);
+					const full = c.from <= m.from && c.to >= m.to;
+					if (overlap && !full) {
+						c.from = Math.min(c.from, m.from);
+						c.to = Math.max(c.to, m.to);
+						endret = true;
+						stabil = false;
+					}
+				}
+			}
+		}
+	}
+	return { endringer: ut, posMap, endret };
+}

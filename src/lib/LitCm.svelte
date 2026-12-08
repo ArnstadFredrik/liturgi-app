@@ -7,12 +7,13 @@
 	 *  ([N]/[I]/[V]) via delt cm6-ex.js; :w markerer dokumentet dirty,
 	 *  :q/:wq avslutter felten (onAvslutt). */
 	import { onMount, onDestroy } from 'svelte';
-	import { EditorView, keymap, lineNumbers, Decoration, ViewPlugin, drawSelection } from '@codemirror/view';
+	import { EditorView, keymap, lineNumbers, Decoration, ViewPlugin, WidgetType, drawSelection } from '@codemirror/view';
+	import { EditorState } from '@codemirror/state';
 	import { Compartment, RangeSetBuilder, Prec } from '@codemirror/state';
 	import { defaultKeymap, history, historyKeymap, undo, redo } from '@codemirror/commands';
 	import { autocompletion } from '@codemirror/autocomplete';
 	import { litFulfor } from './cm6-fulfor.js';
-	import { litDekorasjoner, litHybridMerker } from './lit-widgets.js';
+	import { litDekorasjoner, litHybridMerker, justerMotSkjul } from './lit-widgets.js';
 	import { vim } from '@replit/codemirror-vim';
 	import { registrerEx, vimTilstand, kjorEx, fangMeldinger } from './cm6-ex.js';
 	import VimLinje from './VimLinje.svelte';
@@ -39,10 +40,35 @@
 	}
 	const merkePlugin = lagMerkePlugin(hybrid);
 	const hybridRom = new Compartment();
+	/** Markørbeskyttelse (fase 9.8): skjulte markører er atommessige —
+	 *  Enter/backspace ved kanten flytter/utvider til hele markøren (via
+	 *  justerMotSkjul) i stedet for å splitte {{r}}…{{/r}}. */
+	function lagBeskyttelse(hybridModus) {
+		return EditorState.transactionFilter.of((tr) => {
+			if (!tr.docChanged) return tr;
+			const tekst = tr.startState.doc.toString();
+			const aktive = hybridModus ? tr.startState.doc.lineAt(tr.startState.selection.main.head).number - 1 : -1;
+			const skjul = litHybridMerker(tekst, hybridModus ? aktive : -1, !hybridModus)
+				.filter((m) => m.klasse === 'lit-skjul').map((m) => ({ from: m.from, to: m.to }));
+			if (!skjul.length) return tr;
+			const endringer = [];
+			tr.changes.iterChanges((fraA, tilA, _fB, _tB, insert) => endringer.push({ from: fraA, to: tilA, insert: insert.toString() }));
+			const r = justerMotSkjul(tekst, endringer, skjul);
+			if (!r.endret) return tr;
+			const spec = { changes: r.endringer.map((c) => ({ from: c.from, to: c.to, insert: c.insert })) };
+			if (tr.selection) {
+				const h = r.posMap.has(tr.selection.main.head) ? r.posMap.get(tr.selection.main.head) : tr.selection.main.head;
+				const a = r.posMap.has(tr.selection.main.anchor) ? r.posMap.get(tr.selection.main.anchor) : tr.selection.main.anchor;
+				spec.selection = { anchor: a, head: h };
+			}
+			return spec;
+		});
+	}
+	const beskytt = lagBeskyttelse(hybrid);
 
 	/** Chip-widget (fase 9.1): visnings-etikett parallell lit.js (fotnote/
 	 *  notat/copyright/refreng-badges). Kun dekorasjon — aldri del av doc. */
-	class ChipWidget {
+	class ChipWidget extends WidgetType {
 		constructor(tekst, klasse, tittel) { this.t = tekst; this.k = klasse; this.ti = tittel || ''; }
 		toDOM() { const s = document.createElement('span'); s.className = 'cm-chip ' + (this.k || ''); s.textContent = this.t; if (this.ti) s.title = this.ti; return s; }
 		eq(o) { return o.t === this.t && o.k === this.k && o.ti === this.ti; }
@@ -105,9 +131,9 @@
 				drawSelection(),
 				autocompletion({ override: [litFulfor] }),
 				EditorView.lineWrapping,
-				hybridRom.of(lagMerkePlugin(hybrid)),
+				hybridRom.of([lagMerkePlugin(hybrid), beskytt]),
 				EditorView.theme({
-					'&': { fontSize: '14.5px', lineHeight: '1.6', background: 'transparent' },
+					'&': { fontFamily: "Georgia, 'Times New Roman', serif", fontSize: '14.5px', lineHeight: '1.6', background: 'transparent' },
 					'&.lit-cm-instr .cm-content': { color: '#c0392b', fontStyle: 'italic' },
 					'.cm-content': { fontFamily: 'inherit', padding: '4px 0' },
 					'.lit-notat': { color: '#c0392b', fontStyle: 'italic' },
@@ -170,7 +196,7 @@
 
 	// hybrid-bryter i sanntid
 	$effect(() => {
-		if (view && !view.isDestroyed) view.dispatch({ effects: hybridRom.reconfigure(lagMerkePlugin(hybrid)) });
+		if (view && !view.isDestroyed) view.dispatch({ effects: hybridRom.reconfigure([lagMerkePlugin(hybrid), lagBeskyttelse(hybrid)]) });
 	});
 
 	// eksterne verdiendringer (fyllLesning m.m.)
