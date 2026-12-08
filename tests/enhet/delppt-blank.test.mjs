@@ -28,3 +28,24 @@ test('salme med innhold borte (__visInnhold: false) og uten vedlegg gir ingen sl
 	const plan = byggSlidePlan(structuredClone(svc), { tomSlideModus: 'smart' });
 	assert.equal(plan.filter((s) => !s.big).length, 0);
 });
+
+test('delPptSegs: ordbasert linjeanslag — rolle + lang førsterad deler AGNUS i to (rennet ut i bunnen av lysbildet)', () => {
+	// 3. søndag i advent 2026, lysbilde 83: 'A |' + 66 tegn på første rad ble
+	// anslått til 2 visuelle linjer (66 = 2 \u00d7 cpl) men brøt til 3 i PowerPoint
+	// → 7 linjer på en 6-linjers slide. Ordbasert anslag + rolle-prefiks i
+	// første rad gir deling i hele setninger.
+	const t = '{{r}}A |{{/r}} Du Guds Lam, som bærer verdens synder, miskunne deg over oss.\nDu Guds Lam, som bærer verdens synder, miskunne deg over oss.\nDu Guds Lam, som bærer verdens synder, gi oss din fred.\n';
+	const grupper = delPptSegs(roleSegments(t), 38);
+	assert.equal(grupper.length, 2);
+	const t1 = grupper[0].map((s) => s.text).join('');
+	const t2 = grupper[1].map((s) => s.text).join('');
+	assert.ok(t1.includes('miskunne deg over oss.'), 'første slide: rolle + hele første setning');
+	assert.ok(t2.includes('gi oss din fred.'), 'andre slide: setning 2 og 3');
+	assert.ok(!t2.includes('A |'), 'rollen følger ikke over');
+});
+
+test('delPptSegs: kort rollelinje (Kyrie) holdes fortsatt på én slide', () => {
+	const t = '{{r}}A |{{/r}} Kyrie eleison. Gud Fader, miskunne deg.\nKriste eleison. Herre Krist, miskunne deg.\nKyrie eleison. Hellig Ånd, miskunne deg.';
+	const grupper = delPptSegs(roleSegments(t), 38);
+	assert.equal(grupper.length, 1);
+});

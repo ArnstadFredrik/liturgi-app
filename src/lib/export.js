@@ -769,22 +769,44 @@ export function delPptSegs(segs, fs, opts = {}) {
 	const maxLinjer = Math.max(4, Math.floor(302 / (fs * 1.15)));
 	// antall rendrete linjer en tekst blokker til (korte verslinjer teller som
 	// hele linjer — tegnbudsjett alene ga tekstoverflyt på slidene)
-	const linjerITekst = (t) => {
+	// ORDBASEERT wrapping: PowerPoint bryter på ord, ikke på tegn — ceil(len/cpl)
+	// undervurderte rader som brekker dårlig (Agnus Dei 3. søndag i advent 2026:
+	// 'A | Du Guds Lam …' 66 tegn = 2.0 cpl på papiret, men 3 linjer i render →
+	// tekst rennet ut i bunnen av lysbildet)
+	const linjerIRad = (rad, prefiks = 0) => {
+		if (!rad.trim()) return 1;
+		let linjer = 1, buf = prefiks; // prefiks: rollemerkør deler første linje med innholdet
+		for (const ord of rad.split(' ')) {
+			if (!ord) continue;
+			if (ord.length > cpl && buf <= 0) { // overlangt ord: brytes over flere linjer
+				linjer += Math.ceil(ord.length / cpl) - 1;
+				buf = ord.length % cpl || cpl;
+				continue;
+			}
+			const kandidat = buf > 0 ? buf + 1 + ord.length : ord.length;
+			if (kandidat > cpl && buf > 0) { linjer++; buf = ord.length; }
+			else buf = kandidat;
+		}
+		return linjer;
+	};
+	const linjerITekst = (t, prefiks = 0) => {
 		// hvert linjeskift avslutter en linje; TOMME rader (avsnittsgrenser)
 		// teller 1, og en avsluttende tom rad teller ikke (ingen fantomlinjer)
 		const rader = t.split('\n');
-		let sum = 0;
+		let sum = 0, forste = true;
 		for (let i = 0; i < rader.length; i++) {
 			if (rader[i] === '') { if (i < rader.length - 1) sum += 1; continue; }
-			sum += Math.max(1, Math.ceil(rader[i].length / cpl));
+			sum += linjerIRad(rader[i], forste ? prefiks : 0);
+			forste = false;
 		}
 		return sum;
 	};
 	// tegnposisjon som holder seg innenfor maksl rendrete linjer
-	const delVedLinjer = (t, maksl) => {
-		let brukt = 0, pos = 0;
+	const delVedLinjer = (t, maksl, prefiks = 0) => {
+		let brukt = 0, pos = 0, forste = true;
 		for (const linje of t.split('\n')) {
-			const wl = Math.max(1, Math.ceil(linje.length / cpl));
+			const wl = linjerIRad(linje, forste ? prefiks : 0);
+			forste = false;
 			if (brukt + wl > maksl) {
 				const igjen = maksl - brukt;
 				if (igjen <= 0) return pos > 0 ? pos : Math.min(t.length, cpl);
@@ -800,7 +822,26 @@ export function delPptSegs(segs, fs, opts = {}) {
 	// pakk segmentene i slides — budsjettet er antall rendrete LINJER per slide
 	const sider = [];
 	let grp = [], linjer = 0;
-	const pushGrp = () => { if (grp.length) { sider.push(grp); grp = []; linjer = 0; } };
+	// hengende rolle(+hvit)-hode: rollen deler første linje med innholdet som
+	// følger etter — dens tegn skal inn i første rades linjeanslag, ikke telle
+	// som egen linje (da ble rollen 'glemt' i budsjettet ved tailRolle-deling)
+	let rolleHode = 0, rolleHodeLinjer = 0;
+	const pushGrp = () => {
+		if (!grp.length) return;
+		// gruppen slutter på en rollemarkør? samhørighets-passet flytter den til
+		// neste gruppe — neste gruppe må da bære prefikset i linjeanslaget
+		const tail = tailRolle();
+		let gjeld = 0;
+		if (tail) {
+			for (let i = grp.length - 1; i >= 0; i--) {
+				const sg = grp[i];
+				if (erRolle(sg) || !sg.text.trim()) { gjeld += sg.text.length; continue; }
+				break;
+			}
+		}
+		sider.push(grp); grp = []; linjer = 0;
+		rolleHode = tail ? gjeld : 0; rolleHodeLinjer = 0;
+	};
 	// rollemarkør ('L |', 'Prest |', 'Alle |') — er rød og slutter med '|'
 	const erRolle = (seg) => !!seg.red && /[^|\n]{1,30}\|\s*$/.test(seg.text);
 	// gruppe-tail som rolle (hopp over hvit/newline-seg på slutten)
@@ -816,18 +857,27 @@ export function delPptSegs(segs, fs, opts = {}) {
 		if (!rest) continue;
 		// ren hvit-mellomrom (f.eks. ' ' mellom rolle og innhold): følger med
 		// til rendering (rolle + innhold på samme linje), men tar ingen linje
-		if (!rest.includes('\n') && !rest.trim()) { grp.push({ ...s, text: rest }); rest = ''; continue; }
+		if (!rest.includes('\n') && !rest.trim()) { grp.push({ ...s, text: rest }); rolleHode += rest.length; rest = ''; continue; }
 		while (rest.length) {
 			const ledig = maxLinjer - linjer;
-			if (linjerITekst(rest) <= ledig) {
+			if (linjerITekst(rest, rolleHode) <= ledig) {
 				grp.push({ ...s, text: rest });
-				linjer += linjerITekst(rest);
+				if (erRolle(s)) {
+					// rollemarkør: tegnene deler første linje med innholdet som
+					// følger — bokføres som hode, ikke som ferdig linje
+					rolleHode += rest.length; rolleHodeLinjer += 1; linjer += 1;
+				} else {
+					// rolle-hodet slås sammen med første innholdslinje — dets egen
+					// linje-bokføring trekkes tilbake
+					linjer = linjer - rolleHodeLinjer + linjerITekst(rest, rolleHode);
+					rolleHode = 0; rolleHodeLinjer = 0;
+				}
 				rest = '';
 			} else {
 				// fordel resten i omtrent like store deler: antall slides resten
 				// trenger og mål per slide — ikke fyll første til bristen og la
 				// resten stå igjen som en spinkel sluteslide
-				const totLinjer = linjerITekst(rest);
+				const totLinjer = linjerITekst(rest, rolleHode);
 				const deler = Math.ceil(totLinjer / maxLinjer);
 				const mal = deler > 1 ? Math.min(ledig, Math.max(1, Math.ceil(totLinjer / deler))) : ledig;
 				if (ledig <= 0) { pushGrp(); continue; } // full slide: pakk først
@@ -835,8 +885,27 @@ export function delPptSegs(segs, fs, opts = {}) {
 				// innhold etter den — avslutt gruppen, post-pass flytter rollen
 				// sammen med innholdet sitt til neste slide
 				if (tailRolle()) { pushGrp(); continue; }
-				let kutt = delVedLinjer(rest, mal);
+				let kutt = delVedLinjer(rest, mal, rolleHode);
 				if (kutt <= 0) { pushGrp(); continue; }
+				// HEL-LINJE-kutt når resten da passer på én slide: hele logiske
+				// rader følges over i stedet for å dele setninger midt i en visuell
+				// linje (Agnus Dei: setning 1 på slide 1 med rollen, setning 2–3 på
+				// slide 2 — ikke 'Du Guds Lam, som bærer' / 'verdens synder …')
+				{
+					let brukt = 0, pos = 0, kuttHele = 0, forste = true;
+					for (const linje of rest.split('\n')) {
+						const wl = linjerIRad(linje, forste ? rolleHode : 0);
+						forste = false;
+						if (brukt + wl > mal) break;
+						brukt += wl; pos += linje.length + 1;
+						kuttHele = pos;
+					}
+					if (kuttHele > 0 && kuttHele < rest.length) {
+						const restenHele = rest.slice(kuttHele).replace(/^\n+/, '');
+						const ettOrd = restenHele.trim() && !/\s/.test(restenHele.trim()) && restenHele.trim().length < 24;
+						if (!ettOrd && linjerITekst(restenHele) <= maxLinjer) kutt = kuttHele;
+					}
+				}
 				// unngå å kutte midt i hevet versnummer ^{N}
 				const supStart = rest.lastIndexOf('^{', kutt);
 				const supSlutt = rest.indexOf('}', supStart);
@@ -850,7 +919,8 @@ export function delPptSegs(segs, fs, opts = {}) {
 						if (tidligere > 0) kutt = tidligere;
 				}
 				grp.push({ ...s, text: rest.slice(0, kutt) });
-				linjer += linjerITekst(rest.slice(0, kutt));
+				linjer = linjer - rolleHodeLinjer + linjerITekst(rest.slice(0, kutt), rolleHode);
+				rolleHode = 0; rolleHodeLinjer = 0; // prefikset fulgte første del over
 				rest = beholdBrudd ? rest.slice(kutt) : rest.slice(kutt).replace(/^\n+/, '');
 				pushGrp();
 			}
