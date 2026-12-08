@@ -1,5 +1,6 @@
 <script>
 	import { app, markDirty, applyKirkeaar } from '$lib/store.svelte.js';
+	import { overforing } from '$lib/vedlegg-overforing.svelte.js';
 	import { oppdaterPrefasjoner } from '$lib/prefasjon.js';
 	import { saveCurrent, lukkRedigering, erOriginalMal } from '$lib/fileio.svelte.js';
 	import { lagreTilProsjekt, redigerSeedForhåndsvisning } from '$lib/malverktoy.svelte.js';
@@ -124,6 +125,11 @@
 
 <div class="insp-gruppe" role="presentation" oncontextmenu={natMeny}>
 	<div class="sidehead">{app.kind === 'template' ? 'Mal' : 'Gudstjeneste'}</div>
+	{#if overforing.aktive.length}
+		<div class="insp-ved-overforing" title="Vedleggsfiler kopieres i bakgrunnen — filene er ikke fullstendige før indikatoren forsvinner">
+			{@html mdi('loading', 15)} Kopierer vedlegg ({overforing.aktive.length}) …
+		</div>
+	{/if}
 	{#if app.kind === 'service'}
 		<div class="insp-rad">
 			<input type="date" bind:value={o.date} onchange={onDatoEndret} />

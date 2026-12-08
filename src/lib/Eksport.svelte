@@ -850,7 +850,8 @@ function lagreMeny(e) {
 				}
 				push([], false, false, ved.notat ?? '', forstILeddet ? s.nokkel : '', forstILeddet);
 				const sl = slides[slides.length - 1];
-				sl.vedlegg = { ...ved, bildeUrl: typeof d === 'string' ? d : (d?.url ?? null) };
+				const medieIkon = ved.type === 'video' ? 'movie-open-outline' : ved.type === 'lyd' ? 'music-box-outline' : null;
+				sl.vedlegg = { ...ved, medieIkon, bildeUrl: typeof d === 'string' ? d : (d?.url ?? null) };
 				forrNokkel = s.nokkel;
 				return;
 			}
@@ -1765,7 +1766,7 @@ function lagreMeny(e) {
 									<img class="ppt-vedlegg-bilde" src={slide.vedlegg.bildeUrl} alt={slide.vedlegg.navn || slide.vedlegg.fil} />
 									{#if slide.vedlegg.siderTotal > 1}<span class="ppt-vedlegg-side">{slide.vedlegg.side}/{slide.vedlegg.siderTotal}</span>{/if}
 									{:else}
-									<span class="ppt-vedlegg"><span class="ppt-vedlegg-ikon">{@html mdi('paperclip', 22)}</span><span class="ppt-vedlegg-navn">{slide.vedlegg.navn || slide.vedlegg.fil}</span>{#if slide.vedlegg.notat}<span class="ppt-vedlegg-notat">{slide.vedlegg.notat}</span>{/if}</span>
+									<span class="ppt-vedlegg"><span class="ppt-vedlegg-ikon">{@html mdi(slide.vedlegg.medieIkon ?? 'paperclip', 22)}</span><span class="ppt-vedlegg-navn">{slide.vedlegg.navn || slide.vedlegg.fil}</span>{#if slide.vedlegg.notat}<span class="ppt-vedlegg-notat">{slide.vedlegg.notat}</span>{/if}</span>
 									{/if}
 									{:else}
 									{#each slide.deler as del}

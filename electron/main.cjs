@@ -406,7 +406,11 @@ const VEDLEGG_TYPER = {
 	'.pdf': 'pdf', '.pptx': 'pptx'
 };
 const MIME_TYPER = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.mp4': 'video/mp4', '.mov': 'video/quicktime', '.m4v': 'video/mp4', '.mp3': 'audio/mpeg', '.m4a': 'audio/mpeg', '.wav': 'audio/wav', '.pdf': 'application/pdf' };
-function vedleggKopiInn(litPath, sti) {
+/** Reserver vedleggsnavn og returner entry med en gang — selve kopieringa
+ *  går i bakgrunnen (startVedleggKopi) så main-prosessen ikke blokkerer på
+ *  store filmfiler (applokket stod og spant før). Filen kopieres til
+ *  '<navn>.part' og døpes om når den er komplett. */
+function vedleggReserver(litPath, sti) {
 	const mappe = vedleggMappe(litPath);
 	fs.mkdirSync(mappe, { recursive: true });
 	let navn = path.basename(sti);
@@ -416,8 +420,24 @@ function vedleggKopiInn(litPath, sti) {
 		const ext = path.extname(navn); const stamme = navn.slice(0, navn.length - ext.length);
 		full = path.join(mappe, stamme + ' (' + (nr++) + ')' + ext);
 	}
-	fs.copyFileSync(sti, full);
-	return { navn: path.basename(navn, path.extname(navn)) || navn, fil: path.basename(full), type: VEDLEGG_TYPER[path.extname(full).toLowerCase()] ?? 'annet', bytes: fs.statSync(full).size };
+	return { navn: path.basename(navn, path.extname(navn)) || navn, fil: path.basename(full), type: VEDLEGG_TYPER[path.extname(full).toLowerCase()] ?? 'annet', bytes: fs.statSync(sti).size };
+}
+
+// pågående bakgrunnskopier (filnavn → promise) — flytt-tmp venter på dem
+const vedleggKopierer = new Map();
+function startVedleggKopi(litPath, entry, sti, sender) {
+	const mappe = vedleggMappe(litPath);
+	const full = path.join(mappe, entry.fil);
+	const part = full + '.part';
+	const p = fs.promises.copyFile(sti, part)
+		.then(() => fs.promises.rename(part, full))
+		.then(() => { try { sender.send('vedlegg:kopi-status', { fil: entry.fil, status: 'ferdig', bytes: fs.statSync(full).size }); } catch { } })
+		.catch((feil) => {
+			try { fs.rmSync(part, { force: true }); } catch { }
+			try { sender.send('vedlegg:kopi-status', { fil: entry.fil, status: 'feil', error: String(feil?.message ?? feil) }); } catch { }
+		})
+		.finally(() => vedleggKopierer.delete(entry.fil));
+	vedleggKopierer.set(entry.fil, p);
 }
 function vedleggFullSti(litPath, fil) {
 	// først den navngitte mappen, så fallback-sæk etter '*.filer/<fil>' i mappen
@@ -443,19 +463,27 @@ ipcMain.handle('vedlegg:legg-fra-dialog', async (_e, { litPath }) => {
 			filters: [{ name: 'Medie og dokumenter', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'mp4', 'mov', 'm4v', 'mp3', 'm4a', 'wav', 'pdf'] }]
 		});
 		if (canceled || !filePaths?.length) return { ok: true, filer: [] };
-		return { ok: true, filer: filePaths.map((sti) => vedleggKopiInn(litPath, sti)) };
+		const filer = filePaths.map((sti) => vedleggReserver(litPath, sti));
+		for (let i = 0; i < filer.length; i++) startVedleggKopi(litPath, filer[i], filePaths[i], _e.sender);
+		return { ok: true, filer };
 	} catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
 });
-ipcMain.handle('vedlegg:legg-kopi', (_e, { litPath, stier }) => {
+ipcMain.handle('vedlegg:legg-kopi', async (_e, { litPath, stier }) => {
 	try {
-		return { ok: true, filer: (stier ?? []).filter(Boolean).map((sti) => vedleggKopiInn(litPath, sti)) };
+		const stier2 = (stier ?? []).filter(Boolean);
+		const finnes = await Promise.all(stier2.map((s) => fs.promises.stat(s).then((st) => st.isFile()).catch(() => false)));
+		const gyldige = stier2.filter((s, i) => finnes[i]);
+		const filer = gyldige.map((sti) => vedleggReserver(litPath, sti));
+		for (let i = 0; i < filer.length; i++) startVedleggKopi(litPath, filer[i], gyldige[i], _e.sender);
+		return { ok: true, filer };
 	} catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
 });
-ipcMain.handle('vedlegg:les', (_e, { litPath, fil }) => {
+ipcMain.handle('vedlegg:les', async (_e, { litPath, fil }) => {
 	try {
 		const full = vedleggFullSti(litPath, fil);
 		if (!full) return { ok: false, error: 'Filen ble ikke funnet' };
-		return { ok: true, data: fs.readFileSync(full).toString('base64'), mime: MIME_TYPER[path.extname(full).toLowerCase()] ?? 'application/octet-stream' };
+		const buf = await fs.promises.readFile(full); // asynkron — main forblir responsiv på store filmfiler
+		return { ok: true, data: buf.toString('base64'), mime: MIME_TYPER[path.extname(full).toLowerCase()] ?? 'application/octet-stream' };
 	} catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
 });
 ipcMain.handle('vedlegg:apne', (_e, { litPath, fil }) => {
@@ -484,7 +512,7 @@ ipcMain.handle('vedlegg:soffice-pdf', async (_e, { litPath, fil }) => {
 		if (!full) return { ok: false, error: 'Filen ble ikke funnet' };
 		let soffice = SOFFICE_KANDIDATER.find((k) => fs.existsSync(k));
 		if (!soffice) {
-			try { execFileSync('soffice', ['--version'], { stdio: 'ignore' }); soffice = 'soffice'; }
+			try { execFileSync('soffice', ['--version'], { stdio: 'ignore', timeout: 15000 }); soffice = 'soffice'; }
 			catch { return { ok: false, error: 'LibreOffice (soffice) er ikke installert på maskinen' }; }
 		}
 		const outDir = path.dirname(full);
@@ -492,7 +520,9 @@ ipcMain.handle('vedlegg:soffice-pdf', async (_e, { litPath, fil }) => {
 		const pdfFull = path.join(outDir, pdfNavn);
 		const trenger = !fs.existsSync(pdfFull) || fs.statSync(full).mtimeMs > fs.statSync(pdfFull).mtimeMs;
 		if (trenger) {
-			execFileSync(soffice, ['--headless', '--norestore', '--convert-to', 'pdf', '--outdir', outDir, full], { timeout: 180000, stdio: 'ignore' });
+			await new Promise((res, avv) => {
+				execFile(soffice, ['--headless', '--norestore', '--convert-to', 'pdf', '--outdir', outDir, full], { timeout: 180000 }, (feil) => feil ? avv(feil) : res());
+			});
 		}
 		if (!fs.existsSync(pdfFull)) return { ok: false, error: 'Konverteringa ga ingen PDF' };
 		return { ok: true, data: fs.readFileSync(pdfFull).toString('base64'), mime: 'application/pdf' };
@@ -518,7 +548,7 @@ ipcMain.handle('vedlegg:ffmpeg-finnes', () => ({ ok: !!finnFfmpeg() }));
  *  ev. nye navn så .liturgi-JSON'en kan skrives med riktige filreferanser).
  *  Lagre-som til ny mappe: vedleggene i den GAMLE mappen KOPIERES (begge
  *  dokumentene virker videre). Returnerer { flyttet: {gammel: ny} }. */
-ipcMain.handle('vedlegg:flytt-tmp', (_e, { litPath, gammelSti, filer }) => {
+ipcMain.handle('vedlegg:flytt-tmp', async (_e, { litPath, gammelSti, filer }) => {
 	try {
 		if (!litPath) return { ok: true, flyttet: {} }; // fortsatt ulagret — ingenting å flytte til
 		const malMappe = vedleggMappe(litPath);
@@ -528,6 +558,8 @@ ipcMain.handle('vedlegg:flytt-tmp', (_e, { litPath, gammelSti, filer }) => {
 			// i rekken), så begge dokumentene beholder vedleggene sine
 			kilder.push({ mappe: path.join(path.dirname(gammelSti), vedleggMappeModul.VEDLEGG_MAPPE_NAVN), kopi: true });
 		}
+		// vent på bakgrunnskopier av de listede filene («.part» skal være ferdig døpt)
+		await Promise.allSettled(filer.filter((f) => vedleggKopierer.has(f)).map((f) => vedleggKopierer.get(f)));
 		const r = vedleggMappeModul.flyttVedleggFiler(malMappe, kilder, filer);
 		return { ok: true, flyttet: r.flyttet, oppdatert: r.oppdatert };
 	} catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
