@@ -32,13 +32,13 @@
 			class {
 				constructor(v2) {
 					this.aktiv = v2.state.selection.main.head;
-					const r = bygg(v2.state, hybridModus);
-					this.sett = r.sett; this.atomic = r.atomic;
+					const r = bygg(v2.state, hybridModus) || {};
+					this.sett = r.sett || Decoration.none; this.atomic = r.atomic || Decoration.none;
 				}
 				update(u) {
 					if (u.docChanged || u.viewportChanged || u.selectionSet) {
-						const r = bygg(u.state, hybridModus);
-						this.sett = r.sett; this.atomic = r.atomic;
+						const r = bygg(u.state, hybridModus) || {};
+						this.sett = r.sett || Decoration.none; this.atomic = r.atomic || Decoration.none;
 					}
 				}
 			},
@@ -94,16 +94,24 @@
 		// kastet for linjenivå-mark (@NOTAT/BIBELREF-linjer) + innvendige skjul
 		// (try/catch tyste og klippet skjul-dekorene — derav synlige merker).
 		const deko = [];
+		const atom = [];
 		for (const m of nm) {
 			// side: -10 = badget flyter FØR (skjulte) prefikset — det bærer markøren i teksten uten å være ren tekst
-			if (m.chip) deko.push(Decoration.widget({ widget: new ChipWidget(m.chip, m.cklasse, m.tittel), side: -10 }).range(m.from));
+			if (m.chip) {
+				const w = Decoration.widget({ widget: new ChipWidget(m.chip, m.cklasse, m.tittel), side: -10 }).range(m.from);
+				deko.push(w); atom.push(w);
+			}
 			if (!m.klasse) continue;
 			// @codemirror/view docs: replace UTEN widget skjuler rekkevidden
 			// helt — uavhengig av CSS. Farge-klasser beholder mark.
-			if (m.klasse === 'lit-skjul') deko.push(Decoration.replace({}).range(m.from, m.to));
+			if (m.klasse === 'lit-skjul') {
+				const r = Decoration.replace({}).range(m.from, m.to);
+				deko.push(r); atom.push(r);
+			}
 			else deko.push(Decoration.mark({ class: m.klasse }).range(m.from, m.to));
 		}
-		return Decoration.set(deko, true);}
+		return { sett: Decoration.set(deko, true), atomic: Decoration.set(atom, true) };
+	}
 
 	// ':' fanges i capture-fasen på containeren — replit-vim fanger
 	// keydown i ViewPlugin-handlere, CM-keymap kommer for sent.
