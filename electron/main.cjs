@@ -9,6 +9,7 @@ const path = require('path');
 const url = require('url');
 const { execFileSync, execFile } = require('node:child_process');
 const { konverterLiturgi } = require('./konverter.cjs');
+const vedleggMappeModul = require('./vedlegg-mappe.cjs');
 
 // ---------- fil-dialoger: lagre/åpne liturgi-filer (.liturgi, json-innhold) ----------
 ipcMain.on('app:dirty', (e, v) => {
@@ -394,9 +395,9 @@ ipcMain.handle('svc:read', async (_e, { path: p }) => {
 
 // ---------- eksternt innhold (vedlegg) til ledd: sidekatalog ved siden av .liturgi ----------
 function vedleggMappe(litPath) {
-	const dir = path.dirname(litPath || '');
-	const base = path.basename(litPath || ' ugyldig').replace(/\\.(liturgi|limal|json)$/i, '');
-	return path.join(dir, (base || 'ukjent') + '.filer');
+	// fast «vedlegg»-mappe ved siden av .liturgi-fila; ulagrede dokumenter
+	// får tmp-mappen (flyttes til plassen ved lagring, se vedlegg:flytt-tmp)
+	return vedleggMappeModul.vedleggMappe(litPath);
 }
 const VEDLEGG_TYPER = {
 	'.png': 'bilde', '.jpg': 'bilde', '.jpeg': 'bilde', '.webp': 'bilde', '.gif': 'bilde',
@@ -416,7 +417,6 @@ function vedleggKopiInn(litPath, sti) {
 		full = path.join(mappe, stamme + ' (' + (nr++) + ')' + ext);
 	}
 	fs.copyFileSync(sti, full);
-	const ved = path.relative(path.dirname(litPath), full);
 	return { navn: path.basename(navn, path.extname(navn)) || navn, fil: path.basename(full), type: VEDLEGG_TYPER[path.extname(full).toLowerCase()] ?? 'annet', bytes: fs.statSync(full).size };
 }
 function vedleggFullSti(litPath, fil) {
@@ -512,6 +512,26 @@ function finnFfmpeg() {
 }
 
 ipcMain.handle('vedlegg:ffmpeg-finnes', () => ({ ok: !!finnFfmpeg() }));
+
+/** Ved lagring: vedleggsfiler for ulagrede dokumenter ligger i tmp-mappen —
+ *  flytt de til «vedlegg»-mappen ved siden av den lagrede fila (og oppgi
+ *  ev. nye navn så .liturgi-JSON'en kan skrives med riktige filreferanser).
+ *  Lagre-som til ny mappe: vedleggene i den GAMLE mappen KOPIERES (begge
+ *  dokumentene virker videre). Returnerer { flyttet: {gammel: ny} }. */
+ipcMain.handle('vedlegg:flytt-tmp', (_e, { litPath, gammelSti, filer }) => {
+	try {
+		if (!litPath) return { ok: true, flyttet: {} }; // fortsatt ulagret — ingenting å flytte til
+		const malMappe = vedleggMappe(litPath);
+		const kilder = [{ mappe: vedleggMappeModul.tmpMappe(), kopi: false }];
+		if (gammelSti && gammelSti !== litPath) {
+			// lagre-som til ny mappe: filene i den GAMLE mappen KOPIERES (sist
+			// i rekken), så begge dokumentene beholder vedleggene sine
+			kilder.push({ mappe: path.join(path.dirname(gammelSti), vedleggMappeModul.VEDLEGG_MAPPE_NAVN), kopi: true });
+		}
+		const r = vedleggMappeModul.flyttVedleggFiler(malMappe, kilder, filer);
+		return { ok: true, flyttet: r.flyttet, oppdatert: r.oppdatert };
+	} catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
+});
 
 /** Konverter film/lyd til universelt avspillbart format (MP4 H.264 + AAC,
  *  respektive M4A for lyd) — CRF 18 (nær transparent) så kvalitetstapet er

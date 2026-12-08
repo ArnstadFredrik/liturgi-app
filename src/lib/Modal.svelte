@@ -1151,7 +1151,7 @@
 					<button type="button" role="radio" aria-checked={m.it.vedSted === 'foer'} class={m.it.vedSted === 'foer' ? 'm-type-btn sel' : 'm-type-btn'} onclick={() => { m.it.vedSted = 'foer'; markDirtyIModal(); }}>Før innholdet (som innledning)</button>
 				</div>
 				{/if}
-				<p class="m-hint">Navnet, målet og notatet styrer hvordan vedlegget kommer med i eksporten. Filene ligger i gudstjenestens .filer-mappe.</p>
+				<p class="m-hint">Navnet, målet og notatet styrer hvordan vedlegget kommer med i eksporten. Filene ligger i «vedlegg»-mappen ved siden av .liturgi-fila (og i en tmp-mappe til dokumentet er lagret første gang).</p>
 				<div class="m-ved-liste">
 					{#each m.vedlegg as v (v.id)}
 						<div class="m-ved-rad">

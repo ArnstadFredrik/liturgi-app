@@ -101,12 +101,43 @@ export function fileNameFor(o) {
 	return parts.join(' - ').replace(/\s+/g, ' ').trim() + (o.kind === 'template' ? '.limal' : '.liturgi');
 }
 
+/** Flytt tmp-vedlegg (fra ulagrede dokumenter) til «vedlegg»-mappen ved
+ *  siden av lagringsplassen — må skje FØR JSON-en skrives, så filnavnene i
+ *  leddene peker riktig. Ved lagre-som kopieres filene i den gamle mappen
+ *  (begge dokumentene beholder vedleggene). Kaster aldri — lagringen går
+ *  videre selv om flyttinga feiler. */
+async function flyttTmpVedlegg(o) {
+	try {
+		const filer = [];
+		for (const sec of (o?.sections ?? [])) {
+			for (const it of (sec.items ?? [])) {
+				for (const v of (it.vedlegg ?? [])) {
+					if (typeof v.fil === 'string' && v.fil) filer.push(v.fil);
+				}
+			}
+		}
+		if (!filer.length || !window.liturgi?.vedleggFlyttTmp) return;
+		const gammelSti = o.filePath ?? '';
+		const r = await window.liturgi.vedleggFlyttTmp(o.filePath ?? '', filer, gammelSti);
+		if (r?.ok && r.flyttet) {
+			for (const sec of (o.sections ?? [])) {
+				for (const it of (sec.items ?? [])) {
+					for (const v of (it.vedlegg ?? [])) {
+						if (r.flyttet[v.fil]) v.fil = r.flyttet[v.fil];
+					}
+				}
+			}
+		}
+	} catch { /* vedleggene følger ikke med denne gangen — lagringen skal ikke stoppe */ }
+}
+
 /** Lagre det åpne objektet til disk (Electron). Gudstjenester skrives til
  *  tjenestemappen; første lagring viser lagre-dialog. */
 export async function saveCurrentToDisk(stille = false) {
+	const o = app.current;
+	if (isElectron && app.kind === 'service') await flyttTmpVedlegg(o);
 	const json = currentJson();
 	if (!json) return;
-	const o = app.current;
 	try {
 		let r;
 		if (o.filePath) {
@@ -135,10 +166,11 @@ export async function saveCurrentToDisk(stille = false) {
 
 /** «Lagre som fil» — alltid lagre-dialog. */
 export async function saveCurrentToFile() {
-	const json = currentJson();
-	if (!json) return;
 	if (isElectron) {
 		const o = app.current;
+		if (app.kind === 'service') await flyttTmpVedlegg(o);
+		const json = currentJson();
+		if (!json) return;
 		const r = await window.liturgi.saveServiceAs(fileNameFor(o), json);
 		if (r.ok) {
 			o.filePath = r.filePath;
@@ -155,6 +187,7 @@ export async function saveCurrentToFile() {
 		// nettleser-fallback: nedlasting
 		const o = app.current;
 		const defaultName = fileNameFor(o);
+		const json = currentJson();
 		const blob = new Blob([json], { type: 'application/json' });
 		const a = document.createElement('a');
 		a.href = URL.createObjectURL(blob);
