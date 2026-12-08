@@ -1257,7 +1257,41 @@ export async function rasteriserPdf(dataB64, mime, sider = null) {
 	return { sider: ut, pw, ph };
 }
 
-export async function exportPptx(svc, valg = {}, tilDisk = false) {
+/** AUTOAVSPILLING av film/lyd i PowerPoint (brukerkrav): pptxgenjs skriver
+ *  ingen <p:timing> — da startes mediet bare ved klikk. PowerPoint sin
+ *  'Start: automatisk' er en timing-blokk med playFrom(0.0)-kall på medie-
+ *  shape'n (spid = p:cNvPr id på 'Media N') + <p:video>/<p:audio>-
+ *  cMediaNode med delay 0. Ren funksjon (testbar i node); uendret XML når
+ *  sliden ikke inneholder medie, og aldri dobbelt timing-sett. */
+export function mediaAutoSpill(xml) {
+	if (!xml || (!xml.includes('<a:videoFile') && !xml.includes('<a:audioFile'))) return xml;
+	const m = /<p:cNvPr id="(\d+)" name="Media[^"]*"/.exec(xml);
+	if (!m) return xml;
+	const spid = m[1];
+	const medieNode = xml.includes('<a:videoFile') ? 'p:video' : 'p:audio';
+	const timing = '<p:timing><p:tnLst><p:par>'
+		+ '<p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>'
+		+ '<p:seq concurrent="1" nextAc="seek">'
+		+ '<p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>'
+		+ '<p:par><p:cTn id="3" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>'
+		+ '<p:par><p:cTn id="4" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>'
+		+ '<p:par><p:cTn id="5" presetID="1" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="withEffect">'
+		+ '<p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>'
+		+ '<p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="6" dur="indefinite" fill="hold"/><p:tgtEl><p:spTgt spid="' + spid + '"/></p:tgtEl></p:cBhvr></p:cmd>'
+		+ '</p:childTnLst></p:cTn></p:par>'
+		+ '</p:childTnLst></p:cTn></p:par>'
+		+ '</p:childTnLst></p:cTn></p:par>'
+		+ '</p:childTnLst></p:cTn>'
+		+ '<p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst>'
+		+ '<p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst>'
+		+ '</p:seq>'
+		+ '<' + medieNode + '><p:cMediaNode vol="80000"><p:cTn id="7" fill="hold" display="0"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="' + spid + '"/></p:tgtEl></p:cMediaNode></' + medieNode + '>'
+		+ '</p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>';
+	if (xml.includes('<p:timing>')) return xml;
+	return xml.replace(/<\/p:sld>\s*$/, timing + '</p:sld>');
+}
+
+async function exportPptx(svc, valg = {}, tilDisk = false) {
 	const pptx = new PptxGenJS();
 	pptx.layout = 'LAYOUT_16x9';
 	const tomModus = valg.tomSlideModus ?? (valg.tomSlide ? 'alle' : 'av'); // 'av' | 'alle' | 'smart'
@@ -1369,6 +1403,12 @@ export async function exportPptx(svc, valg = {}, tilDisk = false) {
 				sl.addMedia({ type: 'video', data: 'data:video/mp4;base64,' + data.data, x: 0.5, y: 0.5, w: 9, h: 4.7 });
 				return;
 			}
+			if (v.type === 'lyd') {
+				// lyd som eget medie (autoavspilling injiseres i postprosessen);
+				// liten, diskré plassering nederst på sliden
+				sl.addMedia({ type: 'audio', data: 'data:audio/mpeg;base64,' + data.data, x: 3.75, y: 4.9, w: 2.5, h: 0.5 });
+				return;
+			}
 			if ((v.type ?? '').startsWith('ppt') || (/\.(pptx|ppt|odp)$/i.test(v.fil ?? '') && v.type !== 'bilde' && v.type !== 'video' && v.type !== 'pdf')) {
 			// Presentasjonsfiler gjøres om til PDF av LibreOffice (soffice) på maskinen
 			const c = await window.liturgi?.vedleggSofficePdf?.(svc.__vedleggBase ?? '', v.fil ?? '');
@@ -1418,6 +1458,15 @@ export async function exportPptx(svc, valg = {}, tilDisk = false) {
 	let ct = await zip.file('[Content_Types].xml').async('string');
 	ct = ct.replace(/<Override PartName="\/ppt\/slideMasters\/slideMaster([2-9]\d*)\.xml"[^>]*\/>/g, '');
 	zip.file('[Content_Types].xml', ct);
+	// film/lyd: pptxgenjs skriver ingen <p:timing> → mediet startes bare ved
+	// klikk. Injiser PowerPoint 'Start: automatisk'-timingen på medie-slidene.
+	for (const navn of Object.keys(zip.files)) {
+		if (!/^ppt\/slides\/slide\d+\.xml$/.test(navn)) continue;
+		const sx = await zip.file(navn).async('string');
+		if (!sx.includes('<a:videoFile') && !sx.includes('<a:audioFile')) continue;
+		const px = mediaAutoSpill(sx);
+		if (px !== sx) zip.file(navn, px);
+	}
 	const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
 	if (tilDisk) return { base64: await blobTilBase64(blob), filnavn: valg.filnavn ?? safeName(svc.name) + '.pptx', plan };
 	download(blob, safeName(svc.name) + '.pptx');

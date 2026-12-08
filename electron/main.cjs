@@ -7,7 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const url = require('url');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, execFile } = require('node:child_process');
 const { konverterLiturgi } = require('./konverter.cjs');
 
 // ---------- fil-dialoger: lagre/åpne liturgi-filer (.liturgi, json-innhold) ----------
@@ -412,7 +412,7 @@ function vedleggKopiInn(litPath, sti) {
 	let full = path.join(mappe, navn);
 	let nr = 1;
 	while (fs.existsSync(full)) {
-		const ext = path.extname(navn); const stовн = navn.slice(0, navn.length - ext.length);
+		const ext = path.extname(navn); const stamme = navn.slice(0, navn.length - ext.length);
 		full = path.join(mappe, stamme + ' (' + (nr++) + ')' + ext);
 	}
 	fs.copyFileSync(sti, full);
@@ -496,6 +496,44 @@ ipcMain.handle('vedlegg:soffice-pdf', async (_e, { litPath, fil }) => {
 		}
 		if (!fs.existsSync(pdfFull)) return { ok: false, error: 'Konverteringa ga ingen PDF' };
 		return { ok: true, data: fs.readFileSync(pdfFull).toString('base64'), mime: 'application/pdf' };
+	} catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
+});
+
+// ffmpeg: finnes på maskinen? (PATH + vanlige homebrew-steder) — resultatet caches
+let ffmpegSti = null;
+function finnFfmpeg() {
+	if (ffmpegSti) return ffmpegSti;
+	const kandidater = ['ffmpeg', '/opt/homebrew/bin/ffmpeg', '/usr/local/bin/ffmpeg', '/usr/bin/ffmpeg'];
+	for (const k of kandidater) {
+		try { execFileSync(k, ['-version'], { stdio: 'ignore', timeout: 10000 }); ffmpegSti = k; return k; }
+		catch { /* neste kandidat */ }
+	}
+	return null;
+}
+
+ipcMain.handle('vedlegg:ffmpeg-finnes', () => ({ ok: !!finnFfmpeg() }));
+
+/** Konverter film/lyd til universelt avspillbart format (MP4 H.264 + AAC,
+ *  respektive M4A for lyd) — CRF 18 (nær transparent) så kvalitetstapet er
+ *  minimalt, +faststart for strømming fra filstart. Originalen beholdes. */
+ipcMain.handle('vedlegg:ffmpeg-konverter', async (_e, { litPath, fil }) => {
+	try {
+		const ff = finnFfmpeg();
+		if (!ff) return { ok: false, error: 'ffmpeg er ikke installert på maskinen' };
+		const full = vedleggFullSti(litPath, fil);
+		if (!full) return { ok: false, error: 'Filen ble ikke funnet' };
+		const erLyd = /\.(mp3|m4a|wav|aiff?|flac|ogg|opus)$/i.test(full);
+		const utNavn = path.basename(full, path.extname(full)) + (erLyd ? '.m4a' : '.mp4');
+		const utFull = path.join(path.dirname(full), utNavn);
+		if (utNavn === path.basename(full)) return { ok: false, error: 'Filen er allerede i riktig format' };
+		const args = erLyd
+			? ['-y', '-i', full, '-c:a', 'aac', '-b:a', '192k', utFull]
+			: ['-y', '-i', full, '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', utFull];
+		await new Promise((res, avv) => {
+			execFile(ff, args, { timeout: 30 * 60 * 1000, maxBuffer: 1024 * 1024 }, (feil) => feil ? avv(feil) : res());
+		});
+		if (!fs.existsSync(utFull)) return { ok: false, error: 'ffmpeg ga ingen fil' };
+		return { ok: true, fil: utNavn, navn: path.basename(utNavn, path.extname(utNavn)), type: erLyd ? 'lyd' : 'video', bytes: fs.statSync(utFull).size };
 	} catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
 });
 

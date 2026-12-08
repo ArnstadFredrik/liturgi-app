@@ -12,7 +12,9 @@
 	import EditableText from '$lib/EditableText.svelte';
 	import { litHtml } from '$lib/lit.js';
 	import { mdi } from '$lib/mdi.js';
+	import { toast } from 'svelte-sonner';
 	import { vedleggProfilSett, vedleggSetProfil, VED_PROFILER } from '$lib/vedlegg.js';
+	import { vedleggMedieAdvarsel } from '$lib/vedlegg.js';
 	import { lookupKirkeaar, hentTekster, kirkeaarDager, lesTeksterCache } from '$lib/kirkeaar.js';
 
 	const m = $derived(app.modal);
@@ -798,6 +800,28 @@
 	// Escape håndteres av ui-sdk Dialog (globalt); Enter forblir lokalt for input-feltene
 	// Dialogen er kontrollert: mount = pen (komponenten remountes pr visning
 	const STD_PROFILER = VED_PROFILER; // samme rekkefølge som eksportmodulen
+
+	// film/lyd i PowerPoint: ffmpeg-konvertering («Konverter»-knappen)
+	let ffmpegFinnes = $state(false);
+	let konverterer = $state(''); // fil-navn som konverteres nå
+	$effect(() => {
+		window.liturgi?.vedleggFfmpegFinnes?.().then((r) => { ffmpegFinnes = !!r?.ok; }).catch(() => { ffmpegFinnes = false; });
+	});
+	async function konverterMedie(v) {
+		if (konverterer) return;
+		konverterer = v.fil;
+		try {
+			const r = await window.liturgi?.vedleggFfmpegKonverter?.(app.current?.filePath ?? '', v.fil);
+			if (!r?.ok) { toast.error('Klarte ikke konvertere: ' + (r?.error ?? 'ukjent feil')); return; }
+			v.fil = r.fil; v.navn = r.navn; v.type = r.type; v.bytes = r.bytes;
+			markDirtyIModal();
+			toast.success('Konvertert til ' + r.fil + ' (originalen er beholdt i .filer-mappen)');
+		} catch (e) {
+			toast.error('Klarte ikke konvertere: ' + (e?.message ?? e));
+		} finally {
+			konverterer = '';
+		}
+	}
 	function vedProfilerListe() {
 		try {
 			const hook = window.__eksProfilInfo?.()?.profiler ?? [];
@@ -1142,8 +1166,20 @@
 								</div>
 								<input class="m-ved-notat" bind:value={v.notat} placeholder="Notat (regissørnotat på sliden)" spellcheck="false" oninput={() => markDirtyIModal()} />
 								<span class="m-ved-fil">{v.fil}</span>
+								{#if vedleggMedieAdvarsel(v)}
+									<span class="m-ved-advarsel">{@html mdi('alert-outline', 13)} {vedleggMedieAdvarsel(v)}</span>
+								{/if}
 							</div>
 							<div class="m-ved-knapper">
+								{#if (v.type === 'video' || v.type === 'lyd') && vedleggMedieAdvarsel(v)}
+									{#if ffmpegFinnes}
+										<button type="button" class="m-ved-btn" disabled={konverterer === v.fil} title="Konverter til avspillbart format (MP4/M4A via ffmpeg — CRF 18, minimalt kvalitetstap; originalen beholdes)" onclick={() => konverterMedie(v)}>
+											{@html mdi(konverterer === v.fil ? 'loading' : 'swap-horizontal', 16)} Konverter
+										</button>
+									{:else}
+										<span class="m-ved-ffmpeg" title="Installer ffmpeg (f.eks. «brew install ffmpeg») for å få Konverter-knappen her">ffmpeg ikke funnet</span>
+									{/if}
+								{/if}
 								<button type="button" class="m-ved-btn" title="Vis filen i Finder" onclick={() => window.liturgi?.vedleggApne?.(app.current?.filePath ?? '', v.fil)}>{@html mdi('eye-outline', 16)}</button>
 								<button type="button" class="m-ved-btn m-ved-slett" title="Fjern fra leddet" onclick={() => slettVedModal(v, m.vedlegg)}>{@html mdi('delete-outline', 16)}</button>
 							</div>

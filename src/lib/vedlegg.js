@@ -33,3 +33,42 @@ export function vedleggSetProfil(v, pro, pa) {
 		: v.profiler.some((x) => x !== 'Skjerm') ? 'begge' : 'skjerm';
 	return v;
 }
+
+// —— film/lyd-avspilling i PowerPoint ——
+
+/** Medieformater PowerPoint kan spille av «hvor som helst» (H.264+AAC i
+ *  MP4/M4V-kontainer for film; MP3/M4A for lyd). */
+export const MEDIE_SPILLEBAR = {
+	video: ['mp4', 'm4v'],
+	lyd: ['mp3', 'm4a']
+};
+
+/** Filendelse (uten prikk) fra vedleggets filnavn/filsti. */
+export function medieEndelse(v) {
+	return /\.([a-z0-9]+)$/i.exec(String(v?.fil ?? ''))?.[1]?.toLowerCase() ?? '';
+}
+
+/** Advarsel hvis filmen/lyden sannsynligvis IKKE kan spilles av i PowerPoint
+ *  (kontainer/kodek). null = sannsynligvis grei. Tekstene veileder mot
+ *  «Konverter»-knappen (ffmpeg) som lager en universelt avspillbar kopi. */
+export function vedleggMedieAdvarsel(v) {
+	const t = v?.type ?? '';
+	const e = medieEndelse(v);
+	if (t === 'video') {
+		if (MEDIE_SPILLEBAR.video.includes(e)) return null;
+		if (e === 'mov') return 'MOV er usikkert i PowerPoint på Windows — konverter til MP4 for avspilling overalt.';
+		if (!e) return 'Filnavnet mangler endelse — PowerPoint trenger MP4 (H.264 + AAC).';
+		return '.' + e.toUpperCase() + ' kan sannsynligvis ikke spilles av i PowerPoint — konverter til MP4.';
+	}
+	if (t === 'lyd') {
+		if (MEDIE_SPILLEBAR.lyd.includes(e)) return null;
+		if (!e) return 'Filnavnet mangler endelse — PowerPoint spiller best MP3/M4A.';
+		return '.' + e.toUpperCase() + ' er usikkert i PowerPoint — konverter til MP3/M4A.';
+	}
+	return null;
+}
+
+/** Kan dette mediet (antatt fra endelsen) spilles av uten konvertering? */
+export function medieSpillebar(v) {
+	return !vedleggMedieAdvarsel(v);
+}

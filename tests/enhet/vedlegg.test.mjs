@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { byggSlidePlan, lysbildeTallFor, byggPdfSider } from '../../src/lib/export.js';
-import { vedleggProfil, vedleggSetProfil } from '../../src/lib/vedlegg.js';
+import { vedleggProfil, vedleggSetProfil, vedleggMedieAdvarsel, medieEndelse, MEDIE_SPILLEBAR} from '../../src/lib/vedlegg.js';
 
 const TREKK = (vedlegg, over = {}) => ({
 	name: 'T', date: '',
@@ -196,4 +196,22 @@ test('vedlegg: print-banen respekterer __eksProfil fra klonen (profil-filter)', 
 	// uten __eksProfil (direkte kall/legacy): alle med
 	const alle = byggPdfSider(svc, false, { storrelse: 'A4', vedleggData: data }).sider;
 	assert.equal(alle.flatMap((s) => s.ops.filter((op) => op.type === 'bilde')).length, 2);
+});
+
+test('medie-advarsel: MOV/AVI/manglende endelse advares, MP4/M4V ikke', () => {
+	assert.equal(vedleggMedieAdvarsel({ type: 'video', fil: 'prosesjon.mp4' }), null);
+	assert.equal(vedleggMedieAdvarsel({ type: 'video', fil: 'film.m4v' }), null);
+	assert.ok(vedleggMedieAdvarsel({ type: 'video', fil: 'film.mov' }).includes('MOV'), 'MOV advarsel');
+	assert.ok(vedleggMedieAdvarsel({ type: 'video', fil: 'film.avi' }).includes('AVI'));
+	assert.ok(vedleggMedieAdvarsel({ type: 'video', fil: 'utenendelse' }).includes('endelse'));
+	assert.equal(vedleggMedieAdvarsel({ type: 'lyd', fil: 'orgel.mp3' }), null);
+	assert.ok(vedleggMedieAdvarsel({ type: 'lyd', fil: 'orgel.wav' }).includes('WAV'));
+	// pdf/bilde/lenke røres ikke
+	assert.equal(vedleggMedieAdvarsel({ type: 'bilde', fil: 'a.png' }), null);
+	assert.equal(vedleggMedieAdvarsel({ type: 'pdf', fil: 'a.pdf' }), null);
+});
+
+test('medieEndelse: endelsen fra filnavnet (små bokstaver)', () => {
+	assert.equal(medieEndelse({ fil: 'Film.MOV' }), 'mov');
+	assert.equal(medieEndelse({ fil: 'ingen' }), '');
 });

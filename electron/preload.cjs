@@ -59,6 +59,8 @@ contextBridge.exposeInMainWorld('liturgi', {
 	setNativeTheme: (t) => ipcRenderer.send('tema:naativ', t),
 	vedleggLeggDialog: (litPath) => ipcRenderer.invoke('vedlegg:legg-fra-dialog', { litPath }),
 	vedleggLeggKopi: (litPath, stier) => ipcRenderer.invoke('vedlegg:legg-kopi', { litPath, stier }),
+	vedleggFfmpegFinnes: () => ipcRenderer.invoke('vedlegg:ffmpeg-finnes'),
+	vedleggFfmpegKonverter: (litPath, fil) => ipcRenderer.invoke('vedlegg:ffmpeg-konverter', { litPath, fil }),
 	vedleggLes: (litPath, fil) => ipcRenderer.invoke('vedlegg:les', { litPath, fil }),
 	vedleggApne: (litPath, fil) => ipcRenderer.invoke('vedlegg:apne', { litPath, fil }),
 vedleggSofficePdf: (litPath, fil) => ipcRenderer.invoke('vedlegg:soffice-pdf', { litPath, fil }),
