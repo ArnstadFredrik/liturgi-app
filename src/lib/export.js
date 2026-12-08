@@ -1291,7 +1291,7 @@ export function mediaAutoSpill(xml) {
 	return xml.replace(/<\/p:sld>\s*$/, timing + '</p:sld>');
 }
 
-async function exportPptx(svc, valg = {}, tilDisk = false) {
+export async function exportPptx(svc, valg = {}, tilDisk = false) {
 	const pptx = new PptxGenJS();
 	pptx.layout = 'LAYOUT_16x9';
 	const tomModus = valg.tomSlideModus ?? (valg.tomSlide ? 'alle' : 'av'); // 'av' | 'alle' | 'smart'
