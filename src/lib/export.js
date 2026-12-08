@@ -907,7 +907,10 @@ export function delPptSegs(segs, fs, opts = {}) {
 			break;
 		}
 	}
-	return sider;
+	// rolle-flyttingen kan etterlate TOMME grupper (rolle var alene i gruppen,
+	// innholdet flyttet til neste) — tomme grupper blir tomme slides (brukerrapport
+	// 3. søndag i advent 2026: blanke førsteslider) — kast dem
+	return sider.filter((g) => g.length && g.some((s) => s.text.trim()));
 }
 
 /** Lysbildeplan: samme gårur som exportPptx — returnerer hver slide med
@@ -919,14 +922,22 @@ export function byggSlidePlan(svc, valg = {}) {
 	const visLeddtitler = !!valg.visLeddtitler;
 	const tekstStorrelse = Math.round((valg.tekstSkala ?? 1) * 38);
 	const plan = [];
-	const legg = (s) => plan.push(s);
+	let ventBlank = null; // utsett blank til neste REELLE slide (blanke skal aldri
+	// ligge mot tomme/usynlige ledd eller hefte på slutten — brukerkrav: leddene
+	// skal ikke selv lage tomme sider, det er 'Tomme sider'-alternativet som styrer)
+	const legg = (s) => {
+		if (ventBlank && !s.blank) {
+			plan.push({ blank: true, etterNokkel: sistNokkel, grunn: ventBlank.grunn });
+			ventBlank = null;
+		}
+		plan.push(s);
+	};
 	/** Slidenes ren-tekst (for matching mot manuset ved margtall). */
 	const gruppeTekst = (grp) => (typeof grp === 'string' ? grp : grp.map((g) => g.text).join('')).replace(/\n/g, ' ').replace(/\s+/g, ' ').trim();
 	const emitEkstra = (ekstra) => {
 		const joined = flytAvsnitt(((ekstra?.tittel ? ekstra.tittel + '\n' : '') + (ekstra?.innhold ?? '')).trim());
 		const grupper = delPptSegs(roleSegments(joined), tekstStorrelse);
-		if (grupper.length) grupper.forEach((grp) => legg({ segs: grp, big: false, notat: '' }));
-		else legg({ segs: '', big: false, notat: '' });
+		grupper.forEach((grp) => legg({ segs: grp, big: false, notat: '' }));
 	};
 	/** Eksternt innhold (vedlegg) på leddet — emitteres som vedleggsslides
 	 *  etter leddets egne slides. 'print'-mål hoppes over her (PPTX = skjerm); utskriftsbanene håndterer det selv (fase 2). */
@@ -947,13 +958,12 @@ export function byggSlidePlan(svc, valg = {}) {
 	for (const ekstra of (valg.ekstra ?? [])) {
 		if ((ekstra?.etter ?? '') === '') emitEkstra(ekstra);
 	}
-	let forrigeTom = false; // blank etter tittelslidet er lov (som i forhåndsvisningen)
 	let forrigeSkjultAvsl = false; // forrige viste ledd hadde skjult avslutning (Smart)
 	let sistNokkel = null; // siste emiterte ledd (blanken får dette som anker)
 	const leggTom = (smart, grunn) => {
-		if (tomModus === 'av' || (tomModus === 'smart' && !smart) || forrigeTom) return;
-		legg({ blank: true, etterNokkel: sistNokkel, grunn: grunn ?? 'skjulte' });
-		forrigeTom = true;
+		if (tomModus === 'av') return;
+		if (tomModus === 'smart' && !smart) return;
+		ventBlank = { grunn: grunn ?? 'skjulte' }; // settes inn før neste reelle slide
 	};
 	const seksjoner = svc.sections ?? [];
 	let skjulte = false; // ledd mellom viste ledd som ikke er med i presentasjonen
@@ -974,7 +984,6 @@ export function byggSlidePlan(svc, valg = {}) {
 			leggTom(tomModus === 'smart' && (skjulte || it.__skjultIntro || forrigeSkjultAvsl),
 				it.__skjultIntro ? 'intro' : forrigeSkjultAvsl ? 'avsl' : 'skjulte');
 			skjulte = false;
-			forrigeTom = false;
 			forrigeSkjultAvsl = !!it.__skjultAvsl;
 			sistNokkel = nokkel;
 			const heading = (it.heading || '') + (it.type === 'salme' && (it.salmeNr || it.salmeTittel)
@@ -984,9 +993,8 @@ export function byggSlidePlan(svc, valg = {}) {
 			if (it.type === 'salme' && salmeVis) {
 				if (it.__visInnhold === false) {
 					emitVedleggFoer(it, nokkel);
-					// innholdet borte: behold den tomme ledd-sliden KUN når ingen
-					// vedleggs-slides følger — ellers er vedlegget «første» lysbilde
-					if (!harVedleggSkjerm(it)) legg({ segs: '', big: false, notat, nokkel, del: 0, tekst: '' });
+					// innholdet borte: leddet lager IKKE tom slid selv (brukerkrav) —
+					// vedleggs-slides står for seg, ellers kommer ingenting
 					for (const ekstra of (valg.ekstra ?? [])) {
 						if ((ekstra?.etter ?? '') === nokkel) emitEkstra(ekstra);
 					}
@@ -1023,11 +1031,10 @@ export function byggSlidePlan(svc, valg = {}) {
 						emitVedleggFoer(it, nokkel);
 const joined = lines ? flytAvsnitt(((visLeddtitler && heading ? heading + '\n' : '') + lines.join('\n')).trim(), { beholdLinjer: true }) : (visLeddtitler && heading ? heading.trim() : '');
 if (!joined) {
-	// innholdet borte: behold den tomme ledd-sliden KUN når ingen
-	// vedleggs-slides følger — ellers er vedlegget «første» lysbilde
-	if (!harVedleggSkjerm(it)) legg({ segs: '', big: false, notat, nokkel, del: 0 });
+	// innholdet borte: leddet lager IKKE tom slid selv (brukerkrav des 2026) —
+	// vedleggs-slides står for seg, ellers kommer leddet ikke på skjermen
 }
-else for (const [gi, grp] of delPptSegs(roleSegments(joined), tekstStorrelse).entries()) legg({ segs: grp, big: false, notat: gi === 0 ? notat : '', nokkel, del: gi, tekst: gruppeTekst(grp) });
+for (const [gi, grp] of delPptSegs(roleSegments(joined), tekstStorrelse).entries()) legg({ segs: grp, big: false, notat: gi === 0 ? notat : '', nokkel, del: gi, tekst: gruppeTekst(grp) });
 			for (const ekstra of (valg.ekstra ?? [])) {
 				if ((ekstra?.etter ?? '') === nokkel) emitEkstra(ekstra);
 			}
@@ -1053,9 +1060,8 @@ else for (const [gi, grp] of delPptSegs(roleSegments(joined), tekstStorrelse).en
 	for (const s of plan) {
 		if (s.vedlegg && s.nokkel != null) (plan.vedleggSlides[s.nokkel] ??= []).push(s.nr);
 	}
-		// Smart: blank side til slutt hvis siste viste ledd har skjult avslutning
-	// eller det ligger skjulte ledd etter det (fremdeles aldri dobbelt-blank)
-	if (tomModus === 'smart' && (skjulte || forrigeSkjultAvsl) && plan.length && !plan[plan.length - 1].blank) legg({ blank: true });
+		// Smart: ingen trailende blank på slutten — blanke ligger kun MELLOM
+		// synlig innhold (ventBlank kastes når ingenting følger etter)
 return plan;
 }
 

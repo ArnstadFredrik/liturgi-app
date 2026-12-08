@@ -53,18 +53,32 @@ test('smart: skjulte deler (intro/avslutning) gir blank, fortsatt maks ett mello
   assert.equal(planAlle.filter((s) => s.blank).length, 3);
 });
 
-test('smart: blank side til slutt n\u00e5r siste ledd har skjult avslutning', () => {
+test('smart: INGEN blank side til slutt n\u00e5r siste ledd har skjult avslutning (brukerkrav: blanke ligger kun mellom innhold)', () => {
   const svc3 = {
     name: 'T3', sections: [{ title: 'I', items: [
       { id: 'a', type: 'tekst', heading: 'Velsignelsen', text: 'Herren velsigne deg.', enabled: true, __skjultAvsl: true },
     ] }]
   };
   const plan = byggSlidePlan(structuredClone(svc3), { tomSlideModus: 'smart' });
-  assert.equal(plan.filter((s) => s.blank).length, 1);
-  assert.equal(plan[plan.length - 1].blank, true); // blank til slutt
+  assert.equal(plan.filter((s) => s.blank).length, 0);
+  assert.ok(!plan[plan.length - 1].blank); // siste slide er innhold, ikke blank
   assert.ok(!plan[plan.length - 2].blank); // innholdsslidene har ikke blank-flagget
   // 'alle' uten skjulte deler: ingen ekstra blank til slutt
   const svc4 = { name: 'T4', sections: [{ title: 'I', items: [
     { id: 'a', type: 'tekst', heading: 'Velsignelsen', text: 'Herren velsigne deg.', enabled: true } ] }] };
   assert.equal(byggSlidePlan(structuredClone(svc4), { tomSlideModus: 'smart' }).filter((s) => s.blank).length, 0);
+});
+
+test('usynlige ledd emiterer ingen tom innholdsslid (brukerkrav: ledd lager ikke tomme sider)', () => {
+  // instruks/tekst-ledd uten synlig innhold: ingen slides i det hele tatt
+  const svc5 = { name: 'T5', sections: [{ title: 'I', items: [
+    { id: 'a', type: 'instruks', heading: 'Klokkeringing', text: '', instr: '', enabled: true },
+    { id: 'b', type: 'tekst', heading: 'Tre klokkeslag', text: '', enabled: true },
+    { id: 'c', type: 'tekst', heading: 'Hilsen', text: '{{r}}L |{{/r}} Kj\u00e6re menighet.', enabled: true },
+  ] }] };
+  const plan = byggSlidePlan(structuredClone(svc5), { tomSlideModus: 'smart' });
+  const tomme = plan.filter((s) => !s.blank && !s.big && !(s.segs ?? []).length && !s.vedlegg);
+  assert.equal(tomme.length, 0);
+  // hilsen-leddet har innhold og kommer etter (ingen blank før det her)
+  assert.ok(plan.some((s) => (s.notat ?? '').startsWith('Hilsen')));
 });
