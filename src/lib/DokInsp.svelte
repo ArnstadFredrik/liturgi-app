@@ -1,5 +1,6 @@
 <script>
 	import { app, markDirty, applyKirkeaar } from '$lib/store.svelte.js';
+	import { oppdaterPrefasjoner } from '$lib/prefasjon.js';
 	import { saveCurrent, lukkRedigering, erOriginalMal } from '$lib/fileio.svelte.js';
 	import { lagreTilProsjekt, redigerSeedForhåndsvisning } from '$lib/malverktoy.svelte.js';
 	import { BUILTIN_TEMPLATES } from '$lib/data.js';
@@ -68,6 +69,12 @@
 	function onDatoEndret() {
 		markDirty();
 		const k = lookupKirkeaar(o.date);
+		// Prefasjonen følger dato/kirkeårsdag automatisk (brukerkrav des 2026;
+		// gjelder kun prefasjon — bønn/bibeltekster spør brukeren om under)
+		if (k) {
+			const pref = oppdaterPrefasjoner(o, k);
+			if (pref.valgte.length) { markDirty(); toast.info('Prefasjon valgt for «' + pref.valgte[0] + '»'); }
+		}
 		if (!k || k.name === o.kirkeaar?.name) return;
 		valgModal(
 			'Kirkeårsdagen er endret',
@@ -84,6 +91,8 @@
 			o.kirkeaar = { name: k.name, color: k.color, periodInfo: k.periodInfo, series: k.series };
 			markDirty();
 			toast.success('Gudstjenesten er oppdatert til «' + k.name + '»');
+			const prefValg = oppdaterPrefasjoner(o, k);
+			if (prefValg.valgte.length) toast.info('Prefasjon valgt for «' + prefValg.valgte[0] + '»');
 		} catch (e) {
 			toast.error('Klarte ikke oppdatere: ' + (e?.message ?? e));
 		}
@@ -95,6 +104,9 @@
 			if (!k) return;
 			if (k.name === o.kirkeaar?.name) return;
 			o.kirkeaar = { name: k.name, color: k.color, periodInfo: k.periodInfo, series: k.series };
+			// prefasjonen følger manuell kirkeårsdag (brukerkrav des 2026)
+			const pref = oppdaterPrefasjoner(o, k);
+			if (pref.valgte.length) toast.info('Prefasjon valgt for «' + pref.valgte[0] + '»');
 			markDirty();
 			valgModal(
 				'Kirkeårsdag endret manuelt',

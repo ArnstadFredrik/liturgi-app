@@ -981,12 +981,24 @@
 				<div class="m-velg-to-kolonner">
 					<div class="m-velg-liste">
 						<p class="muted m-velg-hint">Velg alternativ:</p>
-						{#each m.options as o, ai (ai)}
-							<button type="button" class="m-velg-rad" class:sel={valgtAlt === ai}
-								onclick={() => (valgtAlt = ai)}>
-								{o.label || 'Alternativ ' + String.fromCharCode(97 + ai)}
-							</button>
-						{/each}
+						{#if m.seksjoner?.length}
+							{#each m.seksjoner as seksjon (seksjon.tittel)}
+								<div class="m-velg-seksjon">{seksjon.tittel}</div>
+								{#each seksjon.idx as ai (ai)}
+									<button type="button" class="m-velg-rad" class:sel={valgtAlt === ai}
+										onclick={() => (valgtAlt = ai)}>
+										{m.options[ai].label || 'Alternativ ' + String.fromCharCode(97 + ai)}
+									</button>
+								{/each}
+							{/each}
+						{:else}
+							{#each m.options as o, ai (ai)}
+								<button type="button" class="m-velg-rad" class:sel={valgtAlt === ai}
+									onclick={() => (valgtAlt = ai)}>
+									{o.label || 'Alternativ ' + String.fromCharCode(97 + ai)}
+								</button>
+							{/each}
+						{/if}
 					</div>
 					<div class="m-velg-visning lit-text">
 						{@html litHtml(m.options[valgtAlt]?.text || '')}

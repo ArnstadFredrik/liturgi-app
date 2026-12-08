@@ -112,8 +112,9 @@ export function chooseSectionsModal(titles, ok) {
 	showModal({ type: 'choose', titles, ok });
 }
 
-export function chooseOneModal(options, sel, ok, onAvbryt, title = 'Velg alternativ', okLabel = 'OK') {
-	showModal({ type: 'chooseOne', options, sel, ok, onAvbryt, title, okLabel });
+export function chooseOneModal(options, sel, ok, onAvbryt, title = 'Velg alternativ', okLabel = 'OK', seksjoner = null) {
+	// seksjoner: [{ tittel, idx }] — gruppert visning (Prefasjon-modalen)
+	showModal({ type: 'chooseOne', options, sel, ok, onAvbryt, title, okLabel, seksjoner });
 }
 
 /** Fjern-flere-modal: checkboksliste, ok() kalles med de valgte INDEKSENE. */
@@ -127,45 +128,7 @@ export function adminAltsModal(it, liste, selNokkel, tittel) {
 	showModal({ type: 'adminAlts', it, liste, selNokkel, title: tittel });
 }
 
-/** Sorterte prefasjon-alternativer ved dato-valg: kirkeårsbestemte først
- *  (aktuell periode øverst), deretter generelle (nattverdbønn a–g).
- *  Rekkefølgen i dokumentet er uendret — sorteringen vises kun i velgeren. */
-export function sorterPrefasjoner(options, dato, periode) {
-	if (!options?.length || !options.some((o) => /nattverdb|treenighetstiden|advent|jul|åpenbaringstiden|faste|påske|himme|pinse|allehelgen/i.test(o.label ?? ''))) return options;
-	const PERIODE_TITTEL = [
-		[/^advent/i, 'Advent'],
-		[/^jul og maria/i, 'Jul og Maria budskapsdag'],
-		[/^åpenbaringstiden/i, 'Åpenbaringstiden'],
-		[/^faste/i, 'Faste'],
-		[/^påske/i, 'Påske'],
-		[/^kristi himmel/i, 'Kristi himmelfartsdag og søndag før pinse'],
-		[/^pinse$/i, 'Pinse'],
-		[/^treenighetstiden/i, 'Treenighetstiden'],
-		[/^allehelgen/i, 'Allehelgensdag, martyrdager']
-	];
-	const PERIODE_MAP = {
-		advent: 'Advent', christmas: 'Jul og Maria budskapsdag', epiphany: 'Åpenbaringstiden',
-		lent: 'Faste', easter: 'Påske', pentacost: 'Pinse', trinity: 'Treenighetstiden'
-	};
-	// periode kan være periodInfo-teksten («Åpenbaringstiden går fra …») — les
-	// periodenavnet fra begynnelsen av teksten
-	const aktuell = PERIODE_MAP[periode] ?? (periode ? PERIODE_TITTEL.find(([re]) => re.test(periode))?.[1] ?? null : null);
-	const treffIndex = (label) => {
-		for (const [re, tittel] of PERIODE_TITTEL) if (re.test(label)) return tittel;
-		return null;
-	};
-	const score = (label) => {
-		const kirkeaarTittel = treffIndex(label ?? '');
-		if (kirkeaarTittel && aktuell) return kirkeaarTittel === aktuell ? 0 : 1;
-		if (kirkeaarTittel) return 1;
-		return 2; // generelle (Nattverdbønn a–g) sist
-	};
-	// stabil sortering med original-indeks som bindeledd
-	return options
-		.map((o, i) => ({ o, i, s: score(o.label) }))
-		.sort((a, b) => a.s - b.s || a.i - b.i)
-		.map((x) => x.o);
-}
+// sorterPrefasjoner + prefasjon-seksjoner bor i preferasjon.js (ren modul, node-testbar).
 
 /** Søk i hovedgudstjenestens bibliotek. mode: 'innhold' (ett alternativ) | 'ledd' (hele leddet).
  *  ok(m Gruppe, alt) — alt er valgt alternativ i 'innhold'-moden. */

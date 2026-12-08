@@ -4,7 +4,7 @@
 	import { bibSokModal } from '$lib/modal.svelte.js';
 	import { toast } from 'svelte-sonner';
 	import { openContextMenu } from '$lib/contextmenu.svelte.js';
-	import { sorterPrefasjoner } from '$lib/modal.svelte.js';
+	import { sorterPrefasjoner, prefasjonSeksjoner, erPrefasjonLedd } from '$lib/prefasjon.js';
 	import { mdi } from '$lib/mdi.js';
 	import { formaterSalme, salmeAlts } from '$lib/lit.js';
 	import EditableText from './EditableText.svelte';
@@ -43,17 +43,21 @@
 	const avslAltsLen = $derived(it.avslutningAlts?.length ?? 0);
 
 	function velgAlt() {
-		// prefasjoner (kirkeårsprefasjoner + nattverdbønn a–g): sorter kirkeårsbestemte
-		// først med aktuell periode øverst — gjenkjenning på labels
-		const erPref = it.alts?.some((a) => /^(Advent|Jul og Maria|Åpenbaringstiden|Faste|Påske|Kristi himmel|Pinse$|Treenighetstiden|Allehelgen|Nattverdbønn)/i.test(a.label ?? ''));
-		const sortert = erPref ? sorterPrefasjoner(it.alts, o?.date, o?.kirkeaar?.period) : it.alts;
-		chooseOneModal(sortert, it.selAlt ?? 0, (idx) => {
+		// prefasjoner (kirkeårsprefasjoner + nattverdbønn a–g): gruppes i modalen
+		// Aktuelt kirkeår / Nattverdsbønner / Andre kirkeårs prefasjoner
+		if (!erPrefasjonLedd(it)) { chooseOneModal(it.alts, it.selAlt ?? 0, (idx) => { it.selAlt = idx; markDirty(); }); return; }
+		const sortert = sorterPrefasjoner(it.alts, o?.kirkeaar);
+		const seksjoner = prefasjonSeksjoner(sortert, o?.kirkeaar);
+		// valgt-alt posisjon i den SORTERTE lista
+		const naa = it.alts[it.selAlt ?? 0];
+		const selPos = Math.max(0, sortert.indexOf(naa));
+		chooseOneModal(sortert, selPos, (idx) => {
 			// velg-idx gjelder den SORTERTE lista — map tilbake til original
 			const valgtObj = sortert[idx];
 			const origIdx = it.alts.indexOf(valgtObj);
 			it.selAlt = origIdx >= 0 ? origIdx : idx;
 			markDirty();
-		});
+		}, null, 'Velg alternativ', 'OK', seksjoner);
 	}
 
 	// salmedatabasen (gudstjeneste.no): hent salmetekst i bakgrunnen

@@ -1,5 +1,6 @@
 import { BUILTIN_TEMPLATES } from './data.js';
 import { fyllLesning } from './lit.js';
+import { oppdaterPrefasjoner } from './prefasjon.js';
 import { hentTekster, lesTeksterCache, dagForTjeneste } from './kirkeaar.js';
 import { lesForbFiler } from './forb-filer.js';
 
@@ -608,6 +609,13 @@ export function formaterBønn(prayer) {
 export function applyKirkeaar(svc, k, tekster) {
 	if (!k) return;
 	svc.kirkeaar = { name: k.name, color: k.color, periodInfo: k.periodInfo, period: k.period, series: k.series };
+
+	// Prefasjon (NBM 2020): sorter kirkeårsbestemte alternativer og velg
+	// aktuell kirkeårs-prefasjon automatisk (brukerkrav des 2026 — gjelder
+	// KUN prefasjonen; øvrig kirkeårsinnhold spør brukeren først)
+	const pref = oppdaterPrefasjoner(svc, k);
+	// returneres til kallerne (toast om auto-valg); aldri lagt på svc (skal ikke lagres)
+	return pref.valgte.length ? pref.valgte[0] : null;
 	for (const sec of svc.sections) {
 		for (const it of sec.items) {
 			const h = (it.heading || '').toLowerCase();

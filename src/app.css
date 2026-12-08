@@ -598,6 +598,11 @@ button.wide { width: 100%; }
 /* to-kolonne alternativvelger: liste til venstre, forhåndsvisning til høyre */
 .m-velg-to-kolonner { display: grid; grid-template-columns: minmax(180px, 240px) 1fr; gap: 14px; align-items: start; flex: 1; min-height: 0; }
 .m-velg-liste { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; max-height: 55vh; }
+.m-velg-seksjon {
+	font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+	color: var(--muted); margin: 10px 2px 2px; padding-bottom: 4px; border-bottom: 1px solid var(--border);
+}
+.m-velg-seksjon:first-child { margin-top: 2px; }
 .m-velg-hint { margin: 0 0 4px; font-size: 12px; }
 .m-velg-rad { text-align: left; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: none; cursor: pointer; color: var(--text); font-size: 13px; line-height: 1.35; }
 .m-velg-rad:hover { background: var(--panel2); }
