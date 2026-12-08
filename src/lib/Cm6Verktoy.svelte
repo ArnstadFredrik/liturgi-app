@@ -24,6 +24,13 @@
 		padding: 4px 6px;
 		border-bottom: 1px solid var(--border);
 		flex-wrap: wrap;
+		/* flytende ved lange tekstledd: følger med i visningen så lenge
+		   redigeringsboksen er på skjermen */
+		position: sticky;
+		top: 0;
+		z-index: 8;
+		background: var(--panel2, #f6f1e7);
+		border-radius: 8px 8px 0 0;
 	}
 	.cmt-b {
 		border: 1px solid var(--border);

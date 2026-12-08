@@ -69,7 +69,7 @@
 	/** Chip-widget (fase 9.1): visnings-etikett parallell lit.js (fotnote/
 	 *  notat/copyright/refreng-badges). Kun dekorasjon — aldri del av doc. */
 	class ChipWidget extends WidgetType {
-		constructor(tekst, klasse, tittel) { this.t = tekst; this.k = klasse; this.ti = tittel || ''; }
+		constructor(tekst, klasse, tittel) { super(); this.t = tekst; this.k = klasse; this.ti = tittel || ''; }
 		toDOM() { const s = document.createElement('span'); s.className = 'cm-chip ' + (this.k || ''); s.textContent = this.t; if (this.ti) s.title = this.ti; return s; }
 		eq(o) { return o.t === this.t && o.k === this.k && o.ti === this.ti; }
 		// klikk går til editoren (caret plasseres i linjen) — badget er aldri redigerbart
@@ -134,8 +134,10 @@
 				hybridRom.of([lagMerkePlugin(hybrid), beskytt]),
 				EditorView.theme({
 					'&': { fontFamily: "Georgia, 'Times New Roman', serif", fontSize: '14.5px', lineHeight: '1.6', background: 'transparent' },
+				'.cm-scroller': { fontFamily: "Georgia, 'Times New Roman', serif" },
+				'.cm-content': { fontFamily: "Georgia, 'Times New Roman', serif", padding: '4px 0' },
 					'&.lit-cm-instr .cm-content': { color: '#c0392b', fontStyle: 'italic' },
-					'.cm-content': { fontFamily: 'inherit', padding: '4px 0' },
+	
 					'.lit-notat': { color: '#c0392b', fontStyle: 'italic' },
 					'.lit-rolle': { color: 'var(--role, #c0392b)', fontWeight: '700' },
 					'.lit-bibel': { color: '#2563eb' },
