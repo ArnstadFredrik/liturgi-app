@@ -27,8 +27,10 @@
 		/* flytende ved lange tekstledd: følger med i visningen så lenge
 		   redigeringsboksen er på skjermen */
 		position: sticky;
-		top: 0;
-		z-index: 8;
+		/* under .modul-topp (sticky, z 30, klebet ~44 px): badget må ligge
+		   UNDER topp-menyen, ikke bak den */
+		top: 46px;
+		z-index: 6;
 		background: var(--panel2, #f6f1e7);
 		border-radius: 8px 8px 0 0;
 	}

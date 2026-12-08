@@ -30,12 +30,20 @@
 	function lagMerkePlugin(hybridModus) {
 		return ViewPlugin.fromClass(
 			class {
-				constructor(v2) { this.aktiv = v2.state.selection.main.head; this.sett = bygg(v2.state, hybridModus); }
+				constructor(v2) {
+					this.aktiv = v2.state.selection.main.head;
+					const r = bygg(v2.state, hybridModus);
+					this.sett = r.sett; this.atomic = r.atomic;
+				}
 				update(u) {
-					if (u.docChanged || u.viewportChanged || u.selectionSet) this.sett = bygg(u.state, hybridModus);
+					if (u.docChanged || u.viewportChanged || u.selectionSet) {
+						const r = bygg(u.state, hybridModus);
+						this.sett = r.sett; this.atomic = r.atomic;
+					}
 				}
 			},
-			{ decorations: (v2) => v2.sett }
+			// atomicRanges: h/l og piltaster hopper over skjulte merker + chips
+			{ decorations: (v2) => v2.sett, atomicRanges: (v2) => v2.atomic }
 		);
 	}
 	const merkePlugin = lagMerkePlugin(hybrid);
@@ -135,7 +143,8 @@
 				EditorView.theme({
 					'&': { fontFamily: "Georgia, 'Times New Roman', serif", fontSize: '14.5px', lineHeight: '1.6', background: 'transparent' },
 				'.cm-scroller': { fontFamily: "Georgia, 'Times New Roman', serif" },
-				'.cm-content': { fontFamily: "Georgia, 'Times New Roman', serif", padding: '4px 0' },
+				'.cm-content': { fontFamily: "Georgia, 'Times New Roman', serif", padding: '4px 0', cursor: 'text' },
+				'.cm-chip': { cursor: 'default' },
 					'&.lit-cm-instr .cm-content': { color: '#c0392b', fontStyle: 'italic' },
 	
 					'.lit-notat': { color: '#c0392b', fontStyle: 'italic' },

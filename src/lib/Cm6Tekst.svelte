@@ -40,7 +40,7 @@
 			for (const k of knapper) {
 				if (k.id === 'rolle') k.on = linje.startsWith('{{r}}') || /^(Prek|L\/ML|ML\/L|L\/M|KA\/L|ML|KA|L|K|M|A|P)\s*\|/.test(linje);
 				else if (k.id === 'fett') k.on = v.slice(s - 2, s) === '**' && v.slice(ev, ev + 2) === '**';
-				else if (k.id === 'kursiv') k.on = v.slice(s - 1, s) === '*' && v.slice(ev, ev + 1) === '*';
+				else if (k.id === 'kursiv') k.on = !(v.slice(s - 2, s) === '**' && v.slice(ev, ev + 2) === '**') && v.slice(s - 1, s) === '*' && v.slice(ev, ev + 1) === '*';
 				else if (k.id === 'hevet') k.on = v.slice(s - 2, s) === '^{' && v.slice(ev, ev + 1) === '}';
 				else if (k.id === 'liste') k.on = linje.startsWith('- ');
 				else if (k.id === 'overskrift') k.on = /^#{1,2} /.test(linje);
@@ -78,6 +78,10 @@
 		let ny = v, nySel = { s, ev };
 		if (cmd === 'fett' || cmd === 'kursiv') {
 			const md = cmd === 'fett' ? '**' : '*';
+			// lit.js støtter ikke '***' (fett+kursiv samtidig): nekt å blande
+			const fettInntil = v.slice(s - 2, s) === '**' && v.slice(ev, ev + 2) === '**';
+			const kursivInntil = !fettInntil && v.slice(s - 1, s) === '*' && v.slice(ev, ev + 1) === '*';
+			if ((cmd === 'fett' && kursivInntil) || (cmd === 'kursiv' && fettInntil)) return;
 			if (v.slice(s - md.length, s) === md && v.slice(ev, ev + md.length) === md) {
 				ny = v.slice(0, s - md.length) + v.slice(s, ev) + v.slice(ev + md.length);
 				nySel = { s: s - md.length, ev: ev - md.length };
