@@ -9,8 +9,12 @@
 	import { mdi } from '$lib/mdi.js';
 	import { målformLabel, malFormFor } from '$lib/maltyper.js';
 	import { toast } from 'svelte-sonner';
+	import { estimerTid } from '$lib/tidsestimat.js';
 
 	const o = $derived(app.current);
+	// Estimert varighet: innholdsbasert (strofer, ordtelling, tomme ledd) — kalibrert
+	// mot reelle gudstjenester; tomme salmer/tale/lesninger gir advarsler.
+	const tidEst = $derived(app.kind === 'service' && o ? estimerTid(o) : null);
 
 	/** Del-gruppe-statistikk: gruppene som finnes i dokumentet + antall
 	 *  avsnitt i hver. «Standard» = avsnitt uten delGruppe. Vis bare når
@@ -157,6 +161,15 @@
 			{#if app.dirty}<span class="dirty insp-linje">• ulagrede endringer</span>{/if}
 		{/if}
 	</div>
+	{#if app.kind === 'service' && tidEst}
+		<div class="insp-tid">
+			<span class="insp-tid-tall">{@html mdi('clock-outline', 15)} ≈ {tidEst.min} min</span>
+			<span class="insp-tid-etikett">estimert varighet</span>
+			{#each tidEst.advarsler as a (a)}
+				<span class="insp-tid-advar">{@html mdi('alert-outline', 12)} {a}</span>
+			{/each}
+		</div>
+	{/if}
 </div>
 
 {#if app.kind === 'template' && delGruppeStats.length}

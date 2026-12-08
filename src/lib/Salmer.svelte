@@ -142,10 +142,12 @@
 	{:else}
 		<div class="sal-liste">
 			{#each salmer as { si, ii, it } (it.id)}
-				<div class="sal-rad" class:hentes={venterRad(it.id)}>
+				<div class="sal-rad" class:hentes={venterRad(it.id)} class:av={it.enabled === false}>
 					<div class="sal-rad-hode">
 						<span class="item-eyebrow">{it.heading || 'Salme'}</span>
-						{#if !manglerTekst(it)}<span class="sal-status ok">tekst hentet</span>{:else}<span class="sal-status tom">mangler tekst</span>{/if}
+						{#if it.enabled === false}<span class="sal-status av">ikke med i gudstjenesten</span>
+						{:else if !manglerTekst(it)}<span class="sal-status ok">tekst hentet</span>
+						{:else}<span class="sal-status tom">mangler tekst</span>{/if}
 					</div>
 					<div class="sal-rad-felt">
 						<input class="nr" placeholder="Nr" spellcheck="false" bind:value={it.salmeNr} onchange={markDirty} />
