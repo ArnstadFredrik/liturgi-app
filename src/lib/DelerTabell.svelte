@@ -32,6 +32,18 @@ import { erOriginalMal } from '$lib/fileio.svelte.js';
 		{ key: 'L2', tittel: 'Andre lesning' },
 		{ key: 'E', tittel: 'Evangelium' }
 	];
+	// dagens bønn: samme koblingsmønster (ledd som henter kirkeårets bønn)
+	function bønnKobling() {
+		const kb = mal?.dagensBønn;
+		const liste = Array.isArray(kb) ? kb : kb ? [kb] : [];
+		return liste[0] ?? null;
+	}
+	function velgBønnLedd(leddId) {
+		if (!mal) return;
+		if (leddId) mal.dagensBønn = [{ leddId }];
+		else delete mal.dagensBønn;
+		markDirty();
+	}
 	// gruppert per hoveddel til <optgroup>; titelløse ledd nummereres
 	const bibelGrupper = $derived(
 		(mal?.sections ?? []).map((sec, si) => ({
@@ -441,7 +453,7 @@ import { erOriginalMal } from '$lib/fileio.svelte.js';
 	{/if}
 	{#if visMalFelt && fane === 'bibeltekster'}
 		<div class="m-bibeltekster">
-			<p class="muted m-velg-hint">Koble lesningene til ledd som skal hente bibeltekst dynamisk fra kirkeåret ved opprettelse av gudstjeneste. Innledning og avslutning i leddet røres ikke — teksten havner i hoveddelen. Ledd uten kobling fylles som før (via leddtittel).</p>
+			<p class="muted m-velg-hint">Koble lesningene og dagens bønn til ledd som skal hente innhold dynamisk fra kirkeåret ved opprettelse av gudstjeneste. Innledning og avslutning i leddet røres ikke — teksten havner i hoveddelen. Dagens bønn opprettes som et alternativ med fast id som settes aktivt (lokale alternativer beholdes) og byttes ut på stedet ved gjenhenting. Ledd uten kobling fylles som før (via leddtittel).</p>
 			<div class="m-bibel-tabell">
 				<div class="m-bibel-head"><span>Lesning</span><span>Ledd som henter teksten</span></div>
 				{#each BIBEL_LESNINGER as lesning (lesning.key)}
@@ -463,6 +475,23 @@ import { erOriginalMal } from '$lib/fileio.svelte.js';
 						</span>
 					</div>
 				{/each}
+				<div class="m-bibel-rad">
+					<span class="m-bibel-navn">Dagens bønn</span>
+					<span>
+						<select class="m-bibel-velg"
+							onchange={(e) => velgBønnLedd(e.currentTarget.value)}
+							title="Velg leddet som skal fylles med dagens bønn fra kirkeåret">
+							<option value="">— ingen kobling —</option>
+							{#each bibelGrupper as gruppe (gruppe.tittel)}
+								<optgroup label={gruppe.tittel}>
+									{#each gruppe.ledd as ledd (ledd.id)}
+										<option value={ledd.id} selected={bønnKobling()?.leddId === ledd.id}>{ledd.visning}</option>
+									{/each}
+								</optgroup>
+							{/each}
+						</select>
+					</span>
+				</div>
 			</div>
 			{#if bibelGrupper.length === 0}
 				<p class="muted m-velg-hint">Malen har ingen ledd å koble til.</p>

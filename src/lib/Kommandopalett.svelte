@@ -2,7 +2,7 @@
 	/** ⌘K-kommandopalett (kommandosenteret): søk i alle menylinje-alternativene
 	 *  pluss underutvalg (nivå-stack), dynamiske lister (sist brukte, maler,
 	 *  ledd-navigasjon, eksport-profiler og eksport-kjøring). */
-	import { app, veksleSidebar, veksleToc, toggleTheme, hentBibelteksterPåNytt, markDirty, createService } from './store.svelte.js';
+	import { app, veksleSidebar, veksleToc, toggleTheme, hentBibelteksterPåNytt, hentBønnPåNytt, markDirty, createService } from './store.svelte.js';
 	import { toast } from 'svelte-sonner';
 	import { kjorMenyId, erOriginalMal, openServiceFile, refreshRecentServices, fjernFraRecent } from './fileio.svelte.js';
 	import { showModal } from './modal.svelte.js';
@@ -240,6 +240,7 @@
 			{ id: 'vis-leddinnhold', navn: 'Vis leddinnhold (eksport)', kategori: 'Gudstjeneste', taster: '', enabled: () => !!app.current && app.kind === 'service', kjor: () => kjorMenyId('vis-leddinnhold') },
 			{ id: 'koblet-visning', navn: 'Koblet visning (eksport)', kategori: 'Gudstjeneste', taster: '', enabled: () => !!app.current && app.kind === 'service', kjor: () => kjorMenyId('koblet-visning') },
 			{ id: 'hent-bibeltekster', navn: 'Hent bibeltekster på nytt', kategori: 'Gudstjeneste', taster: '', enabled: () => !!app.current && app.kind === 'service', kjor: async () => { try { const n = await hentBibelteksterPåNytt(app.current); markDirty(); toast.success(n ? 'Hentet ' + n + ' bibeltekster på nytt' : 'Fant ingen lesningsledd å fylle'); } catch (e) { toast.error('Klarte ikke hente bibeltekster: ' + (e?.message ?? e)); } } },
+			{ id: 'hent-bønner', navn: 'Hent dagens bønn på nytt', kategori: 'Gudstjeneste', taster: '', enabled: () => !!app.current && app.kind === 'service', kjor: async () => { try { const n = await hentBønnPåNytt(app.current); markDirty(); toast.success(n ? 'Oppdaterte dagens bønn i ' + n + ' ledd' : 'Fant ingen ledd å fylle (koble i malens Bibeltekster-innstillinger eller kall leddet «Dagens bønn …»)'); } catch (e) { toast.error('Klarte ikke hente dagens bønn: ' + (e?.message ?? e)); } } },
 			{ id: 'notat-aapne', navn: 'Notater: åpne i eget vindu', kategori: 'Gudstjeneste', taster: '⇧⌘N', enabled: () => !!window.liturgi && !!app.current && app.kind === 'service', kjor: async () => { try { await window.liturgi?.notatAapne?.({ navn: app.current?.name ?? '', tekst: app.current?.notater ?? '' }); } catch (e) { toast.error('Klarte ikke åpne notatvinduet: ' + (e?.message ?? e)); } } },
 			{ id: 'eks-innst', navn: 'Eksport: innstillinger …', kategori: 'Eksport', taster: '', enabled: () => app.visning === 'eksport', under: () => eksInnstItems() },
 			{ id: 'eks-profil', navn: 'Eksport: bytt profil …', kategori: 'Eksport', taster: '', enabled: () => app.visning === 'eksport', under: () => eksProfilItems() },

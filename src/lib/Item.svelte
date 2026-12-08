@@ -35,6 +35,14 @@
 			return kobling ? { lesning: kobling.lesning, tittel: BIBEL_TITTEL[kobling.lesning] ?? kobling.lesning } : null;
 		})()
 	);
+	// dynamisk dagens-bønn-kobling (samme fanen i mal-innstillingene)
+	const bønnkobling = $derived(
+		(() => {
+			const kb = app.current?.dagensBønn;
+			const liste = Array.isArray(kb) ? kb : kb ? [kb] : [];
+			return liste.some((b) => b.leddId === it.id);
+		})()
+	);
 
 	const o = $derived(app.current);
 	const items = $derived(o.sections[si].items);
@@ -484,6 +492,9 @@
 		></span>
 		{#if bibelkobling}
 			<span class="dyn-badge" title="Dette leddet henter innhold dynamisk fra kirkeårets bibeltekster (koblet i malens Bibeltekster-innstillinger).">{@html mdi('database-outline', 13)} {bibelkobling.tittel}</span>
+		{/if}
+		{#if bønnkobling}
+			<span class="dyn-badge" title="Dette leddet henter dagens bønn dynamisk fra kirkeåret (koblet i malens Bibeltekster-innstillinger). Alternativet med fast id byttes ut på stedet ved gjenhenting.">{@html mdi('database-outline', 13)} Dagens bønn</span>
 		{/if}
 		{#if it.optional}
 			<span class="dyn-badge" title="Valgfritt ledd — tas bare med når det er slått på i Opprett-dialogen (valgfrie ledd).">{@html mdi('check-decagram', 12)} valgfri</span>

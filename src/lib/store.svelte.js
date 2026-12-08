@@ -3,6 +3,7 @@ import { fyllLesning } from './lit.js';
 import { oppdaterPrefasjoner } from './prefasjon.js';
 import { hentTekster, lesTeksterCache, dagForTjeneste } from './kirkeaar.js';
 import { lesForbFiler } from './forb-filer.js';
+import { oppdaterDagensBønn } from './dagens-bonn.js';
 
 const LS_KEY = 'liturgi-store-v1';
 const THEME_KEY = 'liturgi-theme';
@@ -213,6 +214,8 @@ export function newServiceFromTemplate(tpl, include, valgLedd = null, valgtGrupp
 		...(tpl.eksportTomSlide != null ? { eksportTomSlide: tpl.eksportTomSlide } : {}),
 		// dynamisk bibeltekst-kobling fra malen (lesning → ledd-id)
 		...(tpl.bibeltekster?.length ? { bibeltekster: JSON.parse(JSON.stringify(tpl.bibeltekster)) } : {}),
+		// dynamisk dagens-bønn-kobling fra malen (ledd som henter kirkeårets bønn)
+		...(tpl.dagensBønn ? { dagensBønn: JSON.parse(JSON.stringify(tpl.dagensBønn)) } : {}),
 		// vigsel: malens valgte kilde til skriftlesningene
 		...(tpl.skriftlesningKilde ? { skriftlesningKilde: tpl.skriftlesningKilde } : {})
 	};
@@ -595,15 +598,9 @@ export function createService(name, date, tplId, include, kirkeaar, tekster, val
 	return s;
 }
 
-/** Gi bønnen fra kirkeåret rollemerker: L | foran, M | på avsluttende Amen. */
-export function formaterBønn(prayer) {
-	const lines = (prayer || '').split('\n').map((s) => s.trim()).filter(Boolean);
-	if (!lines.length) return '';
-	lines[0] = '{{r}}L |{{/r}} ' + lines[0];
-	const last = lines.length - 1;
-	if (last > 0 && /^amen\.?$/i.test(lines[last])) lines[last] = '{{r}}M |{{/r}} ' + lines[last];
-	return lines.join('\n');
-}
+/** Bønne-formatering og dynamisk dagens-bønn-logikk ligger i dagens-bonn.js
+ *  (ren modul — enhetstestbar uten runes); re-eksporteres her. */
+export { formaterBønn } from './dagens-bonn.js';
 
 /** Fyll inn dagens bønn og bibeltekster fra kirkeåret i en ny gudstjeneste. */
 export function applyKirkeaar(svc, k, tekster) {
@@ -614,8 +611,11 @@ export function applyKirkeaar(svc, k, tekster) {
 	// aktuell kirkeårs-prefasjon automatisk (brukerkrav des 2026 — gjelder
 	// KUN prefasjonen; øvrig kirkeårsinnhold spør brukeren først)
 	const pref = oppdaterPrefasjoner(svc, k);
-	// returneres til kallerne (toast om auto-valg); aldri lagt på svc (skal ikke lagres)
-	return pref.valgte.length ? pref.valgte[0] : null;
+
+	// Dagens bønn: kobling fra malen (dagensBønn) + leddtittel-heuristikken —
+	// alt samlet i oppdaterDagensBønn (dyn-alternativ byttes ut på stedet)
+	oppdaterDagensBønn(svc, k);
+
 	for (const sec of svc.sections) {
 		for (const it of sec.items) {
 			const h = (it.heading || '').toLowerCase();
@@ -631,33 +631,8 @@ export function applyKirkeaar(svc, k, tekster) {
 					continue;
 				}
 			}
-			if (h.includes('dagens bønn') && !erIngress && k.prayer) {
-				const bønn = '{{r}}L |{{/r}} La oss alle be.\n' + formaterBønn(k.prayer);
-				if (it.text?.includes('[Dagens bønn]')) {
-					const innhold = formaterBønn(k.prayer);
-					it.text = it.text.replace('[Dagens bønn]', innhold);
-					// unngå dobbel avsluttende Amen fra malen (tåler både ren og {{r}}-pakket form)
-					if (/amen\.?$/i.test(innhold)) it.text = it.text.replace(/\n*(?:\{\{r\}\}M \|\{\{\/r\}\} ?|M \| ?)Amen\.?\s*$/, '');
-				} else if ((it.alts ?? []).length) {
-					// lokal(e) alternativ(er) beholdes – kirkeårsbønnen settes inn/oppdateres forrest
-					const idx = it.alts.findIndex((a) => a.label === 'Dagens bønn (kirkeåret)');
-					if (idx === -1) {
-						it.alts.unshift({ label: 'Dagens bønn (kirkeåret)', text: bønn });
-					} else {
-						it.alts[idx] = { label: 'Dagens bønn (kirkeåret)', text: bønn };
-					}
-					it.selAlt = it.alts.findIndex((a) => a.label === 'Dagens bønn (kirkeåret)');
-				} else if (it.text) {
-					// lokal bønn beholdes som alternativ
-					it.alts = [
-						{ label: 'Dagens bønn (kirkeåret)', text: bønn },
-						{ label: 'Lokal bønn', text: it.text }
-					];
-					it.selAlt = 0;
-					it.text = '';
-				} else {
-					it.text = bønn;
-				}
+			if (h.includes('dagens bønn')) {
+				// håndtert av oppdaterDagensBønn over
 			} else if (h.includes('første lesning') && !erIngress && k.L1) {
 				fyllLesning(it, k.L1, tekster?.L1);
 				it.instr = (it.instr ? it.instr + ' ' : '') + 'Tekstrekke ' + k.series;
@@ -668,6 +643,19 @@ export function applyKirkeaar(svc, k, tekster) {
 			}
 		}
 	}
+	return pref.valgte.length ? pref.valgte[0] : null;
+}
+
+/** Hent dagens bønn fra kirkeåret på nytt i en åpnet gudstjeneste
+ *  (dagens-bønn-koblinger + leddtittel-heuristikken; bibeltekstene røres ikke).
+ *  Dynamiske alternativer byttes ut på stedet (samme dyn-id) — aldri nye.
+ *  Returnerer antall oppdaterte ledd; kaster hvis kirkeårsdagen ikke finnes. */
+export async function hentBønnPåNytt(svc) {
+	if (!svc) return 0;
+	const k = dagForTjeneste(svc);
+	if (!k) throw new Error('Ingen kirkeårsdag funnet for ' + (svc.date ?? 'ukjent dato'));
+	await hentTekster(k.day, await lesTeksterCache(), k.series); // sikre frisk henting/cache
+	return oppdaterDagensBønn(svc, k);
 }
 
 /** Hent bibeltekstene fra kirkeåret på nytt i en åpnet gudstjeneste
