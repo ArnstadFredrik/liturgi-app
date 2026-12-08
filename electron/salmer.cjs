@@ -21,7 +21,7 @@ let innloggetTid = 0;
 // Salmer som brukes ofte (3+ ganger de siste 3 mnedene) beholdes i 90 dager.
 // Alle bruk registreres likevel mot gudstjeneste.no (TONO), også ved cache-treff.
 const { cacheNoekkel, registrerBruk, cacheTekst, cacheTreff } = require('./salme-cache.cjs');
-const { lesCache, lesBruk, erLiteBrukt, isoDato, nos13Nr, filtrerPaaNummer } = require('./salme-cache.cjs');
+const { lesCache, lesBruk, erLiteBrukt, isoDato, nos13Nr, filtrerPaaNummer, gyldigTreff } = require('./salme-cache.cjs');
 const { net } = require('electron');
 
 /** Registrer salmebruk i bakgrunnen (TONO) — tekst kommer fra cachen, men
@@ -358,7 +358,9 @@ ipcMain.handle('salme:hent', async (_e, payload = {}) => {
 		if (!login?.user) return { ok: false, error: 'Innlogging til salmedatabasen kreves' };
 		const online = net.isOnline();
 		// 1) cache: teksten umiddelbart hvis den finnes (cachen gjelder ubestemt tid)
-		const cachet = cacheTreff(q);
+		// gyldigTreff avviser feil-cachede entrer fra det gamle prefix-søket
+		// (48 som hadde 348s tekst) — de ignoreres og overskrives ved ny henting
+		const cachet = gyldigTreff(q, cacheTreff(q)) ? cacheTreff(q) : null;
 		if (cachet) {
 			registrerBruk(q, payload.dato);
 			if (online) {
@@ -430,7 +432,7 @@ ipcMain.handle('salme:hent-flere', async (_e, payload = {}) => {
 		for (const s of (payload.salmer ?? [])) {
 			const q = { nr: String(s.nr || '').trim(), tittel: String(s.tittel || '').trim() };
 			if (!q.nr && !q.tittel) { resultater.push({ key: s.key, ok: false, error: 'Mangler nummer og tittel' }); continue; }
-			const cachet = cacheTreff(q);
+			const cachet = gyldigTreff(q, cacheTreff(q)) ? cacheTreff(q) : null;
 			if (cachet) {
 				registrerBruk(q, dato);
 				cachetListe.push(cachet);

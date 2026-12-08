@@ -7,7 +7,7 @@ import path from 'node:path';
 // egen throwaway-db for testen
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'liturgi-salme-cache-'));
 process.env.LITURGI_DB_DIR = dir;
-const { cacheNoekkel, gyldighet, registrerBruk, cacheTekst, cacheTreff, lesCache, lesBruk, erLiteBrukt, ryddCache } =
+const { cacheNoekkel, gyldighet, registrerBruk, cacheTekst, cacheTreff, gyldigTreff, lesCache, lesBruk, erLiteBrukt, ryddCache } =
 	await import('../../electron/salme-cache.cjs');
 const { dbSet } = await import('../../electron/db.cjs');
 const nDager = (dager) => {
@@ -77,4 +77,18 @@ test('erLiteBrukt: uten bruk = lite brukt, med ny bruk = ikke', () => {
 	assert.equal(erLiteBrukt(null), true);
 	assert.equal(erLiteBrukt({ datoer: [], sist: '' }), true);
 	assert.equal(erLiteBrukt({ datoer: [datoFor(5)], sist: datoFor(5) }), false);
+});
+
+test('gyldigTreff: feil-cached entry fra gamle prefix-søket avvises (48 som hadde 348s tekst)', () => {
+	// reelt funn: 48 fikk teksten til 70348 «Armon lapset kaikki täällä (Kv)»
+	const feil48 = { tekst: 'KVENSK-TEKST', tittel: 'Armon lapset kaikki täällä (Kv)', productno: '70348', mediaid: 38156 };
+	assert.equal(gyldigTreff({ nr: '48' }, feil48), false, '348 er ikke 48');
+	// arrangerings-varianter av riktig salme godtas
+	assert.equal(gyldigTreff({ nr: '48' }, { tekst: 'X', tittel: 'Deilig er jorden', productno: '70048', mediaid: 37849 }), true);
+	assert.equal(gyldigTreff({ nr: '48' }, { tekst: 'X', tittel: 'Deilig er jorden', productno: '70048II', mediaid: 38936 }), true);
+	// entry uten productno (før 328a2bc) kan ikke verifiseres → utdatert
+	assert.equal(gyldigTreff({ nr: '48' }, { tekst: 'X', tittel: 'Deilig er jorden', mediaid: 37849 }), false);
+	// tittelspørringer kan ikke sjekkes mot nummer → godtas
+	assert.equal(gyldigTreff({ tittel: 'Deilig er jorden' }, feil48), true);
+	assert.equal(gyldigTreff({ nr: '48' }, null), false);
 });

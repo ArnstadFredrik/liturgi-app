@@ -103,6 +103,22 @@ function nos13Nr(productno) {
 	return m ? m[1] : '';
 }
 
+/** Er et cache-treff gyldig for spørringen? Nummersøk: cachet productnos
+ *  NOS13-nummer må være EKSAKT lik spørsmålets nr. Ugyldige treff er feil-
+ *  cachede entrer fra det gamle prefix-søket (48 fikk teksten til 348 =
+ *  '70348' «Armon lapset kaikki täällä») — de skal IGNORES (og over-
+ *  skrives ved ny henting), aldri serveres. Entrer fra før productno ble
+ *  lagret (før 328a2bc) kan ikke verifiseres og behandles som utdaterte.
+ *  Tittelspørringer kan ikke verifiseres mot nummer — de godtas. */
+function gyldigTreff(q, cachet) {
+	if (!cachet) return false;
+	const nr = String(q?.nr ?? '').trim().replace(/^0+/, '');
+	if (!nr) return true;
+	const cachetNr = String(cachet.productno ?? '').trim();
+	if (!cachetNr) return false; // gammel entry uten productno — kan ikke verifiseres
+	return nos13Nr(cachetNr).replace(/^0+/, '').toLowerCase() === nr.toLowerCase();
+}
+
 /** Filtrer treff på EKSAKT NOS13-nummer — serverens nummersøk er et
  *  prefix-match (48 ga også 348/148/748/948 i reelt funn). Ikke-exakte
  *  kastes så tittelfallback/søkemeldingen kan ta over; aldri nærmatch. */
@@ -113,4 +129,4 @@ function filtrerPaaNummer(treff, nr) {
 	return eks;
 }
 
-module.exports = { isoDato, cacheNoekkel, gyldighet, registrerBruk, cacheTekst, cacheTreff, lesCache, lesBruk, erLiteBrukt, erOfteBrukt, ryddCache, nos13Nr, filtrerPaaNummer };
+module.exports = { isoDato, cacheNoekkel, gyldighet, registrerBruk, cacheTekst, cacheTreff, gyldigTreff, lesCache, lesBruk, erLiteBrukt, erOfteBrukt, ryddCache, nos13Nr, filtrerPaaNummer };
