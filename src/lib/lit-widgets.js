@@ -292,3 +292,29 @@ export function justerMotSkjul(tekst, endringer, skjul) {
 	}
 	return { endringer: ut, posMap, endret };
 }
+
+// —— rolle-markering av utvalg (CM6-verktøylinjen) ——
+
+/** Rolle på et UTVALG: fjern eksisterende {{r}}…{{/r}} innenfor utvalget
+ *  (og hengende wrappers rett utenfor grensene), så pakk ALT markert i én
+ *  rolle. «A» er allerede rolle, brukeren markerer «A synger:» og velger
+ *  rolle → én markering over hele utvalget, ingen {{r}} inni.
+ *  Tomt utvalg (s === ev) → null (komponenten gjør linje-toggle da). */
+export function rolleMarkering(v, s, ev) {
+	if (s === ev) return null;
+	let fra = s, til = ev;
+	// Hengende ÅPNINGS-wrapper rett før utvalget: '{{r}}A' + utvalg ' synger:'
+	// — wrapperen ville stått igjen utenfor den nye rollen (dobbel åpning).
+	// Utvides bakover så lenge det ikke finnes lukking/imellomliggende wrapper.
+	for (let vokt = 0; vokt < 4; vokt++) {
+		const m = /(\{\{\s*r\s*\}\})([^\n]*)$/.exec(v.slice(0, fra));
+		if (m && !/\{\{/.test(m[2])) { fra -= m[0].length; continue; } // hele matchen (wrapper + mellomliggende) fjernes
+		break;
+	}
+	// hengende LUKKINGS-wrapper rett etter utvalget — samme logikk
+	const etter = v.slice(til).match(/^\{\{\s*\/\s*r\s*\}\}/);
+	if (etter) til += etter[0].length;
+	// alle rolle-wrappers i utvidet område fjernes — så pakk alt i én rolle
+	const ren = v.slice(fra, til).replace(/\{\{\s*\/?\s*r\s*\}\}/g, '');
+	return { tekst: '{{r}}' + ren + '{{/r}}', selStart: fra + 5, selSlutt: fra + 5 + ren.length, fra, til };
+}

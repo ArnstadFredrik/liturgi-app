@@ -9,6 +9,7 @@
 	import { tick } from 'svelte';
 	import { litHtml } from '$lib/lit.js';
 	import { app, markDirty } from '$lib/store.svelte.js';
+	import { rolleMarkering } from '$lib/lit-widgets.js';
 	import LitCm from './LitCm.svelte';
 	import Cm6Verktoy from './Cm6Verktoy.svelte';
 	import { mdi } from './mdi.js';
@@ -117,14 +118,22 @@
 				nySel = { s: linjeStart + 10, ev: linjeSlutt + 10 };
 			}
 		} else if (cmd === 'rolle') {
-			// gamle modulen: linjeprefiks om den er en rollelinje, ellers {{r}}-markering
-			const wrg = linje.match(/^\{\{r\}\}([^\n]*?)\{\{\/r\}\}/);
-			if (wrg) {
-				ny = v.slice(0, linjeStart) + wrg[1] + v.slice(linjeSlutt);
-				nySel = { s: linjeStart, ev: linjeStart };
+			// UTVALG: gammel rolle-formatering inne i utvalget fjernes og rollen
+			// settes på ALT markert («A» er rolle, marker «A synger:» → én rolle)
+			const r = rolleMarkering(v, s, ev);
+			if (r) {
+				ny = v.slice(0, r.fra) + r.tekst + v.slice(r.til);
+				nySel = { s: r.selStart, ev: r.selSlutt };
 			} else {
-				ny = v.slice(0, linjeStart) + '{{r}}' + linje + '{{/r}}' + v.slice(linjeSlutt);
-				nySel = { s: linjeStart + 4, ev: linjeSlutt + 4 };
+				// caret uten utvalg: linje-toggle (linjen er rollelinje → av, ellers på)
+				const wrg = linje.match(/^\{\{r\}\}([^\n]*?)\{\{\/r\}\}/);
+				if (wrg) {
+					ny = v.slice(0, linjeStart) + wrg[1] + v.slice(linjeSlutt);
+					nySel = { s: linjeStart, ev: linjeStart };
+				} else {
+					ny = v.slice(0, linjeStart) + '{{r}}' + linje + '{{/r}}' + v.slice(linjeSlutt);
+					nySel = { s: linjeStart + 5, ev: linjeSlutt + 5 }; // '{{r}}' er 5 tegn
+				}
 			}
 		} else if (cmd === 'bibelref' || cmd === 'notat' || cmd === 'copyright') {
 			const pref = cmd === 'bibelref' ? 'BIBELREF | ' : cmd === 'copyright' ? '@COPYRIGHT | ' : '@NOTAT ';
