@@ -82,6 +82,9 @@
 			const fettInntil = v.slice(s - 2, s) === '**' && v.slice(ev, ev + 2) === '**';
 			const kursivInntil = !fettInntil && v.slice(s - 1, s) === '*' && v.slice(ev, ev + 1) === '*';
 			if ((cmd === 'fett' && kursivInntil) || (cmd === 'kursiv' && fettInntil)) return;
+			// fet/kursiv er enkeltslinje-syntaks i lit.js: et flertlinjes-utvalg
+			// gir ødelagt syntax som verken vises eller eksporteres — nekt
+			if (v.slice(s, ev).includes('\n')) return;
 			if (v.slice(s - md.length, s) === md && v.slice(ev, ev + md.length) === md) {
 				ny = v.slice(0, s - md.length) + v.slice(s, ev) + v.slice(ev + md.length);
 				nySel = { s: s - md.length, ev: ev - md.length };

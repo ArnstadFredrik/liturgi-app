@@ -258,6 +258,21 @@ export function justerMotSkjul(tekst, endringer, skjul) {
 			const ny = justerPos(c.from);
 			if (ny !== c.from) { c.from = c.to = ny; endret = true; }
 		} else {
+			// Backspace ved VERDISTART (to == åpningsmarkørens slutt): brukeren
+			// vil slå sammen med linjen OVER — slett linjeskiftet før markøren
+			// i stedet for å spise markøren (og etterlate en foreldreløs {{/r}})
+			if (c.to - c.from === 1) {
+				for (const m of skjul) {
+					if (c.to === m.to && c.from === m.to - 1 && skjulType(tekst, m) === 'aapning') {
+						const nl = tekst.lastIndexOf('\n', m.from - 1);
+						if (nl !== -1) {
+							c.from = nl; c.to = nl + 1;
+							endret = true;
+						}
+						break;
+					}
+				}
+			}
 			// sletting: utvid delvis-treff til hele markøren (frem til stabil)
 			let stabil = false;
 			while (!stabil) {

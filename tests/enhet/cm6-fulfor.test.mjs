@@ -130,3 +130,19 @@ test('beskyttelse: BIBELREF-prefiks er atomisk (Enter ved verdistart → før pr
 	const r = justerMotSkjul(t, [{ from: 11, to: 11, insert: '\n' }], skjul);
 	assert.deepEqual(r.endringer, [{ from: 0, to: 0, insert: '\n' }]);
 });
+
+test('beskyttelse: backspace ved verdistart slår sammen med linjen over (beholder merket)', () => {
+	const t = 'Forrige linje\n' + ROLLE_LINJE; // '{{r}}L/ML |{{/r}} Gode Gud,'
+	const skjul = SKJUL(t);
+	const start = t.indexOf('{{r}}');
+	// caret ved verdistart = {{r}}-markørens slutt; backspace sletter tegnet før
+	const r = justerMotSkjul(t, [{ from: start + 4, to: start + 5, insert: '' }], skjul);
+	// forventet: linjeskiftet FØR linjen slettes (merge opp), markørene beholdes
+	assert.deepEqual(r.endringer, [{ from: start - 1, to: start, insert: '' }]);
+});
+
+test('beskyttelse: backspace ved verdistart i første linje faller tilbake til hel-markør-sletting', () => {
+	const skjul = SKJUL(ROLLE_LINJE);
+	const r = justerMotSkjul(ROLLE_LINJE, [{ from: 4, to: 5, insert: '' }], skjul);
+	assert.deepEqual(r.endringer, [{ from: 0, to: 5, insert: '' }]);
+});
