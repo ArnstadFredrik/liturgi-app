@@ -4503,6 +4503,7 @@ export const DEAKTIVERTE_MALER = [
 		"kind": "template",
 		"name": "Gudstjenestemal Bakke og Gyland 2025",
 		"description": "Lokal grunnordning for Bakke og Gyland menighet",
+		"malForm": "bokmål",
 		"sections": [
 			{
 				"title": "I. Samling",
@@ -4694,7 +4695,7 @@ export const DEAKTIVERTE_MALER = [
 								"text": "{{r}}L |{{/r}} Så høy som himmelen er over jorden, så veldig er hans miskunn over dem som frykter ham. Så langt som øst er fra vest, tar han syndene våre bort fra oss.\nBIBELREF | Sal 103,11-12"
 							}
 						],
-						"selAlt": 0,
+						"selAlt": 3,
 						"selIntro": 0
 					},
 					{
@@ -4741,7 +4742,7 @@ export const DEAKTIVERTE_MALER = [
 						"id": "l-9",
 						"type": "tekst",
 						"heading": "Lovsang Gloria",
-						"text": "{{r}}L |{{/r}} Ære være Gud i det høyeste\nA  og fred på jorden blant mennesker som Gud har glede i.\nVi lover deg, vi priser deg, vi tilber deg, vi opphøyer deg. Amen.",
+						"text": "{{r}}L |{{/r}} Ære være Gud i det høyeste\n{{r}}A |{{/r}} og fred på jorden blant mennesker som Gud har glede i.\nVi lover deg, vi priser deg, vi tilber deg, vi opphøyer deg. Amen.",
 						"instr": "",
 						"alts": [],
 						"optional": false,
@@ -5691,7 +5692,7 @@ export const DEAKTIVERTE_MALER = [
 						"introAlts": [
 							{
 								"label": "Innledning",
-								"text": "L | Kom, for alt er gjort ferdig.\nKan alternativt gis før Du Guds Lam synges.Instruks"
+								"text": "{{r}}L |{{/r}} Kom, for alt er gjort ferdig.\n@NOTAT Kan alternativt gis før Du Guds Lam synges."
 							}
 						],
 						"selIntro": 0
@@ -5700,7 +5701,7 @@ export const DEAKTIVERTE_MALER = [
 						"id": "ihzq5zi0",
 						"type": "tekst",
 						"heading": "Etter utdeling",
-						"text": "{{r}}L |{{/r}} Den korsfestede og oppstandne Jesus Kristus har nå gitt oss sin kropp og sitt blod som han gav til soning for alle våre synder.\n{{r}}A (eller L) | {{/r}}Han styrke oss og holde oss oppe i en sann tro til det evige liv.\n{{r}}L |{{/r}} Fred være med dere.",
+						"text": "{{r}}L |{{/r}} Den korsfestede og oppstandne Jesus Kristus har nå gitt oss sin kropp og sitt blod som han gav til soning for alle våre synder.\n{{r}}L | {{/r}}Han styrke oss og holde oss oppe i en sann tro til det evige liv.\n{{r}}L |{{/r}} Fred være med dere.",
 						"instr": "",
 						"alts": [],
 						"selAlt": null,
@@ -5769,16 +5770,6 @@ export const DEAKTIVERTE_MALER = [
 						"salmeTittel": ""
 					},
 					{
-						"id": "l-57",
-						"type": "tekst",
-						"heading": "Lovprisning",
-						"text": "{{r}}L |{{/r}} La oss prise Herren.\n{{r}}M |{{/r}} Gud være lovet. Halleluja. Halleluja. Halleluja.",
-						"instr": "",
-						"alts": [],
-						"optional": false,
-						"selAlt": 0
-					},
-					{
 						"id": "l-58",
 						"type": "tekst",
 						"heading": "Velsignelse",
@@ -5805,7 +5796,7 @@ export const DEAKTIVERTE_MALER = [
 								"text": "L | Ta imot velsignelsen.\n"
 							}
 						],
-						"selIntro": 2,
+						"selIntro": 0,
 						"text": ""
 					},
 					{
@@ -5822,17 +5813,23 @@ export const DEAKTIVERTE_MALER = [
 						"salmeTittel": ""
 					},
 					{
+						"id": "l-60",
+						"type": "salme",
+						"heading": "Postludium/Utgangsprosesjon",
+						"text": "",
+						"instr": "",
+						"alts": [],
+						"optional": false,
+						"salmeNr": "",
+						"salmeTittel": ""
+					},
+					{
 						"id": "l-59",
 						"type": "tekst",
 						"heading": "Utsendelse",
 						"text": "",
 						"instr": "",
 						"alts": [
-							{
-								"label": "Bakke og Gyland",
-								"text": "{{r}}L / LM |{{/r}} Gå i fred. Tjen Herren med glede.",
-								"bibDup": true
-							},
 							{
 								"label": "La oss gå i fred",
 								"text": "{{r}}L/ML |{{/r}} La oss gå i fred,\n{{r}}A |{{/r}} i Jesu Kristi navn.",
@@ -5845,26 +5842,19 @@ export const DEAKTIVERTE_MALER = [
 							}
 						],
 						"optional": false,
-						"selAlt": 0
-					},
-					{
-						"id": "l-60",
-						"type": "salme",
-						"heading": "Postludium/Utgangsprosesjon",
-						"text": "",
-						"instr": "",
-						"alts": [],
-						"optional": false,
-						"salmeNr": "",
-						"salmeTittel": ""
+						"selAlt": 1
 					}
 				]
 			}
 		],
-		"visInstr": true,
-		"visRoles": true,
-		"visSalmeinfo": true,
-		"malForm": "bokmål",
+		"alternativer": [
+			"dåp",
+			"nattverd"
+		],
+		"delGrupper": [
+			"bakke",
+			"gyland"
+		],
 		"bibeltekster": [
 			{
 				"lesning": "L1",
@@ -5879,15 +5869,10 @@ export const DEAKTIVERTE_MALER = [
 				"leddId": "l-30"
 			}
 		],
-		"alternativer": [
-			"dåp",
-			"nattverd"
-		],
-		"delGrupper": [
-			"bakke",
-			"gyland"
-		]
-	},
+		"visInstr": true,
+		"visRoles": true,
+		"visSalmeinfo": true
+	}
 ]
 
 export { WIP_MALER as WIP_TEMPLATES };
