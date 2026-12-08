@@ -20,7 +20,14 @@ function lesBruk() { return dbGet('salmeBruk') ?? {}; }
 
 /** Stabil nkkel for en salme: nummeret hvis det finnes, ellers normalisert tittel. */
 function cacheNoekkel(q) {
-	if (q?.nr) return 'nr:' + String(q.nr).toLowerCase().replace(/\s+/g, '');
+	// ledende nuller normaliseres ('048'/'005' → '48'/'5') så samme salme
+	// deler cache-entry uansett hvordan nummeret er oppgitt
+	if (q?.nr) {
+		let nr = String(q.nr).toLowerCase().replace(/\s+/g, '');
+		const ren = nr.replace(/^0+/, '');
+		if (ren) nr = ren;
+		return 'nr:' + nr;
+	}
 	return 't:' + String(q?.tittel || '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 

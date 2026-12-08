@@ -92,3 +92,18 @@ test('gyldigTreff: feil-cached entry fra gamle prefix-søket avvises (48 som had
 	assert.equal(gyldigTreff({ tittel: 'Deilig er jorden' }, feil48), true);
 	assert.equal(gyldigTreff({ nr: '48' }, null), false);
 });
+
+test('ledende nuller i salmenummer: samme cache-nøkkel og gyldighet', () => {
+	assert.equal(cacheNoekkel({ nr: '048' }), 'nr:48');
+	assert.equal(cacheNoekkel({ nr: '005' }), 'nr:5');
+	assert.equal(cacheNoekkel({ nr: '0948.1' }), 'nr:948.1');
+	// cachen treffes uansett oppgitt form
+	cacheTekst({ nr: '048' }, { ...valgt, productno: '70048', title: 'Deilig er jorden' }, 'DEILIG');
+	assert.ok(cacheTreff({ nr: '48' }), '048 cachet, hentet med 48');
+	assert.ok(cacheTreff({ nr: '0048' }), 'hentet med 0048');
+	// gyldighet: normalisert nr mot productno
+	assert.equal(gyldigTreff({ nr: '048' }, { tekst: 'X', productno: '70048' }), true);
+	assert.equal(gyldigTreff({ nr: '005' }, { tekst: 'X', productno: '70348' }), false);
+	// '000' endres ikke (tom normalisering ville vært ulovlig spørring)
+	assert.equal(cacheNoekkel({ nr: '000' }), 'nr:000');
+});

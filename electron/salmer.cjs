@@ -208,6 +208,14 @@ function tilSkjemaDato(iso) {
 	return iso || '';
 }
 
+/** Normaliser salmenummer: ledende nuller støttes ('048' → '48', '005' → '5')
+ *  — serverens søk, cachenøkkelen og sammenligningene skal se det rene tallet. */
+function normaliserNr(nr) {
+	const s = String(nr ?? '').trim();
+	const ren = s.replace(/^0+/, '');
+	return ren || s; // '000' → uendret (tom streng hadde blitt ulovlig spørring)
+}
+
 /** Søk og velg best treff for én salme (nr først, tittel-fallback).
  *  Nummersøket på serveren er prefix-basert (48 ga 348/148/948 i reelt
  *  funn) — treffene filtreres på EKSAKT NOS13-nummer først; får vi ingen
@@ -351,7 +359,7 @@ function varsleKoTomt(registrert) {
 /** IPC: hent salmetekst. payload = { nr, tittel, dato, navn } */
 ipcMain.handle('salme:hent', async (_e, payload = {}) => {
 	try {
-		const q = { nr: String(payload.nr || '').trim(), tittel: String(payload.tittel || '').trim() };
+		const q = { nr: normaliserNr(payload.nr), tittel: String(payload.tittel || '').trim() };
 		if (!q.nr && !q.tittel) return { ok: false, error: 'Fyll inn salmenummer eller tittel' };
 		// innlogging kreves for salmehenting, ogs nr teksten ligger i cache
 		const login = dbGet('salmeLogin');
@@ -430,7 +438,7 @@ ipcMain.handle('salme:hent-flere', async (_e, payload = {}) => {
 		const online = net.isOnline();
 		// 1) cache frst: salmer vi allerede har (teksten kommer umiddelbart)
 		for (const s of (payload.salmer ?? [])) {
-			const q = { nr: String(s.nr || '').trim(), tittel: String(s.tittel || '').trim() };
+			const q = { nr: normaliserNr(s.nr), tittel: String(s.tittel || '').trim() };
 			if (!q.nr && !q.tittel) { resultater.push({ key: s.key, ok: false, error: 'Mangler nummer og tittel' }); continue; }
 			const cachet = gyldigTreff(q, cacheTreff(q)) ? cacheTreff(q) : null;
 			if (cachet) {
