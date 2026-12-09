@@ -1293,6 +1293,16 @@ function lagreMeny(e) {
 			// tegner dem likeeins; Skjerm-eksporten filtrerer selv på maal
 			if (v.type === 'bilde' || v.type === 'pdf' || /\.(pdf|pptx|ppt|odp)$/i.test(v.fil ?? '')) filer.add(v.fil);
 		}
+		// film: poster-frame (ffmpeg, hurtiglagret) vises i forhåndsvisningen
+		for (const sec of (o?.sections ?? [])) for (const it of (sec.items ?? [])) for (const v of (it.vedlegg ?? [])) {
+			if (v.type !== 'video') continue;
+			Promise.resolve().then(async () => {
+				try {
+					const p = await window.liturgi?.vedleggPoster?.(filpath, v.fil ?? '');
+					if (p?.ok) ppData = { ...ppData, [v.fil]: { url: 'data:' + p.mime + ';base64,' + p.data, medie: 'video' } };
+				} catch (e) { console.error('vedlegg-poster feila for', v.fil, e?.message ?? e); }
+			});
+		}
 		[...filer].forEach(async (fil) => {
 			try {
 				if (/\.(pptx|ppt|odp)$/i.test(fil)) {
@@ -1770,6 +1780,7 @@ function lagreMeny(e) {
 									{#if slide.vedlegg}
 									{#if slide.vedlegg.bildeUrl}
 									<img class="ppt-vedlegg-bilde" src={slide.vedlegg.bildeUrl} alt={slide.vedlegg.navn || slide.vedlegg.fil} />
+									{#if slide.vedlegg.medieIkon === 'movie-open-outline'}<span class="ppt-vedlegg-spill" title="Video — spilles av automatisk i PowerPoint">{@html mdi('play-circle-outline', 34)}</span>{/if}
 									{#if slide.vedlegg.siderTotal > 1}<span class="ppt-vedlegg-side">{slide.vedlegg.side}/{slide.vedlegg.siderTotal}</span>{/if}
 									{:else}
 									<span class="ppt-vedlegg"><span class="ppt-vedlegg-ikon">{@html mdi(slide.vedlegg.medieIkon ?? 'paperclip', 22)}</span><span class="ppt-vedlegg-navn">{slide.vedlegg.navn || slide.vedlegg.fil}</span>{#if slide.vedlegg.notat}<span class="ppt-vedlegg-notat">{slide.vedlegg.notat}</span>{/if}</span>

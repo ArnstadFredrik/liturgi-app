@@ -1400,7 +1400,14 @@ export async function exportPptx(svc, valg = {}, tilDisk = false) {
 				return;
 			}
 			if (v.type === 'video') {
-				sl.addMedia({ type: 'video', data: 'data:video/mp4;base64,' + data.data, x: 0.5, y: 0.5, w: 9, h: 4.7 });
+				// poster-frame som 'cover' (brukerkrav: skjermbilde i sliden i stedet
+				// for svart boks) — genereres med ffmpeg og hurtiglagres i .filer
+				let cover = null;
+				try {
+					const p = await window.liturgi?.vedleggPoster?.(svc.__vedleggBase ?? '', v.fil ?? '');
+					if (p?.ok) cover = 'data:' + p.mime + ';base64,' + p.data;
+				} catch { /* ingen ffmpeg — svart boks som før */ }
+				sl.addMedia({ type: 'video', data: 'data:video/mp4;base64,' + data.data, ...(cover ? { cover } : {}), x: 0.5, y: 0.5, w: 9, h: 4.7 });
 				return;
 			}
 			if (v.type === 'lyd') {

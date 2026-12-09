@@ -1572,6 +1572,7 @@ html.electron .toc-toggle { top: 5px; right: 12px; }
 .m-ved-fil { font-size: 0.82em; opacity: 0.62; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .m-ved-advarsel { display: flex; align-items: center; gap: 4px; font-size: 0.78em; color: var(--warning, #b45309); }
 .insp-ved-overforing { display: flex; align-items: center; gap: 6px; font-size: 0.85em; opacity: 0.85; padding: 4px 0; }
+.ppt-vedlegg-spill { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55); pointer-events: none; }
 .insp-ved-overforing svg { animation: ka-spin 0.8s linear infinite; }
 .m-ved-ffmpeg { font-size: 0.75em; opacity: 0.55; white-space: nowrap; }
 .m-ved-knapper { display: flex; flex-direction: column; gap: 6px; }
@@ -2294,8 +2295,10 @@ sub { font-size: 0.75em; }
 
 /* ---- 1080px: ikon-sidebar + stablede flerkolonne-moduler ---- */
 @media (max-width: 1080px) {
-	/* sidebar: ikon-modus—tekstene skjules, knappene beholder treffflate */
-	#sidebar { width: 56px; min-width: 56px; padding: 10px 4px; align-items: center; }
+	/* sidebar: ikon-modus—tekstene skjules, knappene beholder treffflate.
+	   --sb-w følger bredden, ellers trekker skjult-margin (-250px) innholdet
+	   194px ut av venstre kant (56px sidebar - 250px margin) */
+	#sidebar { --sb-w: 56px; width: 56px; min-width: 56px; padding: 10px 4px; align-items: center; }
 	#sidebar h1 { font-size: 11px; text-align: center; margin: 0 0 6px; }
 	#sidebar button.wide { text-align: center; padding: 8px 6px; }
 	#sidebar button.wide svg { margin: 0; display: block; width: 18px; height: 18px; }
@@ -2328,7 +2331,7 @@ sub { font-size: 0.75em; }
 	}
 	#app.toc-skjult #toc-side { display: none; }
 	/* ikon-sidebar beholder knappene; trykkflate min 40px */
-	#sidebar { width: 48px; min-width: 48px; }
+	#sidebar { --sb-w: 48px; width: 48px; min-width: 48px; }
 	#sidebar button.wide { padding: 10px 4px; }
 	/* eksport: verktyslinjen stables og erfterte valgene ligger under hverandre */
 	.eks-baand-gruppe { border-right: none; padding: 0; flex-wrap: wrap; }
@@ -2354,7 +2357,11 @@ sub { font-size: 0.75em; }
 /* venstre sidemeny = HELE uttrekket (overlay) ned til 1000px: skyver aldri
    innholdet og virker aldri 'halvpen'. Fra 1001px er sidebaren 250px i flyten. */
 @media (max-width: 1000px) {
-	#sidebar {
+	/* NB: html.electron-varianten MÅ være med — html.electron #sidebar
+	   { position: relative } (vibrans-tinten) slår ellers ut position: fixed
+	   her (spesifisitet), og den skjulte sidemenyen blir da stående som en
+	   tom kolonne som skyver innholdet til høyre (halvskjermbildet 12.2026) */
+	#sidebar, html.electron #sidebar {
 		position: fixed; left: 0; top: 0; bottom: 0;
 		width: min(280px, 80vw); min-width: 0;
 		z-index: 60; box-shadow: var(--shadow);

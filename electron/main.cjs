@@ -568,6 +568,28 @@ ipcMain.handle('vedlegg:flytt-tmp', async (_e, { litPath, gammelSti, filer }) =>
 /** Konverter film/lyd til universelt avspillbart format (MP4 H.264 + AAC,
  *  respektive M4A for lyd) — CRF 18 (nær transparent) så kvalitetstapet er
  *  minimalt, +faststart for strømming fra filstart. Originalen beholdes. */
+/** Poster-frame til filmvedlegg (brukes som forhåndsvisning + 'cover' i
+ *  pptx-mediet) — genereres med ffmpeg og hurtiglagres som '<fil>.poster.jpg'. */
+ipcMain.handle('vedlegg:poster', async (_e, { litPath, fil }) => {
+	try {
+		const ff = finnFfmpeg();
+		if (!ff) return { ok: false, error: 'ffmpeg er ikke installert på maskinen' };
+		const full = vedleggFullSti(litPath, fil);
+		if (!full) return { ok: false, error: 'Filen ble ikke funnet' };
+		if (!/\.(mp4|m4v|mov|avi|mkv|webm)$/i.test(full)) return { ok: false, error: 'ikke en filmfil' };
+		const posterNavn = path.basename(full, path.extname(full)) + '.poster.jpg';
+		const posterFull = path.join(path.dirname(full), posterNavn);
+		if (!fs.existsSync(posterFull)) {
+			await new Promise((res, avv) => {
+				// ramme fra 0,5 s (unngå svart førsteramme), skalert til 1280 bred
+				execFile(ff, ['-y', '-ss', '0.5', '-i', full, '-frames:v', '1', '-vf', 'scale=1280:-2', '-q:v', '4', posterFull], { timeout: 60 * 1000 }, (feil) => feil ? avv(feil) : res());
+			});
+		}
+		if (!fs.existsSync(posterFull)) return { ok: false, error: 'ffmpeg ga ingen poster' };
+		return { ok: true, data: fs.readFileSync(posterFull).toString('base64'), mime: 'image/jpeg', fil: posterNavn };
+	} catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
+});
+
 ipcMain.handle('vedlegg:ffmpeg-konverter', async (_e, { litPath, fil }) => {
 	try {
 		const ff = finnFfmpeg();
