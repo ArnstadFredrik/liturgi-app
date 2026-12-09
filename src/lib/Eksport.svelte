@@ -248,9 +248,6 @@
 	}
 
 	$effect(() => {
-	    window.__ef = window.__ef || {};
-	    window.__ef['lib.Eksport#251'] = (window.__ef['lib.Eksport#251'] || 0) + 1;
-	    if (performance.now() - (window.__efLast || 0) > 2500) { window.__efLast = performance.now(); try { localStorage.setItem('efDiag', JSON.stringify(window.__ef)) } catch {} }
 		// app-standard for formater (DB), brukes når dokumentet ikke har egne valg
 		// NB: db-lesene er IKKE reaktive og skriver bare ved faktisk innholdsendring:
 		// dbGet().then() leverer NYE objekter per IPC-svar — en blind skriving her
@@ -476,9 +473,6 @@ function lagreMeny(e) {
 	};
 	// menylinje-tilstand: valgene (sjekkbokser/radioer i Eksportvalg-menyen)
 	$effect(() => {
-	    window.__ef = window.__ef || {};
-	    window.__ef['lib.Eksport#467'] = (window.__ef['lib.Eksport#467'] || 0) + 1;
-	    if (performance.now() - (window.__efLast || 0) > 2500) { window.__efLast = performance.now(); try { localStorage.setItem('efDiag', JSON.stringify(window.__ef)) } catch {} }
 		app.eksMenyTilstand = aktiv === 'Skjerm'
 			? { skjerm: true, leddtitler: getInnst('leddtitler', false), blank: getInnst('tomSlide', 'av') !== 'av', tittelslide: getInnst('visTittel', true), instr: getInnst('instr', true), salmeinfo: getInnst('salmeinfo', true), lys: getInnst('lysBakgrunn', false), justering: getInnst('justering', 'center') }
 			: { tittel: getInnst('tittel', true), avsnitt: getInnst('visAvsnittstitler', true), korteTitler: getInnst('korteTitler', false), instr: getInnst('instr', true), salmeinfo: getInnst('salmeinfo', true), format: getInnst('storrelse', 'A5'), kolonner: getInnst('kolonner', 1), marger: getInnst('marger', 'normal'), avstand: getInnst('avstand', 'normal') };
@@ -509,9 +503,6 @@ function lagreMeny(e) {
 	let innstVersjon = $state(0); // økes ved setInnst — garanterer at forhåndsvisningen re-rendrer
 	let statusTimer = null; // debounca «Oppdatert»-banneret (ingen blink ved raske re-rendringer)
 	$effect(() => {
-	    window.__ef = window.__ef || {};
-	    window.__ef['lib.Eksport#497'] = (window.__ef['lib.Eksport#497'] || 0) + 1;
-	    if (performance.now() - (window.__efLast || 0) > 2500) { window.__efLast = performance.now(); try { localStorage.setItem('efDiag', JSON.stringify(window.__ef)) } catch {} }
 		window.__lastEffect = 'eks:pdfSider'; // frys-diagnose
 		window.__pdfRuns = (window.__pdfRuns ?? 0) + 1;
 		window.__pdfSist = performance.now();
@@ -951,9 +942,6 @@ function lagreMeny(e) {
 	}
 	// bygg forhåndsvisningen når Skjerm-profilen er aktiv eller noe endres (live)
 	$effect(() => {
-	    window.__ef = window.__ef || {};
-	    window.__ef['lib.Eksport#936'] = (window.__ef['lib.Eksport#936'] || 0) + 1;
-	    if (performance.now() - (window.__efLast || 0) > 2500) { window.__efLast = performance.now(); try { localStorage.setItem('efDiag', JSON.stringify(window.__ef)) } catch {} }
 		if (aktiv !== 'Skjerm') return;
 		window.__lastEffect = 'eks:ppt'; // frys-diagnose
 		// les Skjerm-profilens egne nøkler (følger forhåndsvisningen live ved endring)
@@ -1363,9 +1351,6 @@ function lagreMeny(e) {
 	// forhåndsvisningen viser akkurat det eksporten gjør
 	let ppData = $state({});
 	$effect(() => {
-	    window.__ef = window.__ef || {};
-	    window.__ef['lib.Eksport#1345'] = (window.__ef['lib.Eksport#1345'] || 0) + 1;
-	    if (performance.now() - (window.__efLast || 0) > 2500) { window.__efLast = performance.now(); try { localStorage.setItem('efDiag', JSON.stringify(window.__ef)) } catch {} }
 		window.__lastEffect = 'eks:ppdata'; // frys-diagnose
 		ppData = {};
 		const filpath = o?.filePath ?? '';
@@ -1590,9 +1575,6 @@ function lagreMeny(e) {
 	}
 
 	$effect(() => {
-	    window.__ef = window.__ef || {};
-	    window.__ef['lib.Eksport#1569'] = (window.__ef['lib.Eksport#1569'] || 0) + 1;
-	    if (performance.now() - (window.__efLast || 0) > 2500) { window.__efLast = performance.now(); try { localStorage.setItem('efDiag', JSON.stringify(window.__ef)) } catch {} }
 		// Eksportmodulen skal alltid starte med toppen i viewet: #main beholder
 		// scrollTop fra redigeringsvisningen (overflow:hidden klemmer den til
 		// marg-overflowen på 84 px) og toppen forsvinner ut av vinduet.
