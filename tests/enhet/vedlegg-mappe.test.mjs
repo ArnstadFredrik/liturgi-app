@@ -9,8 +9,9 @@ const basis = fs.mkdtempSync(path.join(os.tmpdir(), 'liturgi-vedmap-'));
 const tmp = path.join(basis, 'liturgi-vedlegg');
 
 test('vedleggMappe: fast \u00abvedlegg\u00bb-mappe ved siden av .liturgi-fila', () => {
-	const sti = '/brukere/meg/Tjenester/Min samling-test.liturgi';
-	assert.equal(vedleggMappe(sti), '/brukere/meg/Tjenester/vedlegg');
+	// plattformn\u00f8ytral sti — path.join gir bakslashes p\u00e5 Windows
+	const sti = path.join(path.sep, 'brukere', 'meg', 'Tjenester', 'Min samling-test.liturgi');
+	assert.equal(vedleggMappe(sti), path.join(path.dirname(sti), 'vedlegg'));
 	assert.equal(VEDLEGG_MAPPE_NAVN, 'vedlegg');
 });
 
