@@ -503,21 +503,9 @@ function lagreMeny(e) {
 	let innstVersjon = $state(0); // økes ved setInnst — garanterer at forhåndsvisningen re-rendrer
 	let statusTimer = null; // debounca «Oppdatert»-banneret (ingen blink ved raske re-rendringer)
 	$effect(() => {
-		window.__lastEffect = 'eks:pdfSider'; // frys-diagnose
-		window.__pdfRuns = (window.__pdfRuns ?? 0) + 1;
-		window.__pdfSist = performance.now();
-		// frys-diagnose: snapshot av alle avhengigheter per kjoring (untracket)
-		untrack(() => {
-			try {
-				const snap = JSON.stringify({ i: innstVersjon, a: aktiv, v: app.visning, navn: o?.name ?? null, ev: o?.eksportValg ?? {}, ei: o?.eksportInnst ?? {}, pp: Object.keys(ppData ?? {}).join('|'), skrift });
-				(window.__pdfLog ??= []).push({ n: window.__pdfRuns, t: Math.round(performance.now()), snap: snap.slice(0, 4000) });
-				if (window.__pdfLog.length > 60) window.__pdfLog.shift();
-				// holdbar over krasj: lagre hver 10. kjoring til localStorage
-				if (window.__pdfRuns % 10 === 0) {
-					try { localStorage.setItem('pdfLogDiag', JSON.stringify(window.__pdfLog.slice(-30))); } catch { }
-				}
-			} catch { }
-		});
+		// lettvekts-loopsjekk: røyktestene maler at denne telleren LIGGER STILLE
+		// når ingenting endres (en reaktiv-loop = teller som klimber i hvile)
+		window.__eksRuns = (window.__eksRuns ?? 0) + 1;
 		innstVersjon; // avhengighet: re-render når sideinnstillingene endres
 		if (aktiv === 'Skjerm') { pdfSider = []; rendrerStatus = ''; return; }
 		if (!o || (app.kind !== 'service' && app.kind !== 'template')) { pdfSider = []; rendrerStatus = ''; return; }
@@ -943,7 +931,7 @@ function lagreMeny(e) {
 	// bygg forhåndsvisningen når Skjerm-profilen er aktiv eller noe endres (live)
 	$effect(() => {
 		if (aktiv !== 'Skjerm') return;
-		window.__lastEffect = 'eks:ppt'; // frys-diagnose
+		window.__eksPptRuns = (window.__eksPptRuns ?? 0) + 1; // loopsjekk for røyktestene
 		// les Skjerm-profilens egne nøkler (følger forhåndsvisningen live ved endring)
 		const SK = 'Skjerm';
 		for (const k of ['tekstSkala', 'tittelSkala', 'visTittel', 'leddtitler', 'justering', 'tomSlide']) getInnstP(SK, k, undefined);
@@ -1351,7 +1339,7 @@ function lagreMeny(e) {
 	// forhåndsvisningen viser akkurat det eksporten gjør
 	let ppData = $state({});
 	$effect(() => {
-		window.__lastEffect = 'eks:ppdata'; // frys-diagnose
+		window.__eksPpDataRuns = (window.__eksPpDataRuns ?? 0) + 1; // loopsjekk for røyktestene
 		ppData = {};
 		const filpath = o?.filePath ?? '';
 		const filer = new Set();

@@ -156,6 +156,47 @@ try {
 	ok('Eksportoversikt: celle-klikk sykler tilstand (reaktivitet lever)', Array.isArray(kj)
 		&& kj[0] === 'alt' && kj[1] === 'hode' && kj[2] === 'borte' && kj[3] === 'alt', 'kjede=' + JSON.stringify(kj));
 
+	// ---- 4c. forhåndsvisnings-loops: tellerne skal ligge stille i hvile ----
+	// (dbGet-fellen des 2026: evig effekt-loop på 6-13 ms med konstant
+	// «Oppdatert»-badge. __eksRuns/__eksPptRuns/__eksPpDataRuns i Eksport.svelte
+	// teller forhåndsvisnings-effektene: skal VEKSE ved profilbytte (reaktivitet
+	// lever) og LIGGE STILLE etterpå (ingen loop) — print- og Skjerm-profilene.)
+	const loops = await ev(`(async () => {
+		// seed db-nøkkelen: den blinde skrivingen looper bare når db FAKTISK har
+		// en verdi (frys-miljøet des 2026) — tom temp-db gir falsk trygghet
+		await window.liturgi.dbSet('eksportFormater', { pdf: true, word: true, lysManus: false });
+		window.__app.visning = 'eksport';
+		await new Promise(r => setTimeout(r, 1200));
+		const tellere = () => JSON.stringify({
+			pdf: window.__eksRuns ?? 0, ppt: window.__eksPptRuns ?? 0, pp: window.__eksPpDataRuns ?? 0
+		});
+		const ut = [];
+		// start på en profil som ikke er den første i listen — byttProfil til
+		// allerede-aktiv profil er en no-op og gir ingen tellervøkst
+		window.__eksByttProfil?.('Menighet');
+		await new Promise(r => setTimeout(r, 900));
+		for (const p of ['Prest', 'Medarbeider', 'Menighet', 'Skjerm']) {
+			const b0 = JSON.parse(tellere());
+			// haken hopper over UI-vekten: Skjerm-knappen er no-op uten pptx-format,
+			// og «allerede aktiv»-profilen gir ingen vokst — byttProfil direkte
+			window.__eksByttProfil?.(p);
+			await new Promise(r => setTimeout(r, 1200));
+			const b1 = JSON.parse(tellere());
+			await new Promise(r => setTimeout(r, 2000));
+			const b2 = JSON.parse(tellere());
+			ut.push({ navn: p, b0, b1, b2 });
+		}
+		return JSON.stringify(ut);
+	})()`, true);
+	let lp = [];
+	try { lp = JSON.parse(loops ?? '[]'); } catch { lp = []; }
+	for (const { navn, b0, b1, b2 } of lp) {
+		const vokste = JSON.stringify(b1) !== JSON.stringify(b0);
+		ok(`forhåndsvisning ${navn}: profilerbyte re-renderer (tellervøkst)`, vokste, `${JSON.stringify(b0)} -> ${JSON.stringify(b1)}`);
+		ok(`forhåndsvisning ${navn}: tellere ligger stille i hvile (ingen loop)`, JSON.stringify(b2) === JSON.stringify(b1),
+			`etter 2 s: ${JSON.stringify(b1)} -> ${JSON.stringify(b2)}`);
+	}
+
 	// ---- 5. biblioteket: søk gir treff ----
 	await ev(`(async () => {
 		const klikk = (t) => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === t)?.click();
