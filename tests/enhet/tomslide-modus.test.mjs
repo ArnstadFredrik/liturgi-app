@@ -82,3 +82,26 @@ test('usynlige ledd emiterer ingen tom innholdsslid (brukerkrav: ledd lager ikke
   // hilsen-leddet har innhold og kommer etter (ingen blank før det her)
   assert.ok(plan.some((s) => (s.notat ?? '').startsWith('Hilsen')));
 });
+
+test('smart: skjulte ledd p\u00e5 slutten av en seksjon gir blank f\u00f8r neste seksjons f\u00f8rste ledd (brukerrapport 12.2026: skjult Gloria \u2192 blank f\u00f8r Evangelium-slides)', () => {
+  const tva = {
+    name: 'S', sections: [
+      { title: 'I. Samling', items: [
+        { id: 'a', type: 'tekst', heading: 'Hilsen', text: 'Hilsen.', enabled: true },
+        { id: 'b', type: 'tekst', heading: 'Lovsang Gloria', text: 'Gloria.', enabled: false }
+      ] },
+      { title: 'II. Ordet', items: [
+        { id: 'c', type: 'lesning', heading: 'Evangelium', text: 'Evangelietekst.', enabled: true,
+          __visInnhold: false, // Skjerm: \u00abhode\u00bb \u2014 kun overskrift \u21d2 leddets eneste slides er vedleggene
+          vedlegg: [{ id: 'v1', fil: 'tegninger.pdf', type: 'pdf', profiler: ['Skjerm'] }] }
+      ] }
+    ]
+  };
+  const plan = byggSlidePlan(structuredClone(tva), { tomSlideModus: 'smart' });
+  const rekkefolge = plan.map((s) => s.blank ? 'TOM' : (s.vedlegg ? 'VEDLEGG:' + s.nokkel : ((Array.isArray(s.segs) ? s.segs.map((g) => g.text).join('') : (s.segs ?? s.notat ?? '')) + ' ' + (s.notat || '')).slice(0, 10)));
+  // blank mellom Hilsen-slidene og Evangelium-slidene (vedlegget er Evangeliums første slide)
+  const vedIdx = rekkefolge.findIndex((x) => x.startsWith('VEDLEGG'));
+  assert.ok(vedIdx > 0, 'vedleggs-sliden skal være med');
+  assert.equal(rekkefolge[vedIdx - 1], 'TOM', 'blank skal ligge før Evangeliums vedleggsslides');
+  assert.ok(rekkefolge.slice(0, vedIdx - 1).some((x) => x.includes('Hilsen')), 'Hilsen-slidene før blanken');
+});

@@ -1040,7 +1040,10 @@ export function byggSlidePlan(svc, valg = {}) {
 	for (let si = 0; si < seksjoner.length; si++) {
 		const sec = seksjoner[si];
 		const items = sec.items ?? [];
-		skjulte = false;
+		// NB: skjulte-nullstilling KUN ved start — ikke ved seksjonsgrenser.
+		// Skjulte ledd på slutten av en seksjon skal gi blank før neste synlige
+		// ledd i NESTE seksjon (skolegudstjenesten: skjult Gloria i Samling →
+		// blank før Evangelium-slides i Ordet, brukerrapport 12.2026).
 		for (let ii = 0; ii < items.length; ii++) {
 			const it = items[ii];
 			const nokkel = si + ':' + ii;

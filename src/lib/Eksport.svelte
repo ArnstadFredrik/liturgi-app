@@ -878,6 +878,13 @@ function lagreMeny(e) {
 				// Når vedlegget er leddets FOERSTE slide (innholdet valgt bort),
 				// markeres det som «ledd-start» lik andre ledd-start-slides
 				const forstILeddet = !!s.nokkel && s.nokkel !== forrNokkel;
+				// Klikk-i-liste: leddets posisjon må registreres OGSÅ når den
+				// første sliden er et vedlegg (Evangelium «hode» + tegninger —
+				// klikk i leddoversikten rullet ellers ingen steder)
+				if (s.nokkel && pptSlidePos[s.nokkel] == null) {
+					pptSlidePos[s.nokkel] = slides.length;
+					pptSlotVed[slides.length] = s.nokkel;
+				}
 				// rasteriserte sider (pdf / pptx-via-soffice): én slide per side —
 				// likt med eksporten; uten data får vi plassholder med navn
 				const sider = d && typeof d === 'object' ? d.sider : null;
