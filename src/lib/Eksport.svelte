@@ -259,15 +259,21 @@
 		}
 		if (o) {
 			// dokumentets egne formater-valg, ellers app-standard
+			// NB: KOPI, aldri alias av o.eksportFormater-proxien — lysManus-
+			// migreringen skrev da rett inn i o fra sin egen effekt, som bumpet
+			// o og kjørte effekten på nytt (uendelig effekt-loop, dev-log-5).
+			// pptx-sjekken på slutten leser også den LOKALE kopien, ikke
+			// signalet — å lese det effekten selv skriver gir samme loop.
 			const egne = o.eksportFormater;
-			formater = egne ?? { ...appFormater };
+			const f = egne ? { ...egne } : { ...appFormater };
 			// MIGRERING lysManus: var lagret per profil — samle til sentralt flagg
-			if (formater.lysManus === undefined) formater.lysManus = !!appFormater.lysManus;
+			if (f.lysManus === undefined) f.lysManus = !!appFormater.lysManus;
 			let migrertLysManus = false;
 			for (const kryss of Object.values(o.eksportInnst ?? {})) {
-				if (kryss?.lysManus === true) { formater.lysManus = true; migrertLysManus = true; }
+				if (kryss?.lysManus === true) { f.lysManus = true; migrertLysManus = true; }
 				if (kryss && 'lysManus' in kryss) delete kryss.lysManus;
 			}
+			formater = f;
 			if (migrertLysManus) { markDirty(); toast.info('Lysbildemanus er nå et formatvalg (gjelder hele eksporten).'); }
 			// MIGRERING V2: alle innstillingene per profil + leddvalg per ledd-id
 			if (!o.eksportInnstV2) {
@@ -308,7 +314,7 @@
 			if (!o.eksportValgV3) { o.eksportValgV3 = true; markDirty(); }
 			// lagrede leddvalg per profil (persistert i .liturgi-filen, nklet p ledd-id)
 			if (o.eksportValg) valg = JSON.parse(JSON.stringify(o.eksportValg));
-		if (!formater.pptx && aktiv === 'Skjerm') { aktiv = 'Prest'; try { localStorage.setItem('eks-aktiv-profil', 'Prest'); } catch {} }
+			if (!f.pptx && aktiv === 'Skjerm') { aktiv = 'Prest'; try { localStorage.setItem('eks-aktiv-profil', 'Prest'); } catch {} }
 		}
 		// hurtigeksport fra høyremenyen
 		if (typeof window !== 'undefined' && window.__eksportKunAktiv) {
