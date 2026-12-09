@@ -14,7 +14,7 @@
 import { execSync, spawnSync } from 'child_process';
 import { existsSync, mkdirSync, renameSync } from 'fs';
 import { homedir } from 'os';
-import { basename, join } from 'path';
+import { basename, dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
