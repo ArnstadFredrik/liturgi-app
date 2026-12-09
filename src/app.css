@@ -2325,9 +2325,12 @@ sub { font-size: 0.75em; }
 /* ---- 840px: sm vinduer (ved siden av andre apper / mobil bredde) ---- */
 @media (max-width: 840px) {
 	/* hyre sidemeny = uttrekk over innholdet */
-	#toc-side {
+	#toc-side, html.electron #toc-side {
 		position: fixed; right: 0; top: 0; bottom: 0; width: min(360px, 88vw);
 		z-index: 60; box-shadow: var(--shadow); padding-top: 40px;
+		/* html.electron-varianten MÅ være med — vibrans-tinten (spesifisitet)
+	   slår ellers ut den solide bakgrunnen når uttrekket ligger over innhold */
+		background: var(--panel); /* solid — se sidemeny-kommentaren over */
 	}
 	#app.toc-skjult #toc-side { display: none; }
 	/* ikon-sidebar beholder knappene; trykkflate min 40px */
@@ -2364,6 +2367,9 @@ sub { font-size: 0.75em; }
 	#sidebar, html.electron #sidebar {
 		position: fixed; left: 0; top: 0; bottom: 0;
 		width: min(280px, 80vw); min-width: 0;
+		/* uttrekk over innhold: SOLID bakgrunn — gjennomsiktigheten (vibrans-
+		   tinten) gjelder bare stor skjerm der meningen står i fred */
+		background: var(--panel);
 		z-index: 60; box-shadow: var(--shadow);
 		margin-left: 0; padding: 14px 10px; align-items: stretch;
 	}
@@ -2383,6 +2389,8 @@ sub { font-size: 0.75em; }
 	/* toggle-knappen må være synlig/trykkbar over uttrekket */
 	.sidebar-toggle { z-index: 65; left: 12px; }
 	html.electron .sidebar-toggle { left: 12px; }
+	/* sidemenyen skjult: knappen ut av macOS trafikklysene (≤ 12-70px) */
+	html.electron #app.sidebar-skjult .sidebar-toggle { left: 100px; }
 }
 @media (max-width: 840px) {
 	/* (sidebar-uttrekket håndteres i 1000px-blokken — her gjelder kun
