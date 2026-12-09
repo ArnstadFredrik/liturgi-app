@@ -5,7 +5,7 @@
 	import { app, veksleSidebar, veksleToc, toggleTheme, hentBibelteksterPåNytt, hentBønnPåNytt, markDirty, createService, opprettFraService } from './store.svelte.js';
 	import { toast } from 'svelte-sonner';
 	import { kjorMenyId, erOriginalMal, openServiceFile, refreshRecentServices, fjernFraRecent } from './fileio.svelte.js';
-	import { showModal } from './modal.svelte.js';
+	import { showModal, kopiServiceModal } from './modal.svelte.js';
 	import { BUILTIN_TEMPLATES } from './data.js';
 	import { sokMedPos, sistEtikett, sistKategori, gaTilNeste, gaTilbake } from './kommandosenter.js';
 
