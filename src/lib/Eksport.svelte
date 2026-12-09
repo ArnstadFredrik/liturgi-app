@@ -31,6 +31,7 @@
 	// word/pdf/pptx + lysbildemanus. Blanke sider er Skjerm-profilens eget valg.
 	let formater = $state({ word: true, pptx: false, pdf: false, lysManus: false });
 	let appFormater = $state({ word: true, pptx: false, pdf: false, lysManus: false }); // app-standard (DB)
+	let appInnst = $state(null); // app-standard for profil-innstillingene (DB, kun nye dokumenter)
 	// ALLE eksportinnstillingene lagres per profil i o.eksportInnst[profil]
 	// (instr, salmeinfo, tomSlide, visTittel, tekstSkala, tittelSkala, ekstra,
 	// leddtitler, lysBakgrunn, justering, lysManus + de gamle: tittel,
@@ -251,6 +252,9 @@
 			window.liturgi.dbGet('eksportFormater').then((r) => {
 				if (r?.ok && r.value && typeof r.value === 'object') appFormater = r.value;
 			});
+			window.liturgi.dbGet('eksportInnstStandard').then((r) => {
+				if (r?.ok && r.value && typeof r.value === 'object') appInnst = r.value;
+			});
 			window.liturgi.dbGet('eksportProfiler').then((r) => {
 				if (r?.ok && Array.isArray(r.value)) egneProfiler = r.value;
 				const alle = ['Prest', 'Medarbeider', 'Menighet', 'Skjerm', ...(r.value ?? [])];
@@ -275,6 +279,20 @@
 			}
 			formater = f;
 			if (migrertLysManus) { markDirty(); toast.info('Lysbildemanus er nå et formatvalg (gjelder hele eksporten).'); }
+			// app-standard for innstillingene: KUN nye dokumenter (eksportAppStd
+			// settes false i createService; gamle dokumenter har ikke feltet og
+			// røres ikke — deres egne valg vinner alltid over standarden).
+			// 'ekstra' (manuelle slides) er dokumentinnhold, ikke preferanse,
+			// og hoppes over i standarden.
+			if (appInnst && o.eksportAppStd === false) {
+				o.eksportInnst = o.eksportInnst ?? {};
+				for (const p of Object.keys(appInnst)) {
+					const { ekstra: _dropp, ...std } = appInnst[p] ?? {};
+					o.eksportInnst[p] = { ...(o.eksportInnst[p] ?? {}), ...std };
+				}
+				o.eksportAppStd = true;
+				markDirty();
+			}
 			// MIGRERING V2: alle innstillingene per profil + leddvalg per ledd-id
 			if (!o.eksportInnstV2) {
 				const seed = {};
@@ -805,6 +823,16 @@ function lagreMeny(e) {
 		appFormater = { ...formater };
 		if (isElectron) window.liturgi.dbSet('eksportFormater', { ...formater });
 		toast.success('Formatvalgene er lagret som app-standard');
+	}
+
+	/** Lagre ALLE profilenes eksportinnstillinger som app-standard — arves av
+	 *  nye gudstjenester (manuelle slides og leddvalg følger ikke med). */
+	function lagreStandardInnst() {
+		const kopi = JSON.parse(JSON.stringify(o?.eksportInnst ?? {}));
+		for (const p of Object.keys(kopi)) delete kopi[p]?.ekstra;
+		appInnst = kopi;
+		if (isElectron) window.liturgi.dbSet('eksportInnstStandard', kopi);
+		toast.success('Innstillingene er lagret som app-standard — nye gudstjenester arver dem');
 	}
 
 	function settTomSlideModus(m) {
@@ -1874,6 +1902,7 @@ function lagreMeny(e) {
 					<label class="eksport-chk"><input type="checkbox" checked={formater.pdf} onchange={(e) => settFormater('pdf', e.currentTarget.checked)} /> PDF (til filsystemet)</label>
 					<label class="eksport-chk"><input type="checkbox" checked={formater.pptx} onchange={(e) => settFormater('pptx', e.currentTarget.checked)} /> PowerPoint (skjerm)</label>
 					<button class="wide link-btn" title="Lagre formatvalgene som app-standard (blir med i nye gudstjenester)" onclick={lagreStandardFormater}>Sett som standard</button>
+					<button class="wide link-btn" title="Lagre alle profilenes eksportinnstillinger (typografi, sideoppsett, valg) som app-standard — blir arvet av NYE gudstjenester. Manuelle slides og leddvalg følger ikke med." onclick={lagreStandardInnst}>Sett innstillinger som standard</button>
 				</div>
 			</div>
 			<div class="biblio-kort">

@@ -213,6 +213,10 @@ export function newServiceFromTemplate(tpl, include, valgLedd = null, valgtGrupp
 		...(tpl.eksportPptx ? { eksportPptx: JSON.parse(JSON.stringify(tpl.eksportPptx)) } : {}),
 		...(tpl.eksportTomSlide != null ? { eksportTomSlide: tpl.eksportTomSlide } : {}),
 		// dynamisk bibeltekst-kobling fra malen (lesning → ledd-id)
+		// nytt dokument: arver app-standard for eksportinnstillingene (satt i
+		// Eksport-modulen når den åpner dokumentet — gamle dokumenter har ikke
+		// feltet og røres ikke)
+		eksportAppStd: false,
 		...(tpl.bibeltekster?.length ? { bibeltekster: JSON.parse(JSON.stringify(tpl.bibeltekster)) } : {}),
 		// dynamisk dagens-bønn-kobling fra malen (ledd som henter kirkeårets bønn)
 		...(tpl.dagensBønn ? { dagensBønn: JSON.parse(JSON.stringify(tpl.dagensBønn)) } : {}),

@@ -2336,16 +2336,21 @@ sub { font-size: 0.75em; }
 	/* ikon-sidebar beholder knappene; trykkflate min 40px */
 	#sidebar { --sb-w: 48px; width: 48px; min-width: 48px; }
 	#sidebar button.wide { padding: 10px 4px; }
-	/* eksport: verktyslinjen stables og erfterte valgene ligger under hverandre */
+	/* eksport: verktøylinjen stables — valg-pillene beholder rad-wrap så
+	   print-verktøylinjen ikke blir en høy tom kolonne på halv skjerm */
 	.eks-baand-gruppe { border-right: none; padding: 0; flex-wrap: wrap; }
-	.eks-baand-rad { flex-direction: column; align-items: stretch; gap: 8px; }
 	.eks-felt { flex: 1; }
-	/* salmeradene: feltene under hverandre */
-	.sal-rad-felt { flex-wrap: wrap; }
-	.sal-rad-felt .tittel { flex: 1 1 100%; }
 	.sal-overhode { flex-direction: column; align-items: flex-start; gap: 8px; }
 	/* kirkearet: panel blir uttrekk (via #toc-side) — hovedinnholdet full bredde */
 	.ka-valgt-handlinger { flex-wrap: wrap; }
+}
+
+/* mobil: først her stables salmeradene (nr/tittel/hent) under hverandre —
+   på halv skjerm skal nr + tittel + Hent fortsatt stå på én linje */
+@media (max-width: 700px) {
+	.sal-rad-felt { flex-wrap: wrap; }
+	.sal-rad-felt .tittel { flex: 1 1 100%; }
+	.sal-overhode { flex-direction: column; align-items: flex-start; gap: 8px; }
 }
 
 /* Kirkearet i nativ høyre sidemeny: fyler hyden; listen fr resten */
