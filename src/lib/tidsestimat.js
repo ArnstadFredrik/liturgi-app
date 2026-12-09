@@ -87,12 +87,19 @@ export function estimerTid(svc) {
 				sek = Math.round((ord / ORD_MIN_LESNING) * 60) + 10;
 			} else {
 				const navnL = (it.heading ?? '').toLowerCase();
+				// tale/preken/andakt: HOVEDDELEN styrer om leddet er tomt (brukerkrav
+				// 12.2026) — kun innledning/avslutning i leddet er fremdeles tomt
+				// (f.eks. Lovprisning som avslutning), og teller da 10 min + advarsel.
+				const hoveddel = it.alts?.length
+					? (it.alts[Math.min(it.selAlt ?? 0, it.alts.length - 1)]?.text ?? it.text ?? '')
+					: (it.text ?? '');
+				const erTaleLedd = /tale|preken|andakt/.test(navnL);
 				const ord = ordTall(lestTekst(it));
-				if (!ord) {
-					if (/tale|preken/.test(navnL)) {
-						sek = 600;
-						advarsler.push('Tale/preken er tom: «' + navn + '» — estimert 10 min');
-					} else if (/kunngj/.test(navnL)) {
+				if (erTaleLedd && !ordTall(hoveddel)) {
+					sek = 600;
+					advarsler.push('Tale/preken/andakt er tom: «' + navn + '» — estimert 10 min');
+				} else if (!ord) {
+					if (/kunngj/.test(navnL)) {
 						sek = 90;
 						advarsler.push('Kunngjøringer uten manus: «' + navn + '» — estimert 1,5 min');
 					} else if (!erTom(it.instr)) {

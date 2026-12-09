@@ -72,3 +72,33 @@ test('alternativvalg styres av selAlt (valgt tekst teller, ikke de andre)', () =
 	const e = estimerTid(svc);
 	assert.equal(e.sekunder, Math.round(230 / 115 * 60) + 15);
 });
+
+test('tale/preken/andakt med KUN avslutning er fremdeles tomt (brukerkrav 12.2026: hoveddelen styrer)', () => {
+	const svc = { sections: [{ items: [
+		// Tale: tom hoveddel, men avslutning (Lovprisning) med ord — fremdeles «tom»
+		{ type: 'tekst', heading: 'Tale', text: '', enabled: true,
+			avslutningAlts: [{ label: 'Lovprisning', text: '{{r}}L |{{/r}} Ære være Faderen og Sønnen og Den hellige ånd.' }], selAvsl: 0 },
+		// Andakt-tittel skal fanges av samme regel
+		{ type: 'tekst', heading: 'Andakt', text: '', enabled: true },
+		// Preken med hoveddel er IKKE tom
+		{ type: 'tekst', heading: 'Preken', text: 'En prekentekst med mange ord her.', enabled: true },
+	] }] };
+	const e = estimerTid(svc);
+	// to tale-ledd à 10 min + preken (6 ord / 115 * 60 + 15)
+	const preken = Math.round((6 / 115) * 60) + 15;
+	assert.equal(e.sekunder, 600 + 600 + preken);
+	assert.ok(e.advarsler.some((a) => a.includes('Tale')));
+	assert.ok(e.advarsler.some((a) => a.includes('Andakt')));
+	assert.ok(!e.advarsler.some((a) => a.includes('Preken')));
+});
+
+test('tekst-ledd uten tittel-match (f.eks. Lovprisning) med kun avslutning er IKKE tom-tale', () => {
+	const svc = { sections: [{ items: [
+		{ type: 'tekst', heading: 'Lovprisning', text: '', enabled: true,
+			avslutningAlts: [{ label: 'Lovprisning', text: '{{r}}L |{{/r}} Gud være lovet. Halleluja.' }], selAvsl: 0 },
+	] }] };
+	const e = estimerTid(svc);
+	// vanlig tekst-estimat på avslutningsteksten (3 ord + 15 s), ingen advarsel
+	assert.equal(e.sekunder, Math.round((3 / 115) * 60) + 15);
+	assert.equal(e.advarsler.length, 0);
+});
