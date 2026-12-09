@@ -225,23 +225,10 @@ export function newServiceFromTemplate(tpl, include, valgLedd = null, valgtGrupp
 	};
 }
 
-/** Sekshjelpere for vigselens skriftlesning-kilde. Malen kan si eksplisitt
- *  hvilken hoveddel som er kilde til skriftlesningene (skriftlesningKilde =
- *  seksjonstittel); ellers gjelder den gamle heuristikken (tittelen inneholder
- *  «skriftlesning»). */
-export function erSkriftlesningKilde(dok, secTitle) {
-	if (dok?.skriftlesningKilde) return secTitle === dok.skriftlesningKilde;
-	return /skriftlesning/i.test(secTitle ?? '');
-}
-
-export function finnSkriftlesningSeksjon(dok) {
-	if (!dok?.sections) return null;
-	if (dok.skriftlesningKilde) {
-		const eksplisitt = dok.sections.find((s) => s.title === dok.skriftlesningKilde);
-		if (eksplisitt) return eksplisitt;
-	}
-	return dok.sections.find((s) => /skriftlesning/i.test(s.title) && s.items.length >= 5) ?? null;
-}
+// skriftlesning-hjelperne ligger i skriftlesning.js (ren logikk — testbar);
+// mekanikken gjelder KUN vigsel (gravferds-malenes «Skriftlesninger»-seksjon
+// leser tre kirkeårstekster og skal aldri få «Velg tekster»-modalen)
+export { erSkriftlesningKilde, finnSkriftlesningSeksjon } from './skriftlesning.js';
 
 // secAlternativer / malAlternativer / includeSection ligger i deler-logikk.js
 // (ren logikk — testbar) og re-eksporteres her for eksisterende import-steder.
