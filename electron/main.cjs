@@ -410,6 +410,12 @@ const MIME_TYPER = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/
  *  går i bakgrunnen (startVedleggKopi) så main-prosessen ikke blokkerer på
  *  store filmfiler (applokket stod og spant før). Filen kopieres til
  *  '<navn>.part' og døpes om når den er komplett. */
+/** Metadata for en kildefil uten å reservere navn (brukes når innholdet
+ *  allerede finnes i vedlegg-mappen og vi gjenbruker den eksisterende fila). */
+function vedleggReserverMeta(sti) {
+	const navn = path.basename(sti);
+	return { navn: path.basename(navn, path.extname(navn)) || navn, type: VEDLEGG_TYPER[path.extname(navn).toLowerCase()] ?? 'annet', bytes: fs.statSync(sti).size };
+}
 function vedleggReserver(litPath, sti) {
 	const mappe = vedleggMappe(litPath);
 	fs.mkdirSync(mappe, { recursive: true });
@@ -454,6 +460,46 @@ function vedleggFullSti(litPath, fil) {
 	}
 	return null;
 }
+// --- Hash-dedupe: samme filinnhold legges aldri to ganger i vedleggs-mappen.
+// Nye vedlegg gjenbruker en eksisterende fil med identisk innhold (sha256) —
+// lesbare navn beholdes, og 'navn (2).ext'-duplikater oppstår ikke.
+const crypto = require('node:crypto');
+function filHash(sti) {
+	return new Promise((res) => {
+		try {
+			const h = crypto.createHash('sha256');
+			const s = fs.createReadStream(sti);
+			s.on('data', (d) => h.update(d));
+			s.on('end', () => res(h.digest('hex')));
+			s.on('error', () => res(null));
+		} catch { res(null); }
+	});
+}
+const vedleggHashCache = new Map(); // sti → { hash, mtimeMs, size } (filene i vedlegg-mappen)
+async function finnVedleggDuplikat(litPath, sti) {
+	try {
+		const hash = await filHash(sti);
+		if (!hash) return null;
+		const mappe = vedleggMappe(litPath);
+		if (!fs.existsSync(mappe)) return null;
+		for (const navn of fs.readdirSync(mappe)) {
+			if (navn.endsWith('.part') || navn.endsWith('.poster.jpg')) continue;
+			const full = path.join(mappe, navn);
+			let st; try { st = fs.statSync(full); } catch { continue; }
+			if (!st.isFile()) continue;
+			let oppf = vedleggHashCache.get(full);
+			if (!oppf || oppf.mtimeMs !== st.mtimeMs || oppf.size !== st.size) {
+				const h2 = await filHash(full);
+				if (!h2) continue;
+				oppf = { hash: h2, mtimeMs: st.mtimeMs, size: st.size };
+				vedleggHashCache.set(full, oppf);
+			}
+			if (oppf.hash === hash) return navn;
+		}
+	} catch { }
+	return null;
+}
+
 ipcMain.handle('vedlegg:legg-fra-dialog', async (_e, { litPath }) => {
 	try {
 		const win = BrowserWindow.getFocusedWindow() ?? undefined;
@@ -463,8 +509,14 @@ ipcMain.handle('vedlegg:legg-fra-dialog', async (_e, { litPath }) => {
 			filters: [{ name: 'Medie og dokumenter', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'mp4', 'mov', 'm4v', 'mp3', 'm4a', 'wav', 'pdf'] }]
 		});
 		if (canceled || !filePaths?.length) return { ok: true, filer: [] };
-		const filer = filePaths.map((sti) => vedleggReserver(litPath, sti));
-		for (let i = 0; i < filer.length; i++) startVedleggKopi(litPath, filer[i], filePaths[i], _e.sender);
+		const filer = [];
+		for (const sti of filePaths) {
+			const dup = await finnVedleggDuplikat(litPath, sti);
+			if (dup) { filer.push({ ...vedleggReserverMeta(sti), fil: dup }); continue; }
+			const e = vedleggReserver(litPath, sti);
+			filer.push(e);
+			startVedleggKopi(litPath, e, sti, _e.sender);
+		}
 		return { ok: true, filer };
 	} catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
 });
@@ -473,7 +525,14 @@ ipcMain.handle('vedlegg:legg-kopi', async (_e, { litPath, stier }) => {
 		const stier2 = (stier ?? []).filter(Boolean);
 		const finnes = await Promise.all(stier2.map((s) => fs.promises.stat(s).then((st) => st.isFile()).catch(() => false)));
 		const gyldige = stier2.filter((s, i) => finnes[i]);
-		const filer = gyldige.map((sti) => vedleggReserver(litPath, sti));
+		const filer = [];
+		for (const sti of gyldige) {
+			const dup = await finnVedleggDuplikat(litPath, sti);
+			if (dup) { filer.push({ ...vedleggReserverMeta(sti), fil: dup }); continue; }
+			const e = vedleggReserver(litPath, sti);
+			filer.push(e);
+			startVedleggKopi(litPath, e, sti, _e.sender);
+		}
 		for (let i = 0; i < filer.length; i++) startVedleggKopi(litPath, filer[i], gyldige[i], _e.sender);
 		return { ok: true, filer };
 	} catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
@@ -573,6 +632,40 @@ ipcMain.handle('vedlegg:flytt-tmp', async (_e, { litPath, gammelSti, filer }) =>
 /** Kopier vedleggsfilene fra en tidligere gudstjeneste inn i tmp-mappen
  *  («Opprett fra gudstjeneste») — KOPI, aldri flytt: originalen beholder
  *  sine. Navnekollisjoner i tmp løses med ledigNavn ('navn (2).ext'). */
+/** Foreldreløs-sjekk: hvilke vedleggsreferanser peker på filer som ikke
+ *  finnes («flyttet du fila uten 'vedlegg'-mappen?»). */
+ipcMain.handle('vedlegg:manglende', async (_e, { litPath, filer }) => {
+	try {
+		const mangler = (filer ?? []).filter((f) => typeof f === 'string' && f && !vedleggFullSti(litPath ?? '', f));
+		return { ok: true, mangler };
+	} catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
+});
+
+/** Flytt gudstjenesten (fil + vedlegg-mappe) som én pakke: mappe-dialog,
+ *  rename av fila, så-sammenslåing av vedlegg-mappen (flyttPakke). Gammel
+ *  vedlegg-mappe ryddes i papirkurven hvis den er tom etter flytten. */
+ipcMain.handle('fil:flytt-dialog', async (_e, { gammelSti }) => {
+	try {
+		if (!gammelSti || !fs.existsSync(gammelSti)) return { ok: false, error: 'Fila finnes ikke' };
+		const win = BrowserWindow.getFocusedWindow() ?? undefined;
+		const { canceled, filePaths } = await dialog.showOpenDialog(win ?? undefined, {
+			title: 'Flytt gudstjenesten (fil og vedleggsmappe flyttes sammen)',
+			properties: ['openDirectory', 'createDirectory'],
+			buttonLabel: 'Flytt hit'
+		});
+		if (canceled || !filePaths?.length) return { ok: true, avbrutt: true };
+		const r = vedleggMappeModul.flyttPakke(gammelSti, filePaths[0]);
+		if (!r.ok) return { ok: false, error: r.feil };
+		// gammel vedlegg-mappe er nå tom eller inneholder bare filer som fanns
+		// i målet fra før — ryddes i papirkurven (aldri rm)
+		const gammelVed = path.join(path.dirname(gammelSti), vedleggMappeModul.VEDLEGG_MAPPE_NAVN);
+		try {
+			if (fs.existsSync(gammelVed) && fs.readdirSync(gammelVed).length === 0) await shell.trashItem(gammelVed);
+		} catch { }
+		return { ok: true, nySti: r.nySti };
+	} catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
+});
+
 ipcMain.handle('vedlegg:kopi-til-tmp', async (_e, { gammelSti, filer }) => {
 	try {
 		if (!gammelSti || !Array.isArray(filer) || !filer.length) return { ok: true, flyttet: {} };

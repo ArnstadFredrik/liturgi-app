@@ -3,6 +3,23 @@
 	import { overforing } from '$lib/vedlegg-overforing.svelte.js';
 	import { kopiStatus } from '$lib/kopi-status.js';
 	const kopi = $derived(kopiStatus(app.current));
+
+	/** Foreldreløs-sjekk: peker noen vedleggsreferanser på filer som ikke finnes?
+	 *  SKRIV ALDRI state som leses av samme effekt (frys-fella) — skriv bare
+	 *  'mangler' som ingen del av effekten leser. */
+	let mangler = $state([]);
+	$effect(() => {
+		const o = app.current;
+		const filer = [];
+		for (const sec of (o?.sections ?? [])) for (const it of (sec.items ?? [])) for (const v of (it.vedlegg ?? [])) if (v.fil) filer.push(v.fil);
+		if (!filer.length || !window.liturgi?.vedleggManglende) { mangler = []; return; }
+		Promise.resolve().then(async () => {
+			try {
+				const r = await window.liturgi.vedleggManglende(o?.filePath ?? '', filer);
+				mangler = (r?.ok && Array.isArray(r.mangler)) ? r.mangler : [];
+			} catch { mangler = []; }
+		});
+	});
 	import { oppdaterPrefasjoner } from '$lib/prefasjon.js';
 	import { saveCurrent, lukkRedigering, erOriginalMal } from '$lib/fileio.svelte.js';
 	import { lagreTilProsjekt, redigerSeedForhåndsvisning } from '$lib/malverktoy.svelte.js';
@@ -146,6 +163,11 @@
 	{#if app.kind === 'service'}
 		<div class="insp-rad">
 			<input type="date" bind:value={o.date} onchange={onDatoEndret} />
+		</div>
+	{/if}
+	{#if mangler.length}
+		<div class="insp-ved-mangler" title="Vedleggsfilene finnes ikke ved siden av .liturgi-fila — ble fila flyttet uten «vedlegg»-mappen? Bruk «Flytt gudstjenesten» i kommandosenteret når du flytter.">
+			{@html mdi('alert-outline', 15)} {mangler.length} vedlegg finnes ikke på disk
 		</div>
 	{/if}
 	<div class="insp-info">

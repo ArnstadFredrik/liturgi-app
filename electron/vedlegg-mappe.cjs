@@ -81,4 +81,39 @@ function samleVedleggFiler(svc) {
 	return filer;
 }
 
-module.exports = { VEDLEGG_MAPPE_NAVN, tmpMappe, vedleggMappe, ledigNavn, flyttVedleggFiler, samleVedleggFiler };
+/** «Flytt gudstjeneste»: flytt .liturgi-fila og «vedlegg»-mappen SAMMEN til
+ *  nyMappe — pakken er enheten, ikke fila alene (brukerkrav des 2026).
+ *  Eksisterer vedlegg-mappen fra før i nyMappe (kopier/slå sammen): filene
+ *  som mangler flyttes over, filer som finnes fra før beholdes som de er.
+ *  Gammel vedlegg-mappe fjernes IKKE her — kalleren rydder (papirkurv).
+ *  Returnerer { ok, nySti, vedFlyttet } eller { ok: false, feil }. */
+function flyttPakke(gammelSti, nyMappe) {
+	const fs = require('node:fs');
+	const path = require('node:path');
+	try {
+		if (!gammelSti || !fs.existsSync(gammelSti)) return { ok: false, feil: 'Fila finnes ikke' };
+		if (!fs.statSync(nyMappe).isDirectory()) return { ok: false, feil: 'Målet er ikke en mappe' };
+		const nySti = path.join(nyMappe, path.basename(gammelSti));
+		if (fs.existsSync(nySti)) return { ok: false, feil: 'Det finnes allerede en fil med det navnet i målet' };
+		fs.renameSync(gammelSti, nySti);
+		const gammelVed = path.join(path.dirname(gammelSti), VEDLEGG_MAPPE_NAVN);
+		let vedFlyttet = [];
+		if (fs.existsSync(gammelVed)) {
+			const nyVed = path.join(nyMappe, VEDLEGG_MAPPE_NAVN);
+			fs.mkdirSync(nyVed, { recursive: true });
+			for (const navn of fs.readdirSync(gammelVed)) {
+				const fra = path.join(gammelVed, navn);
+				const til = path.join(nyVed, navn);
+				if (!fs.statSync(fra).isFile()) continue;
+				if (fs.existsSync(til)) continue; // finnes fra før — behold målets versjon
+				fs.renameSync(fra, til);
+				vedFlyttet.push(navn);
+			}
+		}
+		return { ok: true, nySti, vedFlyttet };
+	} catch (err) {
+		return { ok: false, feil: String(err?.message ?? err) };
+	}
+}
+
+module.exports = { VEDLEGG_MAPPE_NAVN, tmpMappe, vedleggMappe, ledigNavn, flyttVedleggFiler, samleVedleggFiler, flyttPakke };

@@ -1578,6 +1578,7 @@ html.electron .toc-toggle { top: 5px; right: 12px; }
 .insp-kopi ul { margin: 4px 0 4px 16px; padding: 0; }
 .insp-kopi li { margin: 1px 0; }
 .insp-kopi-hint { color: var(--muted); font-size: 0.92em; }
+.insp-ved-manglar { display: flex; align-items: center; gap: 6px; font-size: 0.85em; color: var(--accent, #c0392b); padding: 4px 0; }
 .ppt-vedlegg-spill { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55); pointer-events: none; }
 .insp-ved-overforing svg { animation: ka-spin 0.8s linear infinite; }
 .m-ved-ffmpeg { font-size: 0.75em; opacity: 0.55; white-space: nowrap; }
