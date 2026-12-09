@@ -16,7 +16,7 @@
     "preview": "vite preview",
     "electron": "electron . --remote-debugging-port=9230",
     "app:mac": "node scripts/skriv-byggnr.mjs && vite build && electron-builder --mac",
-    "app:mac:install": "node scripts/skriv-byggnr.mjs && vite build && electron-builder --mac && cp -R dist/mac-arm64/Liturgi.app /Applications/",
+    "app:mac:install": "node scripts/skriv-byggnr.mjs && vite build && electron-builder --mac && node scripts/installer-mac.mjs",
     "test": "node --test \"tests/enhet/*.test.mjs\"",
     "test:royk": "npm run build && node tests/royktest.mjs",
     "handbok": "node scripts/handbok-html.mjs",
