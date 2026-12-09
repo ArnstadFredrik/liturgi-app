@@ -1,4 +1,5 @@
 <script>
+	import { untrack } from 'svelte';
 	import { app, markDirty } from '$lib/store.svelte.js';
 	import { Toggle } from '@ui-sdk/svelte/toggle';
 	import { saveCurrent, saveCurrentToFile } from '$lib/fileio.svelte.js';
@@ -494,6 +495,16 @@ function lagreMeny(e) {
 	let statusTimer = null; // debounca «Oppdatert»-banneret (ingen blink ved raske re-rendringer)
 	$effect(() => {
 		window.__lastEffect = 'eks:pdfSider'; // frys-diagnose
+		window.__pdfRuns = (window.__pdfRuns ?? 0) + 1;
+		window.__pdfSist = performance.now();
+		// frys-diagnose: snapshot av alle avhengigheter per kjoring (untracket)
+		untrack(() => {
+			try {
+				const snap = JSON.stringify({ i: innstVersjon, a: aktiv, v: app.visning, navn: o?.name ?? null, ev: o?.eksportValg ?? {}, ei: o?.eksportInnst ?? {}, pp: Object.keys(ppData ?? {}).join('|'), skrift });
+				(window.__pdfLog ??= []).push({ n: window.__pdfRuns, t: Math.round(performance.now()), snap: snap.slice(0, 1500) });
+				if (window.__pdfLog.length > 60) window.__pdfLog.shift();
+			} catch { }
+		});
 		innstVersjon; // avhengighet: re-render når sideinnstillingene endres
 		if (aktiv === 'Skjerm') { pdfSider = []; rendrerStatus = ''; return; }
 		if (!o || (app.kind !== 'service' && app.kind !== 'template')) { pdfSider = []; rendrerStatus = ''; return; }
