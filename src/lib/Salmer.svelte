@@ -2,7 +2,8 @@
 	// Salmeoversikt: alle salmeleddene i gudstjenesten i én liste — fyll inn
 	// nummer og/eller tittel og hent alle tekstene i ÉN registrering.
 	import { app, markDirty } from '$lib/store.svelte.js';
-	import { formaterSalme, salmeAlts } from '$lib/lit.js';
+	import { salmeAlts, salmeTittelLik } from '$lib/lit.js';
+	import { bibUserList } from '$lib/fileio.svelte.js';
 	import { mdi } from '$lib/mdi.js';
 	import { toast } from 'svelte-sonner';
 
@@ -29,6 +30,32 @@
 
 	const venterRad = (id) => henterRad === id || ventende.includes(id);
 
+/** Bibliotek-rad i «salmer og sanger» som stemmer godt med salmens tittel
+ *  (brukerkrav 12.2026: eget innhold brukes først ved tittelempar; salmenummer
+ *  går som før rett til salmedatabasen). Returnerer { tekst } eller null. */
+	let bibSalmer = null; // cachelister per visning
+	async function bibSalmerad(tittel) {
+		if (!bibSalmer) {
+			try { bibSalmer = (await bibUserList() ?? []).filter((r) => /salmer\s+og\s+sanger/i.test(r.mappe ?? '')); }
+			catch { bibSalmer = []; }
+		}
+		if (!tittel) return null;
+		const treff = bibSalmer.find((r) => salmeTittelLik(tittel, r.alt_label || '') || salmeTittelLik(tittel, r.ledd || ''));
+		return treff ? { tekst: treff.tekst ?? '' } : null;
+	}
+
+/** Fyll salmeleddet fra bibliotek-tekst (samme struktur som salmedb-stien). */
+	function fyllFraBibliotek(it, rad) {
+		const d = salmeAlts(rad.tekst ?? '');
+		it.text = d.text;
+		if (d.alts.length > 1) {
+			it.alts = d.alts;
+			const bok = d.alts.findIndex((a) => /^bokmål$/i.test(a.label));
+			it.selAlt = bok !== -1 ? bok : 0;
+		}
+		it.salmeKilde = 'bibliotek';
+	}
+
 	async function hentEn(it) {
 		if (henter) return;
 		if (!String(it.salmeNr ?? '').trim() && !String(it.salmeTittel ?? '').trim()) {
@@ -39,6 +66,17 @@
 		henter = true;
 		henterRad = it.id;
 		try {
+			// biblioteket først — men kun ved tittelempar; salmenummer går rett
+			// til salmedatabasen (entydig)
+			if (String(it.salmeNr ?? '').trim() === '' && String(it.salmeTittel ?? '').trim() !== '') {
+				const rad = await bibSalmerad(it.salmeTittel);
+				if (rad) {
+					fyllFraBibliotek(it, rad);
+					markDirty();
+					toast.success('Hentet «' + (it.salmeTittel || it.heading) + '» fra biblioteket');
+					return;
+				}
+			}
 			const r = await window.liturgi.salmeHent({
 				nr: String(it.salmeNr ?? '').trim(),
 				tittel: String(it.salmeTittel ?? '').trim(),
@@ -51,6 +89,7 @@
 			}
 			it.salmeTittel = it.salmeTittel || (r.tittel ?? '');
 			if (!String(it.salmeNr ?? '').trim() && r.nr) it.salmeNr = r.nr;
+			it.salmeKilde = 'salmedb';
 			const d = salmeAlts(formaterSalme(r.tekst));
 			it.text = d.text;
 			if (d.alts.length > 1) {
@@ -72,15 +111,36 @@
 		if (henter) return;
 		const rene = salmer.filter(({ it }) => manglerTekst(it) && (String(it.salmeNr ?? '').trim() || String(it.salmeTittel ?? '').trim()));
 		if (!rene.length) { toast.info('Ingen salmer mangler tekst'); return; }
-		if (!window.liturgi?.salmeHentFlere) { toast.error('Salmedatabasen er kun tilgjengelig i Mac-appen'); return; }
+		// biblioteket først for rader uten salmenummer (tittelempar); resten går
+		// i én batch til salmedatabasen (nr = entydig → salmedb som før)
+		const fraBib = [];
+		const tilDb = [];
+		for (const rad of rene) {
+			if (String(rad.it.salmeNr ?? '').trim() === '' && String(rad.it.salmeTittel ?? '').trim() !== '') {
+				const b = await bibSalmerad(rad.it.salmeTittel);
+				if (b) { fraBib.push([rad, b]); continue; }
+			}
+			ilDB.push(rad);
+		}
+		for (const [rad, b] of fraBib) fyllFraBibliotek(rad.it, b);
+		if (fraBib.length) {
+			markDirty();
+			toast.success(fraBib.length + ' hentet fra biblioteket');
+		}
+		if (!tilDb.length) return;
+		if (!window.liturgi?.salmeHentFlere) {
+			if (fraBib.length) return;
+			toast.error('Salmedatabasen er kun tilgjengelig i Mac-appen');
+			return;
+		}
 		henter = true;
-		ventende = rene.map(({ it }) => it.id);
+		ventende = tilDb.map(({ it }) => it.id);
 		ferdigMelding = '';
 		try {
 			const r = await window.liturgi.salmeHentFlere({
 				dato: o.date ?? '',
 				navn: o.liturgiType === 'gravferd' ? 'Gravferd' : o.liturgiType === 'vigsel' ? 'Vigsel' : 'Gudstjeneste',
-				salmer: rene.map(({ it }) => ({
+				salmer: tilDb.map(({ it }) => ({
 					key: it.id,
 					nr: String(it.salmeNr ?? '').trim(),
 					tittel: String(it.salmeTittel ?? '').trim()
@@ -145,6 +205,11 @@
 				<div class="sal-rad" class:hentes={venterRad(it.id)} class:av={it.enabled === false}>
 					<div class="sal-rad-hode">
 						<span class="item-eyebrow">{it.heading || 'Salme'}</span>
+						{#if it.salmeKilde && !manglerTekst(it)}
+							{@const kildeIkon = it.salmeKilde === 'bibliotek' ? 'folder-outline' : 'database-outline'}
+							{@const kildeTekst = it.salmeKilde === 'bibliotek' ? 'biblioteket' : 'salmedatabasen'}
+							<span class="sal-kilde-badge" title={it.salmeKilde === 'bibliotek' ? 'Teksten er hentet fra biblioteket («Salmer og sanger»)' : 'Teksten er hentet fra gudstjeneste.no salmedatabase'}>{@html mdi(kildeIkon, 12)} {kildeTekst}</span>
+						{/if}
 						{#if it.enabled === false}<span class="sal-status av">ikke med i gudstjenesten</span>
 						{:else if !manglerTekst(it)}<span class="sal-status ok">tekst hentet</span>
 						{:else}<span class="sal-status tom">mangler tekst</span>{/if}

@@ -263,6 +263,25 @@ export function litEditHtml(text, merkerIdx = -1) {
 /** Teksten som vises/eksporteres for et salmeledd: hodet (@COPYRIGHT-linjene i
  *  it.text) + valgt språkalternativ. Flerspråklige salmer lagres med språkene
  *  som alts (label = språknavnet), én oversettelse er valgt om gangen. */
+/** Normalisert salmetittel: laverett, trim, kollaps mellomrom, uten
+ *  anførselstegn/punktum/komma/utropstegn. Beholder æøå. */
+function normaliserSalmeTittel(t) {
+	return String(t ?? '').toLowerCase().replace(/[\s\u00a0]+/g, ' ').trim()
+		.replace(/["'«».,!:;?–—-]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+/** Stemmer salmetitler «ganske godt» sammen? Eksakt lik (normalisert) eller
+ *  den ene inneholder den andre (minst 5 tegn). Brukes når salmetekst hentes
+ *  fra biblioteket («salmer og sanger»-mappen) i stedet for salmedatabasen. */
+export function salmeTittelLik(a, b) {
+	const x = normaliserSalmeTittel(a), y = normaliserSalmeTittel(b);
+	if (!x || !y) return false;
+	if (x === y) return true;
+	if (x.length >= 5 && y.includes(x)) return true;
+	if (y.length >= 5 && x.includes(y)) return true;
+	return false;
+}
+
 export function salmeTekst(it) {
 	if (!it?.alts?.length) return it?.text ?? '';
 	const valgt = it.alts[it.selAlt ?? 0]?.text ?? '';

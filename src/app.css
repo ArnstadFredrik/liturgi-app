@@ -1463,6 +1463,7 @@ textarea {
 .sal-status.av { color: var(--muted); background: none; border: 1px dashed var(--border); }
 .sal-rad.av { opacity: 0.55; }
 .sal-rad.av .sal-rad-felt input { text-decoration: line-through; }
+.sal-kilde-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.82em; color: var(--muted); background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; }
 .sal-rad-felt { display: flex; gap: 8px; margin-top: 9px; align-items: center; }
 .sal-rad-felt .nr { width: 72px; flex: none; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; font-size: 14px; }
 .sal-rad-felt .tittel { flex: 1; min-width: 0; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 14px; }
