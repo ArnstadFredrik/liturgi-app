@@ -1619,7 +1619,7 @@ function lagreMeny(e) {
 				</div>
 				{/if}
 			</div>
-			<div class="eks-baand-gruppe">
+			<div class="eks-baand-gruppe eks-valg-pills">
 				<div class="eks-baand-rad">
 					<Toggle class="eks-toggle" pressed={getInnst('tittel', true)} title="Gudstjenestenavn og dato med i eksporten" onPressedChange={(v) => setInnst('tittel', v)}>{@html mdi('tag-outline', 14)} Vis navn</Toggle>
 					<Toggle class="eks-toggle" pressed={getInnst('visAvsnittstitler', true)} title="Hoveddel-overskriftene («Forberedelse», «Hoveddel» …) med i eksporten" onPressedChange={(v) => setInnst('visAvsnittstitler', v)}>{@html mdi('format-header-2', 14)} Hovedtitler</Toggle>
