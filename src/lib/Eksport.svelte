@@ -296,7 +296,14 @@
 			// MIGRERING V2: alle innstillingene per profil + leddvalg per ledd-id
 			if (!o.eksportInnstV2) {
 				const seed = {};
-				for (const p of profiler) seed[p] = { instr: o.visInstr ?? true, salmeinfo: o.visSalmeinfo ?? true };
+				// profil-standarder (brukerens ønsker): Menighet/Skjerm skal verken ha
+				// instruksjoner eller salmeinfo; Prest/Medarbeider beholder begge.
+				// Eksplisitt false på dokumentet (bruker har valgt bort) vinner fortsatt.
+				const stdAv = (p) => p === 'Menighet' || p === 'Skjerm';
+				for (const p of profiler) seed[p] = {
+					instr: o.visInstr === false ? false : !stdAv(p),
+					salmeinfo: o.visSalmeinfo === false ? false : !stdAv(p)
+				};
 				const sk = o.eksportPptx ?? {};
 				seed.Skjerm = {
 					...seed.Skjerm,
@@ -308,7 +315,7 @@
 					lysBakgrunn: sk.lysBakgrunn ?? false,
 					justering: sk.justering ?? 'center',
 					lysManus: sk.lysManus ?? false,
-					tomSlide: o.eksportTomSlideModus ?? (o.eksportTomSlide ? 'alle' : 'av')
+					tomSlide: o.eksportTomSlideModus ?? (o.eksportTomSlide ? 'alle' : 'smart')
 				};
 				o.eksportInnst = { ...(o.eksportInnst ?? {}) };
 				for (const p of Object.keys(seed)) o.eksportInnst[p] = { ...seed[p], ...(o.eksportInnst[p] ?? {}) };
@@ -649,6 +656,7 @@ function lagreMeny(e) {
 	function getInnstP(profil, k, def) {
 		if (o?.eksportInnst?.[profil]?.[k] !== undefined) return o.eksportInnst[profil][k];
 		if (k === 'kolonner') return profil === 'Menighet' ? 2 : 1;
+		if (k === 'tomSlide') return 'smart';
 		if (k === 'storrelse') return 'A5';
 		if (k === 'marger') return profil === 'Menighet' ? 'smal' : 'normal';
 		return def;
@@ -1901,8 +1909,8 @@ function lagreMeny(e) {
 					<label class="eksport-chk"><input type="checkbox" checked={formater.word} onchange={(e) => settFormater('word', e.currentTarget.checked)} /> Word (.docx)</label>
 					<label class="eksport-chk"><input type="checkbox" checked={formater.pdf} onchange={(e) => settFormater('pdf', e.currentTarget.checked)} /> PDF (til filsystemet)</label>
 					<label class="eksport-chk"><input type="checkbox" checked={formater.pptx} onchange={(e) => settFormater('pptx', e.currentTarget.checked)} /> PowerPoint (skjerm)</label>
-					<button class="wide link-btn" title="Lagre formatvalgene som app-standard (blir med i nye gudstjenester)" onclick={lagreStandardFormater}>Sett som standard</button>
-					<button class="wide link-btn" title="Lagre alle profilenes eksportinnstillinger (typografi, sideoppsett, valg) som app-standard — blir arvet av NYE gudstjenester. Manuelle slides og leddvalg følger ikke med." onclick={lagreStandardInnst}>Sett innstillinger som standard</button>
+					<button class="wide link-btn" title="Lagre formatvalgene som app-standard (blir med i nye gudstjenester)" onclick={lagreStandardFormater}>Sett standard format</button>
+					<button class="wide link-btn" title="Lagre alle profilenes eksportinnstillinger (typografi, sideoppsett, valg) som app-standard — blir arvet av NYE gudstjenester. Manuelle slides og leddvalg følger ikke med." onclick={lagreStandardInnst}>Sett standard innstillinger</button>
 				</div>
 			</div>
 			<div class="biblio-kort">
