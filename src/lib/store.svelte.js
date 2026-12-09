@@ -605,6 +605,45 @@ export function createService(name, date, tplId, include, kirkeaar, tekster, val
 /** Bønne-formatering og dynamisk dagens-bønn-logikk ligger i dagens-bonn.js
  *  (ren modul — enhetstestbar uten runes); re-eksporteres her. */
 export { formaterBønn } from './dagens-bonn.js';
+import { markerHentet } from './kopi-status.js';
+
+/** Opprett en gudstjeneste fra en tidligere («Opprett fra gudstjeneste»).
+ *  Ledd-id-ene bevares slik at eksportvalg, delvalg, koblinger (bibeltekster/
+ *  dagensBønn) og dyn-alternativer følger med. Dynamisk innhold OPPDATERES
+ *  IKKE automatisk — kopiertFra-loggen driver indikatoren i høyre
+ *  sidemeny (kopi-status.js); hent-på-nytt i kommandosenteret markerer ferskt.
+ *  Vedleggsfilene kopieres inn i tmp-mappen (kopi — originalen beholder sine). */
+export async function opprettFraService(svc, { dato, navn } = {}) {
+	if (!svc) return null;
+	const s = JSON.parse(JSON.stringify(svc, (k, v) => (k === '__dirty' || k === 'filePath' ? undefined : v)));
+	s.id = uid();
+	s.kind = 'service';
+	s.__dirty = true;
+	s.date = dato ?? svc.date ?? '';
+	s.name = navn || ((s.date ? s.date + ' - ' : '') + (svc.name || 'gudstjeneste') + ' (kopi)');
+	s.filePath = undefined;
+	s.kopiertFra = { dato: svc.date ?? '', kirkeaar: svc.kirkeaar?.name ?? null, bibelHentet: false, bonnHentet: false };
+	// originalens kirkeårsdag gjelder ikke lenger som manuelt valg når datoen
+	// er endret — ellers henter «på nytt» den GAMLE dagens tekster
+	if (s.date !== (svc.date ?? '')) s.kirkeaar = null;
+	app.services.push(s);
+	// vedleggsfilene: kopi til tmp-mappen, ferdig før dokumentet åpnes
+	const filer = [];
+	for (const sec of (s.sections ?? [])) for (const it of (sec.items ?? [])) for (const v of (it.vedlegg ?? [])) if (v.fil) filer.push(v.fil);
+	if (filer.length && svc.filePath && window.liturgi?.vedleggKopiTilTmp) {
+		try {
+			const r = await window.liturgi.vedleggKopiTilTmp(svc.filePath, filer);
+			if (r?.ok && r.flyttet) {
+				for (const sec of (s.sections ?? [])) for (const it of (sec.items ?? [])) for (const v of (it.vedlegg ?? [])) {
+					if (r.flyttet[v.fil]) v.fil = r.flyttet[v.fil];
+				}
+			}
+		} catch { /* vedlegg er valgfrie — kopien opprettes uansett */ }
+	}
+	persist();
+	openService(s.id);
+	return s;
+}
 
 /** Fyll inn dagens bønn og bibeltekster fra kirkeåret i en ny gudstjeneste. */
 export function applyKirkeaar(svc, k, tekster) {
@@ -647,6 +686,7 @@ export function applyKirkeaar(svc, k, tekster) {
 			}
 		}
 	}
+	delete svc.kopiertFra; // innholdet er nettopp hentet for denne dato/kirkeårsdagen
 	return pref.valgte.length ? pref.valgte[0] : null;
 }
 
@@ -659,7 +699,9 @@ export async function hentBønnPåNytt(svc) {
 	const k = dagForTjeneste(svc);
 	if (!k) throw new Error('Ingen kirkeårsdag funnet for ' + (svc.date ?? 'ukjent dato'));
 	await hentTekster(k.day, await lesTeksterCache(), k.series); // sikre frisk henting/cache
-	return oppdaterDagensBønn(svc, k);
+	const n = oppdaterDagensBønn(svc, k);
+	markerHentet(svc, 'bonn');
+	return n;
 }
 
 /** Hent bibeltekstene fra kirkeåret på nytt i en åpnet gudstjeneste
@@ -692,6 +734,7 @@ export async function hentBibelteksterPåNytt(svc) {
 			n++;
 		}
 	}
+	markerHentet(svc, 'bibel');
 	return n;
 }
 

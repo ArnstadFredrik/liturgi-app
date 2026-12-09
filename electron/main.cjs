@@ -570,6 +570,34 @@ ipcMain.handle('vedlegg:flytt-tmp', async (_e, { litPath, gammelSti, filer }) =>
  *  minimalt, +faststart for strømming fra filstart. Originalen beholdes. */
 /** Poster-frame til filmvedlegg (brukes som forhåndsvisning + 'cover' i
  *  pptx-mediet) — genereres med ffmpeg og hurtiglagres som '<fil>.poster.jpg'. */
+/** Kopier vedleggsfilene fra en tidligere gudstjeneste inn i tmp-mappen
+ *  («Opprett fra gudstjeneste») — KOPI, aldri flytt: originalen beholder
+ *  sine. Navnekollisjoner i tmp løses med ledigNavn ('navn (2).ext'). */
+ipcMain.handle('vedlegg:kopi-til-tmp', async (_e, { gammelSti, filer }) => {
+	try {
+		if (!gammelSti || !Array.isArray(filer) || !filer.length) return { ok: true, flyttet: {} };
+		const kildeMappe = path.join(path.dirname(gammelSti), vedleggMappeModul.VEDLEGG_MAPPE_NAVN);
+		if (!fs.existsSync(kildeMappe)) return { ok: true, flyttet: {} };
+		const tmp = vedleggMappeModul.tmpMappe();
+		fs.mkdirSync(tmp, { recursive: true });
+		const flyttet = {};
+		await Promise.all(filer.filter((f) => typeof f === 'string' && f).map(async (f) => {
+			const sikker = path.basename(f); // aldri stier inn fra rendereren
+			const kilde = path.join(kildeMappe, sikker);
+			if (!fs.existsSync(kilde)) return;
+			const nytt = vedleggMappeModul.ledigNavn(tmp, sikker);
+			const mal = path.join(tmp, nytt);
+			const part = mal + '.part';
+			try {
+				await fs.promises.copyFile(kilde, part);
+				await fs.promises.rename(part, mal);
+				flyttet[sikker] = nytt;
+			} catch { try { fs.rmSync(part, { force: true }); } catch { } }
+		}));
+		return { ok: true, flyttet };
+	} catch (err) { return { ok: false, error: String(err?.message ?? err) }; }
+});
+
 ipcMain.handle('vedlegg:poster', async (_e, { litPath, fil }) => {
 	try {
 		const ff = finnFfmpeg();

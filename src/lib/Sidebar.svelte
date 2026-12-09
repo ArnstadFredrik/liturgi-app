@@ -1,7 +1,7 @@
 <script>
 	import SlettKnap from '$lib/SlettKnap.svelte';
-	import { app, openService, deleteService, sortedServices, createService, toggleTheme, syncDirty, hentFane, dokNoekkel } from '$lib/store.svelte.js';
-	import { newServiceModal, valgModal, confirmBox } from '$lib/modal.svelte.js';
+	import { app, openService, deleteService, sortedServices, createService, toggleTheme, syncDirty, hentFane, dokNoekkel , opprettFraService } from '$lib/store.svelte.js';
+	import { newServiceModal, valgModal, confirmBox, kopiServiceModal } from '$lib/modal.svelte.js';
 	import { openFileToStore, openServiceFile, refreshRecentServices, loadTemplatesFromDisk, lukkRedigering } from '$lib/fileio.svelte.js';
 	import { mdi } from '$lib/mdi.js';
 	import { nlDate } from '$lib/export.js';
@@ -187,6 +187,9 @@
 							<span class="nm-t">{s.name}</span>
 							{#each underLinjer(s) as linje}<span class="under">{linje}</span>{/each}
 						</span>
+						<button class="fjern" title="Opprett kopi av denne gudstjenesten" onclick={(e) => { e.stopPropagation(); kopiServiceModal(s, (dato, navn) => opprettFraService(s, { dato, navn })); }}>
+							{@html mdi('content-copy', 14)}
+						</button>
 						<SlettKnap klasse="fjern" onclick={() => confirmBox('Slett', `Slette «${s.name}»?`, () => deleteService(s.id))} />
 					</li>
 				{/each}

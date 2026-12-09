@@ -108,6 +108,11 @@ export function newServiceModal(ok, forhåndsvalgtType = 'gudstjeneste') {
 	showModal({ type: 'newService', title: 'Ny gudstjeneste', ok, forhåndsvalgtType });
 }
 
+/** «Opprett fra gudstjeneste»: dato + navn for kopien (leddene følger med). */
+export function kopiServiceModal(svc, ok) {
+	showModal({ type: 'kopiService', title: 'Opprett fra gudstjeneste', svc, ok });
+}
+
 export function chooseSectionsModal(titles, ok) {
 	showModal({ type: 'choose', titles, ok });
 }

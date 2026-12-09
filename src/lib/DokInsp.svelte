@@ -1,6 +1,8 @@
 <script>
 	import { app, markDirty, applyKirkeaar } from '$lib/store.svelte.js';
 	import { overforing } from '$lib/vedlegg-overforing.svelte.js';
+	import { kopiStatus } from '$lib/kopi-status.js';
+	const kopi = $derived(kopiStatus(app.current));
 	import { oppdaterPrefasjoner } from '$lib/prefasjon.js';
 	import { saveCurrent, lukkRedigering, erOriginalMal } from '$lib/fileio.svelte.js';
 	import { lagreTilProsjekt, redigerSeedForhåndsvisning } from '$lib/malverktoy.svelte.js';
@@ -128,6 +130,17 @@
 	{#if overforing.aktive.length}
 		<div class="insp-ved-overforing" title="Vedleggsfiler kopieres i bakgrunnen — filene er ikke fullstendige før indikatoren forsvinner">
 			{@html mdi('loading', 15)} Kopierer vedlegg ({overforing.aktive.length}) …
+		</div>
+	{/if}
+	{#if kopi}
+		<div class="insp-kopi" title="Dynamisk innhold er ikke oppdatert automatisk">
+			<span class="insp-kopi-tittel">{@html mdi('content-copy', 15)} Kopiert fra {kopi.dato ?? 'ukjent dato'}{kopi.kirkeaar ? ' · ' + kopi.kirkeaar : ''}</span>
+			<p>Dynamisk innhold er ikke oppdatert automatisk. Utdaterte ledd:</p>
+			<ul>
+				{#each kopi.bibelLedd as navn (navn)}<li>Bibeltekst: {navn}</li>{/each}
+				{#each kopi.bonnLedd as navn (navn)}<li>Dagens bønn: {navn}</li>{/each}
+			</ul>
+			<p class="insp-kopi-hint">Hent på nytt i kommandosenteret (⌘K): «Hent bibeltekster på nytt» / «Hent dagens bønn på nytt».</p>
 		</div>
 	{/if}
 	{#if app.kind === 'service'}

@@ -27,6 +27,7 @@
 	const forhType = pres?.type ?? mInit?.forhåndsvalgtType ?? 'gudstjeneste';
 	let name = $state(isNS ? (pres?.name ?? '') : (mInit?.def ?? ''));
 	let date = $state(isNS ? (pres?.date ?? nextSundayISO()) : (mInit?.dato ?? ''));
+	let kopiDato = $state('');
 	let malForm = $state((pres?.malForm ?? localStorage.getItem('opprettMalForm') ?? 'bokmål').toLowerCase());
 	let tplId = $state(isNS ? (pres?.tplId ?? app.templates.find((t) => malType(t) === forhType && kanBrukes(t) && malFormFor(t) === malForm)?.id ?? '') : '');
 	// Ny lokal mal: base = 'tom' | id på malen som utgangspunkt
@@ -180,6 +181,9 @@
 			}
 		} else if (m?.type === 'prompt') {
 			name = m.def ?? '';
+		} else if (m?.type === 'kopiService') {
+			name = m.svc?.name ?? '';
+			kopiDato = m.svc?.date ?? nextSundayISO();
 		} else if (m?.type === 'choose') {
 			valgte = [...m.titles];
 		} else if (m?.type === 'chooseOne') {
@@ -644,6 +648,7 @@
 		if (m.type === 'hentDeler') { closeModal(); return; } // «Ferdig» — alt hentes via per-rad-knappene
 		const forrige = m;
 		if (m.type === 'prompt') m.ok(name.trim());
+		else if (m.type === 'kopiService') m.ok(kopiDato, name.trim());
 		else if (m.type === 'nyMal') m.ok(name.trim(), nyMalBase === 'tom' ? null : nyMalBase);
 		else if (m.type === 'confirm' || m.type === 'valg') m.ok();
 		else if (m.type === 'vedlegg') closeModal();
@@ -883,6 +888,16 @@
 					{m.label}
 					<input bind:value={name} onkeydown={onKey} />
 				</label>
+			{:else if m.type === 'kopiService'}
+				<label>
+					Dato
+					<input type="date" bind:value={kopiDato} onkeydown={onKey} />
+				</label>
+				<label>
+					Navn
+					<input bind:value={name} onkeydown={onKey} />
+				</label>
+				<p class="m-hint">Ledd, utvalg og vedlegg kopieres. Dynamisk innhold (bibeltekster, dagens bønn) oppdateres ikke automatisk — hent på nytt i kommandosenteret hvis datoen er endret.</p>
 			{:else if m.type === 'newService'}
 				<div class="m-type" role="radiogroup" aria-label="Type">
 					<button type="button" role="radio" aria-checked={nyType === 'gudstjeneste'} class={nyType === 'gudstjeneste' ? 'm-type-btn sel' : 'm-type-btn'} onclick={() => { velgType('gudstjeneste'); remountTeller += 1; }} title="Gudstjeneste">{@html mdi('church')}<span>Gudstjeneste</span></button>

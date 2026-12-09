@@ -63,6 +63,7 @@ contextBridge.exposeInMainWorld('liturgi', {
 	vedleggFfmpegFinnes: () => ipcRenderer.invoke('vedlegg:ffmpeg-finnes'),
 	vedleggFfmpegKonverter: (litPath, fil) => ipcRenderer.invoke('vedlegg:ffmpeg-konverter', { litPath, fil }),
 	vedleggPoster: (litPath, fil) => ipcRenderer.invoke('vedlegg:poster', { litPath, fil }),
+	vedleggKopiTilTmp: (gammelSti, filer) => ipcRenderer.invoke('vedlegg:kopi-til-tmp', { gammelSti, filer }),
 	onVedleggKopiStatus: (cb) => { ipcRenderer.on('vedlegg:kopi-status', (_e, data) => cb(data)); },
 	vedleggLes: (litPath, fil) => ipcRenderer.invoke('vedlegg:les', { litPath, fil }),
 	vedleggApne: (litPath, fil) => ipcRenderer.invoke('vedlegg:apne', { litPath, fil }),
