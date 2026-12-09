@@ -428,7 +428,7 @@ function angre() {
 			plassert = true;
 		}
 		if (le.contains(s.anchorNode)) {
-			plasserBlokk();
+			// (vim-blokkmarkøren er fjernet — ingen plasserBlokk her lenger)
 		} else if (forsok < 12) {
 			requestAnimationFrame(() => plasserCaretMedRetry(idx, off, forsok + 1));
 		}
