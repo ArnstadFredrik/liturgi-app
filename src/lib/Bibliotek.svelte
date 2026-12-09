@@ -316,44 +316,7 @@ function grupperEtterLedd(rader) {
 			</div>
 
 			<div id="biblio-detalj">
-				{#if rediger}
-					<div class="biblio-kort">
-						<div class="biblio-kort-hode">
-							<div>
-								<span class="sidehead">{skjema.id ? 'Rediger ledd' : 'Nytt ledd'}</span>
-							</div>
-							<div class="w-mal-handlinger" style="margin-top: 0;">
-								<button class="primary" onclick={lagre}>{@html mdi('content-save')} {skjema.id ? 'Lagre' : 'Legg inn'}</button>
-								<button onclick={() => { rediger = false; }}>Avbryt</button>
-							</div>
-						</div>
-						<details class="biblio-meta" bind:open={visMeta}>
-						<summary>{visMeta ? 'Skjul detaljer' : 'Vis detaljer (mappe, ledd, tagger)'}</summary>
-						<label class="biblio-felt"><span>Mappe</span>
-							<input bind:value={skjema.mappe} placeholder="F.eks. «Forbønner» eller «Bakke og Gyland»" spellcheck="false" list="biblio-mapper" />
-							<datalist id="biblio-mapper">
-								{#each [...new Set(brukerrader.map((r) => r.mappe).filter(Boolean))] as m (m)}<option value={m}>{m}</option>{/each}
-							</datalist>
-						</label>
-						<label class="biblio-felt"><span>Ledd</span>
-							<input bind:value={skjema.ledd} placeholder="Navnet på leddet" spellcheck="false" />
-						</label>
-						<div class="biblio-rad2">
-							<label class="biblio-felt"><span>Alternativ</span>
-								<input bind:value={skjema.alt_label} placeholder="Valgfri etikett" spellcheck="false" />
-							</label>
-							<label class="biblio-felt"><span>Tagger (kommaseparert)</span>
-								<input bind:value={skjema.tags} placeholder="F.eks. «advent, høymesse»" spellcheck="false" />
-							</label>
-						</div>
-					</details>
-						<div class="biblio-felt"><span>Tekst</span>
-						<div class="biblio-tekstfelt">
-							<EditableText bind:value={skjema.tekst} kind="lit" plassholder="Klikk for å skrive leddteksten …" startRedigering visFerdig={false} dirty={false} />
-						</div>
-						</div>
-					</div>
-					{:else if valgt}
+				{#if valgt}
 					<div class="biblio-kort">
 						<div class="biblio-kort-hode">
 							<div>
@@ -378,4 +341,44 @@ function grupperEtterLedd(rader) {
 		</div>
 	{/if}
 	{/if}
+{#if rediger}
+<div class="biblio-rediger-overlegg">
+	<div class="biblio-kort biblio-rediger-kort">
+		<div class="biblio-kort-hode">
+			<div>
+				<span class="sidehead">{skjema.id ? 'Rediger ledd' : 'Nytt ledd'}</span>
+			</div>
+			<div class="w-mal-handlinger" style="margin-top: 0;">
+				<button class="primary" onclick={lagre}>{@html mdi('content-save')} {skjema.id ? 'Lagre' : 'Legg inn'}</button>
+				<button onclick={() => { rediger = false; }}>Avbryt</button>
+			</div>
+		</div>
+		<details class="biblio-meta" bind:open={visMeta}>
+		<summary>{visMeta ? 'Skjul detaljer' : 'Vis detaljer (mappe, ledd, tagger)'}</summary>
+		<label class="biblio-felt"><span>Mappe</span>
+			<input bind:value={skjema.mappe} placeholder="F.eks. «Forbønner» eller «Bakke og Gyland»" spellcheck="false" list="biblio-mapper" />
+			<datalist id="biblio-mapper">
+				{#each [...new Set(brukerrader.map((r) => r.mappe).filter(Boolean))] as m (m)}<option value={m}>{m}</option>{/each}
+			</datalist>
+		</label>
+		<label class="biblio-felt"><span>Ledd</span>
+			<input bind:value={skjema.ledd} placeholder="Navnet på leddet" spellcheck="false" />
+		</label>
+		<div class="biblio-rad2">
+			<label class="biblio-felt"><span>Alternativ</span>
+				<input bind:value={skjema.alt_label} placeholder="Valgfri etikett" spellcheck="false" />
+			</label>
+			<label class="biblio-felt"><span>Tagger (kommaseparert)</span>
+				<input bind:value={skjema.tags} placeholder="F.eks. «advent, høymesse»" spellcheck="false" />
+			</label>
+		</div>
+	</details>
+		<div class="biblio-felt"><span>Tekst</span>
+		<div class="biblio-tekstfelt">
+			<EditableText bind:value={skjema.tekst} kind="lit" plassholder="Klikk for å skrive leddteksten …" startRedigering visFerdig={false} dirty={false} />
+		</div>
+		</div>
+	</div>
+</div>
+{/if}
 </div>

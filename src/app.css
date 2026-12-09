@@ -773,6 +773,12 @@ button.m-fare:disabled { opacity: 0.45; }
 .biblio-kort-hode { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
 .biblio-tittel { font-weight: 700; font-size: 15.5px; color: var(--text); }
 .biblio-kort.biblio-tom { align-items: center; padding: 40px 18px; text-align: center; }
+/* Rediger eget innhold: fullbredde-overlegg (modal-liknende) — to-kolonne-
+   layouten ga for smalt tekstfelt med avkortet verktøylinje og dobbeltscroll
+   (brukertilbakemelding 12.2026). Overlegget ligger over panelene, under
+   ekte dialoger. */
+.biblio-rediger-overlegg { position: fixed; inset: 0; z-index: 68; background: rgba(30, 20, 12, 0.45); display: flex; align-items: flex-start; justify-content: center; padding: 4vh 4vw; overflow-y: auto; }
+.biblio-rediger-kort { width: min(940px, 100%); margin: auto; box-shadow: var(--shadow); }
 .biblio-felt > span { font-size: 12px; font-weight: 500; }
 .biblio-felt input, .biblio-felt textarea {
 	width: 100%; background: var(--panel2); color: var(--text);
