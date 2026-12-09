@@ -1313,9 +1313,23 @@ function byggMeny(win, st = {}) {
 	];
 	Menu.setApplicationMenu(Menu.buildFromTemplate(mal));
 }
+// Menylinjen bygges på nytt ved hver tilstandsmelding — på macOS er
+// Menu.setApplicationMenu dyr, og hyppige ombygginger gjør accelerator-
+// dispatch (Cmd+N/Cmd+M …) treg. Dedupe (uendret tilstand = ingen rebuild)
+// + debounce (burster slåes sammen til én rebuild etter 250 ms).
+const sistMenySerialisering = new WeakMap(); // WebContents → sist sendte JSON
+const menyDebounce = new WeakMap();          // WebContents → timer
 ipcMain.on('app:meny-tilstand', (e, st) => {
 	const win = BrowserWindow.fromWebContents(e.sender);
-	if (win) byggMeny(win, st);
+	if (!win) return;
+	const json = JSON.stringify(st ?? {});
+	if (sistMenySerialisering.get(e.sender) === json) return; // uendret — ingen rebuild
+	sistMenySerialisering.set(e.sender, json);
+	clearTimeout(menyDebounce.get(e.sender));
+	menyDebounce.set(e.sender, setTimeout(() => {
+		menyDebounce.delete(e.sender);
+		if (!win.isDestroyed()) byggMeny(win, st);
+	}, 250));
 });
 
 // ---------- notatvindu ----------

@@ -264,12 +264,24 @@
 	// hvis lista krymper under valgt-indeksen: valgtClamp gjøres ved nivåbytte
 	// og i oninput (UNKLEBART $effect med les+skriv av valgt fryser reaktiviteten)
 
+	/** Fokus på søkefeltet — med retry: ved tung modul (f.eks. Eksport) kan
+	 *  mount/overgripping stjele fokus etter første forsøk (brukerrapport
+	 *  12.2026: cmd+K åpnet uten at feltet ble markert). */
+	function fokuserPalett() {
+		let forsok = 0;
+		const prv = () => {
+			if (!aapen || forsok++ > 12) return;
+			inputEl?.focus();
+			if (document.activeElement !== inputEl) setTimeout(prv, 120);
+		};
+		setTimeout(prv, 30);
+	}
 	function aapne() {
 		aapen = true;
 		q = '';
 		stak = [];
 		valgt = 0;
-		setTimeout(() => inputEl?.focus(), 30);
+		fokuserPalett();
 	}
 	function lukk() { aapen = false; stak = []; }
 
@@ -297,7 +309,7 @@
 				q = '';
 				stak = [];
 				valgt = 0;
-				setTimeout(() => inputEl?.focus(), 30);
+				fokuserPalett();
 				if (item?.under) gaaInn(item);
 				return;
 			}
@@ -307,7 +319,7 @@
 		q = typeof det === 'string' ? det : '';
 		stak = [];
 		valgt = 0;
-		setTimeout(() => inputEl?.focus());
+		fokuserPalett();
 	}
 
 	function tast(e) {

@@ -63,9 +63,16 @@
 	const notatModus = typeof window !== 'undefined' && window.location.search.includes('notat=1');
 
 	// mac-menylinjen: dokumenthandlinger av/på etter tilstand
+	// NB: sendes KUN når nyttelasten faktisk endrer seg — menyen bygges på nytt
+	// i main for hver melding, og hyppige rebuilds gjør snarveiene trege (macOS)
+	let sistMenyNyttelast = '';
 	$effect(() => {
 		if (notatModus) return;
-		window.liturgi?.sendMenyTilstand?.({ dokumentÅpen: !!app.current, kind: app.kind, tema: app.theme, visning: app.visning, visInnhold: !!app.eksVisInnhold, koblet: app.eksKoblet !== false, harFil: !!app.current?.filePath, forbModul: app.forbModul, forbRediger: app.forbRediger, malKilde: app.kind === 'template' ? (app.current?.__devMal ? 'dev' : (erOriginalMal(app.current) ? 'original' : 'bruker')) : undefined, eks: app.eksMenyTilstand ? JSON.parse(JSON.stringify(app.eksMenyTilstand)) : undefined });
+		const nyttelast = { dokumentÅpen: !!app.current, kind: app.kind, tema: app.theme, visning: app.visning, visInnhold: !!app.eksVisInnhold, koblet: app.eksKoblet !== false, harFil: !!app.current?.filePath, forbModul: app.forbModul, forbRediger: app.forbRediger, malKilde: app.kind === 'template' ? (app.current?.__devMal ? 'dev' : (erOriginalMal(app.current) ? 'original' : 'bruker')) : undefined, eks: app.eksMenyTilstand ? JSON.parse(JSON.stringify(app.eksMenyTilstand)) : undefined };
+		const json = JSON.stringify(nyttelast);
+		if (json === sistMenyNyttelast) return;
+		sistMenyNyttelast = json;
+		window.liturgi?.sendMenyTilstand?.(nyttelast);
 	});
 
 	// DEV: hent dev-tilstand fra main (isPackaged) — styrer dev-verktøyene (Malverktøy)
