@@ -248,6 +248,8 @@
 	}
 
 	$effect(() => {
+	    window.__ef = window.__ef || {};
+	    window.__ef['lib.Eksport#251'] = (window.__ef['lib.Eksport#251'] || 0) + 1;
 		// app-standard for formater (DB), brukes når dokumentet ikke har egne valg
 		if (isElectron) {
 			window.liturgi.dbGet('eksportFormater').then((r) => {
@@ -464,6 +466,8 @@ function lagreMeny(e) {
 	};
 	// menylinje-tilstand: valgene (sjekkbokser/radioer i Eksportvalg-menyen)
 	$effect(() => {
+	    window.__ef = window.__ef || {};
+	    window.__ef['lib.Eksport#467'] = (window.__ef['lib.Eksport#467'] || 0) + 1;
 		app.eksMenyTilstand = aktiv === 'Skjerm'
 			? { skjerm: true, leddtitler: getInnst('leddtitler', false), blank: getInnst('tomSlide', 'av') !== 'av', tittelslide: getInnst('visTittel', true), instr: getInnst('instr', true), salmeinfo: getInnst('salmeinfo', true), lys: getInnst('lysBakgrunn', false), justering: getInnst('justering', 'center') }
 			: { tittel: getInnst('tittel', true), avsnitt: getInnst('visAvsnittstitler', true), korteTitler: getInnst('korteTitler', false), instr: getInnst('instr', true), salmeinfo: getInnst('salmeinfo', true), format: getInnst('storrelse', 'A5'), kolonner: getInnst('kolonner', 1), marger: getInnst('marger', 'normal'), avstand: getInnst('avstand', 'normal') };
@@ -494,6 +498,8 @@ function lagreMeny(e) {
 	let innstVersjon = $state(0); // økes ved setInnst — garanterer at forhåndsvisningen re-rendrer
 	let statusTimer = null; // debounca «Oppdatert»-banneret (ingen blink ved raske re-rendringer)
 	$effect(() => {
+	    window.__ef = window.__ef || {};
+	    window.__ef['lib.Eksport#497'] = (window.__ef['lib.Eksport#497'] || 0) + 1;
 		window.__lastEffect = 'eks:pdfSider'; // frys-diagnose
 		window.__pdfRuns = (window.__pdfRuns ?? 0) + 1;
 		window.__pdfSist = performance.now();
@@ -501,8 +507,12 @@ function lagreMeny(e) {
 		untrack(() => {
 			try {
 				const snap = JSON.stringify({ i: innstVersjon, a: aktiv, v: app.visning, navn: o?.name ?? null, ev: o?.eksportValg ?? {}, ei: o?.eksportInnst ?? {}, pp: Object.keys(ppData ?? {}).join('|'), skrift });
-				(window.__pdfLog ??= []).push({ n: window.__pdfRuns, t: Math.round(performance.now()), snap: snap.slice(0, 1500) });
+				(window.__pdfLog ??= []).push({ n: window.__pdfRuns, t: Math.round(performance.now()), snap: snap.slice(0, 4000) });
 				if (window.__pdfLog.length > 60) window.__pdfLog.shift();
+				// holdbar over krasj: lagre hver 10. kjoring til localStorage
+				if (window.__pdfRuns % 10 === 0) {
+					try { localStorage.setItem('pdfLogDiag', JSON.stringify(window.__pdfLog.slice(-30))); } catch { }
+				}
 			} catch { }
 		});
 		innstVersjon; // avhengighet: re-render når sideinnstillingene endres
@@ -929,6 +939,8 @@ function lagreMeny(e) {
 	}
 	// bygg forhåndsvisningen når Skjerm-profilen er aktiv eller noe endres (live)
 	$effect(() => {
+	    window.__ef = window.__ef || {};
+	    window.__ef['lib.Eksport#932'] = (window.__ef['lib.Eksport#932'] || 0) + 1;
 		if (aktiv !== 'Skjerm') return;
 		window.__lastEffect = 'eks:ppt'; // frys-diagnose
 		// les Skjerm-profilens egne nøkler (følger forhåndsvisningen live ved endring)
@@ -1338,6 +1350,8 @@ function lagreMeny(e) {
 	// forhåndsvisningen viser akkurat det eksporten gjør
 	let ppData = $state({});
 	$effect(() => {
+	    window.__ef = window.__ef || {};
+	    window.__ef['lib.Eksport#1341'] = (window.__ef['lib.Eksport#1341'] || 0) + 1;
 		window.__lastEffect = 'eks:ppdata'; // frys-diagnose
 		ppData = {};
 		const filpath = o?.filePath ?? '';
@@ -1562,6 +1576,8 @@ function lagreMeny(e) {
 	}
 
 	$effect(() => {
+	    window.__ef = window.__ef || {};
+	    window.__ef['lib.Eksport#1565'] = (window.__ef['lib.Eksport#1565'] || 0) + 1;
 		// Eksportmodulen skal alltid starte med toppen i viewet: #main beholder
 		// scrollTop fra redigeringsvisningen (overflow:hidden klemmer den til
 		// marg-overflowen på 84 px) og toppen forsvinner ut av vinduet.
