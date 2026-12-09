@@ -327,7 +327,7 @@
 		{:else if app.visning === 'bibliotek'}
 			<Bibliotek />
 		{:else if app.visning === 'eksport'}
-			<Eksport />
+			{#if EksportKomp}<EksportKomp />{:else}<p class="muted">Laster eksportmodulen …</p>{/if}
 		{:else if app.visning === 'kirkeaar'}
 			<Kirkeaar />
 		{:else if app.visning === 'forberedelse' && app.devModus}
