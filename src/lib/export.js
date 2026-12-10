@@ -1627,9 +1627,13 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 	const skrivSegmenter = (segs, opts = {}) => {
 		const { size: baseSize = 10.5, indent = 0, vidare = false, vedForsteTekst = null, maalPos = null } = opts;
 		const w = colW - indent;
-		let cx = vidare && flytCx != null ? flytCx : x0() + indent;
+		// KOLONNE-VOKTEREN MÅ kjøre FØR cx beregnes: hvis den flipper kolonne/side
+		// mens cx allerede er låst til gammel kolonne, tegnes linjen i GAMMEL
+		// kolonne på ny side/posisjon — rett oppå teksten der (overlapp-bug:
+		// «L/ML | La oss høre …» oppå «Syndsbekjennelse» på side 2).
 		// første linje kan ellers tegnes under sidebunnen hvis y ble skjøvet forbi den
 		if (y + baseSize * 0.9 > mm.h - margin) nySideHvisNodvendig(baseSize * 0.9);
+		let cx = vidare && flytCx != null ? flytCx : x0() + indent;
 		const nylinje = () => {
 			nySideHvisNodvendig(baseSize * 0.48 + 1.2); // reserve = linjehoyden (5 var for lite — linjen landet 1-2 mm i bunnmargen)
 			cx = x0() + indent;
@@ -1664,7 +1668,14 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 						return;
 					}
 					if (linjeTegnet) nylinje();
-					if (avsnittNeste) { y += avsnittLuft; nySideHvisNodvendig(14); avsnittNeste = false; }
+					if (avsnittNeste) {
+						y += avsnittLuft;
+						// flippen kan skifte kolonne/side — cx Må da rekalkuleres,
+						// ellers tegnes første linje etter avsnittet i GAMMEL kolonne
+						// på margin-høyde, rett oppå teksten der (overlapp-bug)
+						if (nySideHvisNodvendig(14)) cx = x0() + indent;
+						avsnittNeste = false;
+					}
 				}
 				if (!part) return;
 				// del på hevede versnummer ^{N} (tegnes mindre og hevet på samme linje)
@@ -1686,7 +1697,7 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 						// heller ved siste tegn (punktum/komma …) innenfor linjen,
 						// så linjene ender på hele ledd — ikke et hengende ord.
 						// Krav: resten etter tegnet må fortsatt få plass på full
-						// kolonnebredde, og bruddet må v\u00e6re p\u00e5 linjens bakre halvdel.
+						// kolonnebredde, og bruddet må v\u00e6re på linjens bakre halvdel.
 						if (!erSup && wrapped.length >= 2 && !/\s/.test((wrapped[1] ?? '').trim())) {
 							const fore = wrapped[0];
 							const grense = Math.floor(fore.length * 0.4);
