@@ -1664,22 +1664,17 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 			parts.forEach((part, pi) => {
 				if (pi > 0) {
 					del++; // \n tegnes med i flat-offsetten (margtall-å-ben)
-					// TOM LINJE = avsnittsgrense: ingen tom linje i eksporten, kun
-					// avsnittsavstand (følger avstand-valget tett/normal/luftig)
+					// TOM PART har tre betydninger: interiør (0 < pi < sist) = TOM
+					// LINJE i kilden = avsnittsgrense; ledende (pi=0 når segmentet
+					// starter med '\n') og avsluttende (siste part) = bare linje-
+					// skiftet til/fra nabosegmentet — INGEN avsnittsluft (den ga
+					// feil ekstra luft foran hver {{r}}-linje i forbønnen).
 					if (!part.trim()) {
 						if (linjeTegnet) nylinje();
-						avsnittNeste = true;
+						if (pi < parts.length - 1) avsnittNeste = true;
 						return;
 					}
 					if (linjeTegnet) nylinje();
-					if (avsnittNeste) {
-						y += avsnittLuft;
-						// flippen kan skifte kolonne/side — cx Må da rekalkuleres,
-						// ellers tegnes første linje etter avsnittet i GAMMEL kolonne
-						// på margin-høyde, rett oppå teksten der (overlapp-bug)
-						if (nySideHvisNodvendig(14)) cx = x0() + indent;
-						avsnittNeste = false;
-					}
 				}
 				if (!part) return;
 				// del på hevede versnummer ^{N} (tegnes mindre og hevet på samme linje)
@@ -1746,6 +1741,14 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 							doc.setFont(seg.mdH ? 'helvetica' : 'times', seg.bold && seg.italics ? 'bolditalic' : seg.bold ? 'bold' : seg.italics ? 'italic' : 'normal');
 							doc.setFontSize(supSize);
 							doc.setTextColor(...(seg.red ? RED : seg.small ? GRAY : [20, 20, 20]));
+						}
+						// AVSNITTSLUFT: brukes idet en fersk linje skal tegnes — uansett om
+						// avsnittsgrensen falt innenfor et segment eller mellom segmenter.
+						if (!linjeTegnet && avsnittNeste) {
+							y += avsnittLuft;
+							// flippen kan skifte kolonne/side — cx må da rekalkuleres
+							if (nySideHvisNodvendig(14)) cx = x0() + indent;
+							avsnittNeste = false;
 						}
 						linjeTegnet = true;
 						bruddSidenTekst = 0;
