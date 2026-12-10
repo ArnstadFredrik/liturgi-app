@@ -478,9 +478,23 @@ function angre() {
 		// og normaliser DOM-en med en gang.
 		if (e.inputType === 'insertFromPaste') {
 			const ren = e.dataTransfer?.getData('text/plain') ?? '';
-			if (ren && /[\n\t]/.test(ren)) {
+			if (ren && /[\n	]/.test(ren)) {
 				e.preventDefault();
-				const limt = ren.replace(/\r\n?/g, '\n').replace(/\t/g, ' ').split('\n')
+				// LIM INN ERSTATTER MARKERT TEKST (brukerkrav 12.2026): slett
+				// utvalget først — flettingen nedenfor regner fra caret-
+				// posisjonen og tok ellers ikke bort det markerte. Et tomt
+				// tekstnode-anker holder careten gyldig selv om hele linjen
+				// lå i utvalget (tom node normaliseres av re-renderen under).
+				if (!s.isCollapsed) {
+					r.deleteContents();
+					const anker = document.createTextNode('');
+					r.insertNode(anker);
+					r.setStart(anker, 0);
+					r.setEnd(anker, 0);
+					s.removeAllRanges();
+					s.addRange(r);
+				}
+				const limt = ren.replace(/\r\n?/g, '\n').replace(/	/g, ' ').split('\n')
 					.map((l) => l.replace(/\s+$/, ''));
 				while (limt.length && !limt[0].trim()) limt.shift();
 				while (limt.length && !limt[limt.length - 1].trim()) limt.pop();
