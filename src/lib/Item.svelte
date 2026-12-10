@@ -6,7 +6,7 @@
 	import { openContextMenu } from '$lib/contextmenu.svelte.js';
 	import { sorterPrefasjoner, prefasjonSeksjoner, erPrefasjonLedd } from '$lib/prefasjon.js';
 	import { mdi } from '$lib/mdi.js';
-	import { formaterSalme, salmeAlts } from '$lib/lit.js';
+	import { formaterSalme, salmeAlts, oppdaterSkriftlesningInnledning } from '$lib/lit.js';
 	import EditableText from './EditableText.svelte';
 	import { saveCurrent, lagreMalSomKopi, erOriginalMal } from '$lib/fileio.svelte.js';
 
@@ -53,7 +53,15 @@
 	function velgAlt() {
 		// prefasjoner (kirkeårsprefasjoner + nattverdbønn a–g): gruppes i modalen
 		// Aktuelt kirkeår / Nattverdsbønner / Andre kirkeårs prefasjoner
-		if (!erPrefasjonLedd(it)) { chooseOneModal(it.alts, it.selAlt ?? 0, (idx) => { it.selAlt = idx; markDirty(); }); return; }
+		if (!erPrefasjonLedd(it)) {
+			chooseOneModal(it.alts, it.selAlt ?? 0, (idx) => {
+				it.selAlt = idx;
+				// tekstgruppe-leddene i gravferden: innledningen følger valgt tekst
+				try { oppdaterSkriftlesningInnledning(it); } catch { }
+				markDirty();
+			});
+			return;
+		}
 		const sortert = sorterPrefasjoner(it.alts, o?.kirkeaar);
 		const seksjoner = prefasjonSeksjoner(sortert, o?.kirkeaar);
 		// valgt-alt posisjon i den SORTERTE lista

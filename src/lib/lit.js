@@ -421,3 +421,29 @@ export function fyllLesning(it, ref, tekst, evangelium = false) {
 	}
 	if (it.instr?.includes('(eksempel)')) it.instr = '';
 }
+
+/** Dynamisk innledning på tekstgruppe-leddene i gravferden («Tekstgruppe
+ *  I/II/III», brukerkrav 12.2026): «Det står skrevet i [Bokens navn] i
+ *  kapittel [kapittel]:» ut fra den VALGTE alternativets BIBELREF-linje.
+ *  Boknavnet slås opp i bibelboeker.js (forkortelse → fullt navn + kapittel).
+ *  Samme dyn-id-mønster som dagens bønn: gjenoppdatering bytter ut innholdet
+ *  i alternativet med samme dyn-id — det opprettes aldri nye. */
+export const SKRIFTLESNING_INTRO_DYN = 'skriftlesning-innledning';
+
+export function oppdaterSkriftlesningInnledning(it) {
+	if (!it || !/tekstgruppe/i.test(it.heading ?? '')) return 0;
+	const valgt = it.alts?.length ? it.alts[Math.min(it.selAlt ?? 0, it.alts.length - 1)] : null;
+	const ref = /^BIBELREF \| (.+)$/m.exec(valgt?.text ?? '')?.[1]?.trim();
+	if (!ref) return 0;
+	const innledning = '{{r}}L |{{/r}} Det står skrevet i ' + innledningsNavn(ref) + ':';
+	it.introAlts = it.introAlts ?? [];
+	let dyn = it.introAlts.find((a) => a.dyn === SKRIFTLESNING_INTRO_DYN);
+	if (dyn) {
+		dyn.text = innledning;
+	} else {
+		dyn = { label: 'Innledning', text: innledning, dyn: SKRIFTLESNING_INTRO_DYN };
+		it.introAlts.unshift(dyn);
+	}
+	it.selIntro = it.introAlts.indexOf(dyn);
+	return 1;
+}

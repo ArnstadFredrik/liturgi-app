@@ -583,6 +583,12 @@ export function createService(name, date, tplId, include, kirkeaar, tekster, val
 		}
 		return s;
 	}
+	// gravferdens tekstgruppe-ledd får dynamisk innledning ut fra den valgte
+	// tekstens BIBELREF («Det står skrevet i … i kapittel …») — samme mønster
+	// som lesningene i gudstjenesten; selv-gatet (kun Tekstgruppe-headings)
+	for (const sec of (s.sections ?? [])) for (const it of (sec.items ?? [])) {
+		try { oppdaterSkriftlesningInnledning(it); } catch { }
+	}
 	app.services.push(s);
 	persist();
 	openService(s.id);
