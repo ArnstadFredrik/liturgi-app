@@ -2367,11 +2367,8 @@ sub { font-size: 0.75em; }
 	.sal-overhode { flex-direction: column; align-items: flex-start; gap: 8px; }
 }
 
-/* valg-pillene (Vis navn, Hovedtitler …) er duplisert i «Valg»-menyen —
-   skjul dem fra 1080px og ned så verktøylinjen holder seg kompakt */
-@media (max-width: 1080px) {
-	.eks-valg-pills { display: none; }
-}
+/* valg-pillene (Vis navn, Hovedtitler …) er erstattet av Visning-dropdownen
+   (samme mønster som Skjerm) — ingen egen media-regel lenger */
 
 /* Kirkearet i nativ høyre sidemeny: fyler hyden; listen fr resten */
 #toc-side .ka-panel { flex: 1 1 auto; height: 100%; max-height: none; min-height: 0; }

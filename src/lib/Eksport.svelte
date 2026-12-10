@@ -367,7 +367,7 @@
 	/** Lagre-meny: ett punkt for lagring (og .limal-kopi for maler) — holder
 	 *  verktøylinjen kompakt i stedet for to fulle knapper. */
 		/* Nivå 1-3 i eksport-planen: Lagre flyttes til panelet, Sideoppsett/Typografi
-	 * blir dropdowns med status-chip. dropApen: 'side' | 'typo' | null. */
+	/* dropApen: 'skermo' | 'skermvis' | 'side' | 'typo' | 'visning' | null. */
 	let dropApen = $state(null);
 	function stengDrops(e) {
 		if (!dropApen) return;
@@ -389,6 +389,11 @@
 		+ ' · ' + (getInnst('justering', 'center') === 'left' ? 'Venstre' : getInnst('justering') === 'right' ? 'Høyre' : 'Sentrert')
 	);
 const typoChip = $derived('Aa ' + ptVerdi('hoveddel', 11) + ' / ' + ptVerdi('ledd', 11) + ' / ' + ptVerdi('tekst', 10));
+/** Chip for print-profilenes Visning-meny: antall på-valg av de seks visningsvalgene. */
+const visningChip = $derived(
+	['tittel', 'visAvsnittstitler', 'instr', 'salmeinfo'].filter((k) => getInnst(k, true)).length
+	+ ['korteTitler', 'vedleggThumb'].filter((k) => getInnst(k, false)).length
+);
 function lagreMeny(e) {
 		const r = e.currentTarget.getBoundingClientRect();
 		const punkter = [{ label: 'Lagre', action: () => saveCurrent() }];
@@ -1646,15 +1651,20 @@ function lagreMeny(e) {
 				</div>
 				{/if}
 			</div>
-			<div class="eks-baand-gruppe eks-valg-pills">
-				<div class="eks-baand-rad">
-					<Toggle class="eks-toggle" pressed={getInnst('tittel', true)} title="Gudstjenestenavn og dato med i eksporten" onPressedChange={(v) => setInnst('tittel', v)}>{@html mdi('tag-outline', 14)} Vis navn</Toggle>
-					<Toggle class="eks-toggle" pressed={getInnst('visAvsnittstitler', true)} title="Hoveddel-overskriftene («Forberedelse», «Hoveddel» …) med i eksporten" onPressedChange={(v) => setInnst('visAvsnittstitler', v)}>{@html mdi('format-header-2', 14)} Hovedtitler</Toggle>
-					<Toggle class="eks-toggle" pressed={getInnst('instr', true)} title="Instruksjonene (rød kursiv) med i Word/PDF-eksporten. Menighetsprogrammet har aldri instruksjoner." onPressedChange={(v) => setInnst('instr', v)}>{@html mdi('text', 14)} Instruksjoner</Toggle>
-					<Toggle class="eks-toggle" pressed={getInnst('salmeinfo', true)} title="Salmeinfo (tekst/melodi/oversettelse og ©-linjer fra salmedatabasen) med i eksporten. Gjelder alle profiler." onPressedChange={(v) => setInnst('salmeinfo', v)}>{@html mdi('copyright', 14)} Salmeinfo</Toggle>
-					<Toggle class="eks-toggle" pressed={getInnst('korteTitler', false)} title="Korte titler: salmene vises som kun nummer og tittel, uten leddets navn (som «Inngangssalme:»). Først og fremst for plass i 2-kolonne-visning." onPressedChange={(v) => setInnst('korteTitler', v)}>{@html mdi('format-title', 14)} Korte titler</Toggle>
-					<Toggle class="eks-toggle" pressed={getInnst('vedleggThumb', false)} title='Bilder og pdf/pptx-sider vises som små thumbnails i stedet for full bredde' onPressedChange={(v) => setInnst('vedleggThumb', v)}>{@html mdi('image-outline', 14)} Thumbnails</Toggle>
+			<div class="eks-drop">
+				<button class="eks-flere" title="Visning: hva som vises i Word/PDF-eksporten" onclick={() => veksleDrop('visning')}>
+					{@html mdi('eye-outline', 14)} Visning <span class="eks-chip">Visning ({visningChip})</span> {@html mdi('chevron-down', 12)}
+				</button>
+				{#if dropApen === 'visning'}
+				<div class="eks-drop-meny" role="menu">
+					<div class="eks-drop-rad"><Toggle class="eks-toggle" pressed={getInnst('tittel', true)} title="Gudstjenestenavn og dato med i eksporten" onPressedChange={(v) => setInnst('tittel', v)}>{@html mdi('tag-outline', 14)} Vis navn</Toggle></div>
+					<div class="eks-drop-rad"><Toggle class="eks-toggle" pressed={getInnst('visAvsnittstitler', true)} title="Hoveddel-overskriftene («Forberedelse», «Hoveddel» …) med i eksporten" onPressedChange={(v) => setInnst('visAvsnittstitler', v)}>{@html mdi('format-header-2', 14)} Hovedtitler</Toggle></div>
+					<div class="eks-drop-rad"><Toggle class="eks-toggle" pressed={getInnst('instr', true)} title="Instruksjonene (rød kursiv) med i Word/PDF-eksporten. Menighetsprogrammet har aldri instruksjoner." onPressedChange={(v) => setInnst('instr', v)}>{@html mdi('text', 14)} Instruksjoner</Toggle></div>
+					<div class="eks-drop-rad"><Toggle class="eks-toggle" pressed={getInnst('salmeinfo', true)} title="Salmeinfo (tekst/melodi/oversettelse og ©-linjer fra salmedatabasen) med i eksporten. Gjelder alle profiler." onPressedChange={(v) => setInnst('salmeinfo', v)}>{@html mdi('copyright', 14)} Salmeinfo</Toggle></div>
+					<div class="eks-drop-rad"><Toggle class="eks-toggle" pressed={getInnst('korteTitler', false)} title="Korte titler: salmene vises som kun nummer og tittel, uten leddets navn (som «Inngangssalme:»). Først og fremst for plass i 2-kolonne-visning." onPressedChange={(v) => setInnst('korteTitler', v)}>{@html mdi('format-title', 14)} Korte titler</Toggle></div>
+					<div class="eks-drop-rad"><Toggle class="eks-toggle" pressed={getInnst('vedleggThumb', false)} title='Bilder og pdf/pptx-sider vises som små thumbnails i stedet for full bredde' onPressedChange={(v) => setInnst('vedleggThumb', v)}>{@html mdi('image-outline', 14)} Thumbnails</Toggle></div>
 				</div>
+				{/if}
 			</div>
 			{/if}
 		</div>
