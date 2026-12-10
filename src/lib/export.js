@@ -1680,7 +1680,26 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 					while (rest) {
 						const restBredde = w - (cx - x0() - indent);
 						if (restBredde < doc.getTextWidth('XX')) nylinje();
-						const wrapped = erSup ? [rest] : doc.splitTextToSize(rest, w - (cx - x0() - indent));
+						let wrapped = erSup ? [rest] : doc.splitTextToSize(rest, w - (cx - x0() - indent));
+						// UNNGÅ ENKELTORD PÅ SISTE LINJE (brukerkrav 12.2026): hvis
+						// delingen etterlater étt ord alene på neste linje, brytes
+						// heller ved siste tegn (punktum/komma …) innenfor linjen,
+						// så linjene ender på hele ledd — ikke et hengende ord.
+						// Krav: resten etter tegnet må fortsatt få plass på full
+						// kolonnebredde, og bruddet må v\u00e6re p\u00e5 linjens bakre halvdel.
+						if (!erSup && wrapped.length >= 2 && !/\s/.test((wrapped[1] ?? '').trim())) {
+							const fore = wrapped[0];
+							const grense = Math.floor(fore.length * 0.4);
+							for (let ci = fore.length - 2; ci >= grense; ci--) {
+								if (/[.,;:!?]/.test(fore[ci]) && /\s/.test(fore[ci + 1] ?? '')) {
+									const etter = fore.slice(ci + 1).trimStart() + ' ' + wrapped[1];
+									if (etter.trim() && doc.getTextWidth(etter) <= w) {
+										wrapped = [fore.slice(0, ci + 1), etter];
+									}
+									break;
+								}
+							}
+						}
 						const l = wrapped[0];
 						if (!l) { nylinje(); continue; }
 					if (maalPos) {
