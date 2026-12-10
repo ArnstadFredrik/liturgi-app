@@ -14,6 +14,7 @@ out/
 *.snap
 electron-builder-cache/
 electron/byggnr.txt
+dev-log.txt
 
 # env
 .env
