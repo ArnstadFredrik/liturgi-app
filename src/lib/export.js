@@ -506,7 +506,7 @@ export async function exportWord(svc, showInstr, filnavn, valg = {}, tilDisk = f
 				? { size: Math.round(32 * WF('hoveddel')), before: 0, after: Math.round(4 * MM) }
 				: p.heading === 'h2'
 					? { size: Math.round(22 * WF('hoveddel')), before: Math.round(5 * afFor * MM), after: Math.round(3.5 * afEtter * MM), linjeUnder: true }
-					: { size: Math.round(22 * WF('ledd')), before: ((valg.visAvsnittstitler === false && p.__forsteEtterH2) ? 0 : Math.round(3 * afFor * MM)), after: Math.round(1.8 * afEtter * MM) };
+					: { size: Math.round(22 * WF('ledd')), before: ((valg.visAvsnittstitler === false && p.__forsteEtterH2) ? 0 : Math.round(4.5 * afFor * MM)), after: Math.round(0.6 * afEtter * MM) };
 			const lysKant = { style: BorderStyle.SINGLE, size: 6, color: '2563EB', space: 3 };
 			const lysListe = p.__lys == null ? null : (Array.isArray(p.__lys) ? p.__lys : [p.__lys]);
 			const lysRuns = lysListe != null
@@ -577,7 +577,7 @@ export async function exportWord(svc, showInstr, filnavn, valg = {}, tilDisk = f
 						]),
 						new TextRun({ text: '\t' }), ...runsFor(del)]
 					: runsFor(del),
-				spacing: { after: Math.round(3 * afEtter * MM), line: 348 }
+				spacing: { after: Math.round(2.2 * afFor * MM), line: 348 }
 			}));
 		});
 	}
@@ -1813,7 +1813,7 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 			if (it.type === 'salme' && (it.salmeNr || it.salmeTittel)) head += (head ? ': ' : '') + [it.salmeNr, it.salmeTittel].filter(Boolean).join(' ');
 			// avsnittstitler AV: første ledd behøver ikke ekstra topp-luft (avsnittslinjen
 			// ga den — uten den blir luften dobbelt opplevert)
-			const toppLuft = ((!visAvsnittstitler && forsteLedd) ? (hefte ? 1.5 : 2.5) : (hefte ? 3.2 : 5.5)) * afFor;
+			const toppLuft = ((!visAvsnittstitler && forsteLedd) ? (hefte ? 1.5 : 2.5) : (hefte ? 2.8 : 4.5)) * afFor;
 			forsteLedd = false;
 			let lysTegnet = false;
 			// hvert ledd starter på fersk linje i den flytende teksten
@@ -1912,7 +1912,7 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 				if (lys && lys.length && !lysTegnet) tegnLysTall(lys[0].n);
 				skrivSegmenter(roleSegments(flytAvsnitt(tekst, { beholdLinjer: true })), { size: S(10.5, 'tekst') });
 			}
-			y += (hefte ? 1.8 : 3) * afEtter;
+			y += (hefte ? 1.8 : 2.4) * afEtter;
 			// FLUSH: skrivSegmenter lar y stå på SISTE tekstlinje (den avanseres
 			// først når neste linje begynner). Uten denne havner det første
 			// vedleggsbildet oppå den siste tekstlinjen.
