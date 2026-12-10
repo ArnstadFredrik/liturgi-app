@@ -558,24 +558,30 @@
 			</div>
 			{#if showSalmeTekst}
 				{#if it.alts && it.alts.length}
+					{@const alt = it.alts?.[Math.min(it.selAlt ?? 0, it.alts.length - 1)]}
+					{#if alt}
 					<button class="alt-btn" onclick={velgAlt} title="Velg språkversjon">
 						Bytt språk ({(it.selAlt ?? 0) + 1} av {it.alts.length}{it.alts[it.selAlt ?? 0]?.label ? ': ' + it.alts[it.selAlt ?? 0].label : ''})
 					</button>
-					<EditableText bind:value={it.alts[Math.min(it.selAlt ?? 0, it.alts.length - 1)].text} kind="lit" />
+					<EditableText bind:value={alt.text} kind="lit" />
+					{/if}
 				{:else}
 					<EditableText bind:value={it.text} kind="lit" />
 				{/if}
 			{/if}
 		{:else if it.alts && it.alts.length}
 			{#if introAltsLen}
+				{@const intro = it.introAlts?.[Math.min(it.selIntro ?? 0, (it.introAlts?.length ?? 1) - 1)]}
+				{#if intro}
 				<div class="alt-gruppe-tittel">Innledning{#if erMal}&nbsp;<button class="alt-red" onclick={(e) => altMeny(e, 'introAlts', 'selIntro', 'Innledning')} title="Administrer innledningsalternativer">{@html mdi('cog', 12)}</button>{/if}</div>
 				<div class="alt-cur">
-					<EditableText bind:value={it.introAlts[Math.min(it.selIntro ?? 0, it.introAlts.length - 1)].text} kind="lit" />
+					<EditableText bind:value={intro.text} kind="lit" />
 					<button class="alt-btn" onclick={() => velgIntro()}>
 						Bytt innledning ({(it.selIntro ?? 0) + 1} av {introAltsLen})
 					</button>
 					{#if erMal}<button class="alt-red" onclick={() => leggTilAlt('introAlts', 'selIntro')} title="Nytt tomt innledningsalternativ">{@html mdi('plus', 13)}</button>{/if}
 				</div>
+				{/if}
 			{/if}
 			{#if it.text && it.text.trim()}
 				<div class="alt-gruppe-tittel">Fast innledning</div>
@@ -592,13 +598,16 @@
 			</div>
 			{#if avslAltsLen}
 				<div class="alt-gruppe-tittel">Avslutning{#if erMal}&nbsp;<button class="alt-red" onclick={(e) => altMeny(e, 'avslutningAlts', 'selAvsl', 'Avslutning')} title="Administrer avslutningsalternativer">{@html mdi('cog', 12)}</button>{/if}</div>
+				{@const avsl = it.avslutningAlts?.[Math.min(it.selAvsl ?? 0, (it.avslutningAlts?.length ?? 1) - 1)]}
+				{#if avsl}
 				<div class="alt-cur">
-					<EditableText bind:value={it.avslutningAlts[Math.min(it.selAvsl ?? 0, it.avslutningAlts.length - 1)].text} kind="lit" />
+					<EditableText bind:value={avsl.text} kind="lit" />
 					<button class="alt-btn" onclick={() => velgAvsl()}>
 						Bytt avslutning ({(it.selAvsl ?? 0) + 1} av {avslAltsLen})
 					</button>
 					{#if erMal}<button class="alt-red" onclick={() => leggTilAlt('avslutningAlts', 'selAvsl')} title="Nytt tomt avslutningsalternativ">{@html mdi('plus', 13)}</button>{/if}
 				</div>
+				{/if}
 			{/if}
 		{:else}
 			{#if introAltsLen}

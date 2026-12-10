@@ -1379,7 +1379,7 @@
 				</div>
 			{/if}
 			<div id="modal-actions">
-				<button onclick={() => { const f = m.onAvbryt; closeModal(); f?.(); }}>{m.cancelLabel ?? 'Avbryt'}</button>
+				<button onclick={() => { const f = m?.onAvbryt; closeModal(); f?.(); }}>{m?.cancelLabel ?? 'Avbryt'}</button>
 				{#if m.type === 'lukk'}
 					<button onclick={() => { const f = m.onForkast; closeModal(); f?.(); }}>Lukk uten å lagre</button>
 				{/if}
