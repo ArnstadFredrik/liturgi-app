@@ -7,126 +7,31 @@ $ electron . --remote-debugging-port=9230
 
 For more information and help, consult
 https://electronjs.org/docs/t :0
-[renderer] 1 [modal-mount] maler=0 nyType=gudstjeneste filtrert=0 typer= DtBzfOi2.js:1855
-[renderer] 1 [lenke-synk] Dåp-seksjonen i HG bygget fra dåp-malen (15 ledd) DtBzfOi2.js:2
-[renderer] 1 [lenke-synk] 15 dåpsledd i HG oppdatert fra dåp-malen DtBzfOi2.js:2
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
-[renderer] 3 WINDOW-ERROR: Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js 1 7483 Error: https://svelte.dev/e/effect_update_depth_exceeded
-    at tn (http://localhost:42321/_app/immutable/chunks/BXHcMuKs.js:1:2179)
-    at Dn (http://local :1
-[renderer] 3 Uncaught Error: https://svelte.dev/e/effect_update_depth_exceeded BXHcMuKs.js:1
+[renderer] 1 [lenke-synk] Dåp-seksjonen i HG bygget fra dåp-malen (15 ledd) D1pgnfc9.js:2
+[renderer] 1 [lenke-synk] 15 dåpsledd i HG oppdatert fra dåp-malen D1pgnfc9.js:2
+[renderer] 3 WINDOW-ERROR: Uncaught TypeError: Cannot read properties of undefined (reading 'text') http://localhost:42318/_app/immutable/chunks/DuLeG1MX.js 1 7396 TypeError: Cannot read properties of undefined (reading 'text')
+    at get value (http://localhost:42318/_app/immutable/chunks/D1pgnfc9.js:91:19851)
+ :1
+[renderer] 3 Uncaught TypeError: Cannot read properties of undefined (reading 'text') DuLeG1MX.js:1
+[renderer] 3 WINDOW-ERROR: Uncaught TypeError: Cannot read properties of null (reading 'onAvbryt') http://localhost:42318/_app/immutable/chunks/CRLP5puD.js 1 2192 TypeError: Cannot read properties of null (reading 'onAvbryt')
+    at HTMLButtonElement.zk (http://localhost:42318/_app/immutable/chunks/D1pgnfc9.js:1 :1
+[renderer] 3 Uncaught TypeError: Cannot read properties of null (reading 'onAvbryt') CRLP5puD.js:1
+[renderer] 3 WINDOW-ERROR: Uncaught TypeError: Cannot read properties of null (reading 'onAvbryt') http://localhost:42318/_app/immutable/chunks/CRLP5puD.js 1 2192 TypeError: Cannot read properties of null (reading 'onAvbryt')
+    at HTMLButtonElement.zk (http://localhost:42318/_app/immutable/chunks/D1pgnfc9.js:1 :1
+[renderer] 3 Uncaught TypeError: Cannot read properties of null (reading 'onAvbryt') CRLP5puD.js:1
+[renderer] 3 WINDOW-ERROR: Uncaught TypeError: Cannot read properties of null (reading 'onAvbryt') http://localhost:42318/_app/immutable/chunks/CRLP5puD.js 1 2192 TypeError: Cannot read properties of null (reading 'onAvbryt')
+    at HTMLButtonElement.zk (http://localhost:42318/_app/immutable/chunks/D1pgnfc9.js:1 :1
+[renderer] 3 Uncaught TypeError: Cannot read properties of null (reading 'onAvbryt') CRLP5puD.js:1
+[renderer] 3 WINDOW-ERROR: Uncaught TypeError: Cannot read properties of null (reading 'onAvbryt') http://localhost:42318/_app/immutable/chunks/CRLP5puD.js 1 2192 TypeError: Cannot read properties of null (reading 'onAvbryt')
+    at HTMLButtonElement.zk (http://localhost:42318/_app/immutable/chunks/D1pgnfc9.js:1 :1
+[renderer] 3 Uncaught TypeError: Cannot read properties of null (reading 'onAvbryt') CRLP5puD.js:1
+[renderer] 3 WINDOW-ERROR: Uncaught TypeError: Cannot read properties of null (reading 'onAvbryt') http://localhost:42318/_app/immutable/chunks/CRLP5puD.js 1 2192 TypeError: Cannot read properties of null (reading 'onAvbryt')
+    at HTMLButtonElement.zk (http://localhost:42318/_app/immutable/chunks/D1pgnfc9.js:1 :1
+[renderer] 3 Uncaught TypeError: Cannot read properties of null (reading 'onAvbryt') CRLP5puD.js:1
+[renderer] 3 WINDOW-ERROR: Uncaught TypeError: Cannot read properties of null (reading 'onAvbryt') http://localhost:42318/_app/immutable/chunks/CRLP5puD.js 1 2192 TypeError: Cannot read properties of null (reading 'onAvbryt')
+    at HTMLButtonElement.zk (http://localhost:42318/_app/immutable/chunks/D1pgnfc9.js:1 :1
+[renderer] 3 Uncaught TypeError: Cannot read properties of null (reading 'onAvbryt') CRLP5puD.js:1
+[renderer] 3 WINDOW-ERROR: Uncaught TypeError: Cannot read properties of null (reading 'onAvbryt') http://localhost:42318/_app/immutable/chunks/CRLP5puD.js 1 2192 TypeError: Cannot read properties of null (reading 'onAvbryt')
+    at HTMLButtonElement.zk (http://localhost:42318/_app/immutable/chunks/D1pgnfc9.js:1 :1
+[renderer] 3 Uncaught TypeError: Cannot read properties of null (reading 'onAvbryt') CRLP5puD.js:1
+Done in 77.18s.
