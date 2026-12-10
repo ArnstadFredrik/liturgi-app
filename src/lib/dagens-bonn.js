@@ -33,6 +33,43 @@ export function bønnTekstFor(k) {
 	return '{{r}}L |{{/r}} La oss alle be.\n' + formaterBønn(k?.prayer);
 }
 
+/** Dedup-mønstre (brukerkrav des 2026): hvis leddet allerede har en aktiv
+ *  innledning av typen «La oss be …» eller en aktiv avslutning med «Amen»,
+ *  skal dagens bønn IKKE ha sin egen innledning/avslutning — ellers dobles de. */
+const LA_OSS_RE = /la oss/i;
+const AMEN_RE = /\bamen\b/i;
+
+/** Leddets AKTIVE innledningstekst (null hvis ingen er valgt). */
+function aktivInnledning(it) {
+	const alts = it?.introAlts ?? [];
+	if (!alts.length) return null;
+	const i = it.selIntro != null ? alts[it.selIntro] : null;
+	return i?.text ?? null;
+}
+
+/** Leddets AKTIVE avslutningstekst (null hvis ingen er valgt). */
+function aktivAvslutning(it) {
+	const alts = it?.avslutningAlts ?? [];
+	if (!alts.length) return null;
+	const a = it.selAvsl != null ? alts[it.selAvsl] : null;
+	return a?.text ?? null;
+}
+
+/** Stripp bønnens egen innledning/avslutning når leddet alt har tilsvarende. */
+export function bønnTekstForLedd(k, it) {
+	let t = bønnTekstFor(k);
+	const intro = aktivInnledning(it);
+	if (intro && LA_OSS_RE.test(intro)) {
+		t = t.replace(/^\{\{r\}\}L \|\{\{\/r\}\} La oss alle be\.\n?/, '');
+	}
+	const avsl = aktivAvslutning(it);
+	if (avsl && AMEN_RE.test(avsl)) {
+		// avsluttende Amen — både den {{r}}M |-pakkede og den rene formen
+		t = t.replace(/\n*\{\{r\}\}M \|\{\{\/r\}\} ?Amen\.?\s*$/i, '').replace(/\n*M \| ?Amen\.?\s*$/i, '').replace(/\n*Amen\.?\s*$/i, '');
+	}
+	return t;
+}
+
 /** Leddet som knyttes til dagens bønn i malen: [{ leddId }] (samme mønster
  *  som bibeltekster-koblingene). Flerfold? Én kobling er normen, men listen
  *  lar flere ledd hente samme bønn i fremtiden. */
@@ -52,7 +89,9 @@ export function finnDynAlt(alts) {
 /** Oppdater/opprett dagens bønn i leddet. Returnerer 1 hvis noe ble satt. */
 export function oppdaterBønnLedd(it, k) {
 	if (!k?.prayer) return 0;
-	const bønn = bønnTekstFor(k);
+	// dedup: leddets egne innledning/avslutning vinner — bønnens egen
+	// «La oss alle be.»/«Amen.» tas bort så de ikke dobles (brukerkrav des 2026)
+	const bønn = bønnTekstForLedd(k, it);
 	// plassholder i teksten (gammel malform) — erstattes på stedet
 	if (it.text?.includes('[Dagens bønn]')) {
 		const innhold = formaterBønn(k.prayer);

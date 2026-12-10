@@ -1656,6 +1656,10 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 			doc.setFontSize(size);
 			doc.setTextColor(...(seg.red ? RED : seg.small ? GRAY : [20, 20, 20]));
 			let del = 0; // tegn-offset innenfor segmentet (kildeteksten, markører inkludert)
+			// seg.sup = hevet versnummer (roleSegments har strippet ^{N}-markøren):
+			// tegnes mindre og hevet — samme behandling som de bokstavelige ^{N}-markørene
+			// i sp-l\u00f8kken nedenfor (docx og pptx har respektert sup-flagget lenge).
+			const supSeg = !!seg.sup;
 			const parts = seg.text.split('\n');
 			parts.forEach((part, pi) => {
 				if (pi > 0) {
@@ -1681,12 +1685,13 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 				// del på hevede versnummer ^{N} (tegnes mindre og hevet på samme linje)
 				for (const sp of part.split(/(\^\{[^}]+\})/)) {
 					if (!sp) continue;
-					const erSup = sp.startsWith('^{') && sp.endsWith('}');
+					const erSup = supSeg || (sp.startsWith('^{') && sp.endsWith('}'));
 					const supSize = erSup ? Math.max(size - 2.5, 5) : size;
 					doc.setFontSize(supSize);
 					// wrap ÉN linje om gangen: hvis linja bryter, om-wrapp resten ved full
 					// kolonnebredde på neste linje (ellers forblir alle linjene korte)
-					let rest = erSup ? sp.slice(2, -1) : sp;
+					// NB: supSeg-segmenter har markøren allerede strippet (roleSegments)
+					let rest = (!supSeg && erSup) ? sp.slice(2, -1) : sp;
 					const restStart = del;
 					while (rest) {
 						const restBredde = w - (cx - x0() - indent);

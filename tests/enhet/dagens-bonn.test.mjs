@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	DAGENS_BONN_DYN, DAGENS_BONN_LABEL,
-	formaterBønn, bønnTekstFor, finnDynAlt,
+	formaterBønn, bønnTekstFor, bønnTekstForLedd, finnDynAlt,
 	oppdaterBønnLedd, erBønnLedd, oppdaterDagensBønn
 } from '../../src/lib/dagens-bonn.js';
 
@@ -16,6 +16,56 @@ test('formaterBønn: rollemerke på første linje og Amen', () => {
 
 test('bønnTekstFor: innledning «La oss alle be.» først', () => {
 	assert.ok(bønnTekstFor(K).startsWith('{{r}}L |{{/r}} La oss alle be.\n{{r}}L |{{/r}} Gud'));
+});
+
+test('dedup: aktiv innledning «La oss be.» → bønnens egen innledning strippes', () => {
+	const it = { introAlts: [{ label: 'Innledning', text: '{{r}}ML |{{/r}} La oss be.' }], selIntro: 0, avslutningAlts: [], selAvsl: null };
+	const t = bønnTekstForLedd(K, it);
+	assert.ok(!t.includes('La oss alle be.'), 'ingen dobbel innledning: ' + t);
+	assert.ok(t.startsWith('{{r}}L |{{/r}} Gud, vårt håp,'));
+	assert.ok(t.includes('{{r}}M |{{/r}} Amen.')); // avslutningen beholdes (leddet har ingen)
+});
+
+test('dedup: aktiv avslutning «Amen.» → bønnens egen Amen strippes', () => {
+	const it = { introAlts: [], selIntro: null, avslutningAlts: [{ label: 'Avslutning', text: '{{r}}ML |{{/r}} Amen.' }], selAvsl: 0 };
+	const t = bønnTekstForLedd(K, it);
+	assert.ok(!/\bAmen\b/.test(t), 'ingen dobbel Amen: ' + t);
+	assert.ok(t.startsWith('{{r}}L |{{/r}} La oss alle be.')); // innledningen beholdes
+});
+
+test('dedup: aktiv innledning+avslutning → bare selve bønnen står igjen', () => {
+	const it = {
+		introAlts: [{ label: 'Innledning', text: '{{r}}ML |{{/r}} La oss be.' }], selIntro: 0,
+		avslutningAlts: [{ label: 'Avslutning', text: '{{r}}ML |{{/r}} Amen.' }], selAvsl: 0
+	};
+	const t = bønnTekstForLedd(K, it);
+	assert.equal(t, '{{r}}L |{{/r}} Gud, vårt håp,\ndu sendte Johannes Døperen.');
+});
+
+test('dedup: ingen aktiv innledning/avslutning → alt beholdes', () => {
+	const it = { introAlts: [{ label: 'I', text: '{{r}}ML |{{/r}} La oss be.' }], selIntro: null, avslutningAlts: [], selAvsl: null };
+	const t = bønnTekstForLedd(K, it);
+	assert.ok(t.includes('La oss alle be.'));
+	assert.ok(t.includes('Amen.'));
+});
+
+test('dedup: intet ledd (kun bønn-objekt) → uendret', () => {
+	assert.equal(bønnTekstForLedd(K, null), bønnTekstFor(K));
+});
+
+test('oppdaterBønnLedd: ledd med aktiv «La oss be.»/«Amen.» får ren bønn i dyn-alternativet', () => {
+	const it = {
+		id: 'x9', heading: 'Dagens bønn/Samlingsbønn', text: '', alts: [
+			{ label: 'Samlingsbønn 1', text: 'Egen bønn.' }
+		], selAlt: 0,
+		introAlts: [{ label: 'Innledning', text: '{{r}}ML |{{/r}} La oss be.' }], selIntro: 0,
+		avslutningAlts: [{ label: 'Avslutning', text: '{{r}}ML |{{/r}} Amen.' }], selAvsl: 0
+	};
+	assert.equal(oppdaterBønnLedd(it, K), 1);
+	const dyn = it.alts.find((a) => a.dyn === DAGENS_BONN_DYN);
+	assert.ok(dyn);
+	assert.ok(!dyn.text.includes('La oss alle be.'));
+	assert.ok(!/\bAmen\b/.test(dyn.text));
 });
 
 test('tomt ledd: bønnen i tekstfeltet', () => {
