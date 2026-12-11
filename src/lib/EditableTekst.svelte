@@ -498,6 +498,20 @@ function angre() {
 			const ren = e.dataTransfer?.getData('text/plain') ?? '';
 			if (ren && /[\n\t]/.test(ren)) {
 				e.preventDefault();
+				// LIM INN ERSTATTER MARKERT TEKST (brukerkrav 12.2026): slett
+				// utvalget først — flettingen nedenfor regner fra caret-
+				// posisjonen og tok ellers ikke bort det markerte. Et tomt
+				// tekstnode-anker holder careten gyldig selv om hele linjen
+				// lå i utvalget (tom node normaliseres av re-renderen under).
+				if (!s.isCollapsed) {
+					r.deleteContents();
+					const anker = document.createTextNode('');
+					r.insertNode(anker);
+					r.setStart(anker, 0);
+					r.setEnd(anker, 0);
+					s.removeAllRanges();
+					s.addRange(r);
+				}
 				const limt = ren.replace(/\r\n?/g, '\n').replace(/\t/g, ' ').split('\n')
 					.map((l) => l.replace(/\s+$/, ''));
 				while (limt.length && !limt[0].trim()) limt.shift();
@@ -954,6 +968,8 @@ function angre() {
 				class="et-rik lit-text"
 				bind:this={rikel}
 				contenteditable="true"
+				role="textbox"
+				tabindex="0"
 				spellcheck="false"
 				oninput={rikOppdatert}
 				onbeforeinput={rikBeforeInput}
@@ -962,7 +978,7 @@ function angre() {
 		{/if}
 	</div>
 {:else}
-	<div class={cls} onclick={start}>
+	<div class={cls} role="button" tabindex="0" onkeydown={(e) => { if (e.key === 'Enter') start(); }} onclick={start}>
 		{#if value}
 			{@html kind === 'etikett' ? value : litHtml(value)}
 		{:else}
