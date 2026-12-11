@@ -1128,6 +1128,13 @@ for (const [gi, grp] of delPptSegs(roleSegments(joined), tekstStorrelse).entries
 			emitVedleggEtter(it, nokkel); // per profil-bryter
 		}
 	}
+	// Smart: blank side HELT TIL SLUTT (brukerkrav — presentasjonen skal ende
+	// på blank; regelen falt ut i tom-slide-runden) — kun når det finnes
+	// reelle innholdsslides (tittelslide alene teller ikke; tom plan gir ingen
+	// slides) og den siste ikke allerede er blank
+	if (tomModus === 'smart' && plan.some((s) => !s.blank && !s.big) && !plan.at(-1).blank) {
+		plan.push({ blank: true, etterNokkel: sistNokkel, grunn: 'smart-slutt' });
+	}
 	// nummerer slidene (1-basert) og registrer posisjonene til alle ledd
 	plan.forEach((s, i) => { s.nr = i + 1; });
 	plan.posisjoner = {};

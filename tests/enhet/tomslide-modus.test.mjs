@@ -18,12 +18,13 @@ test('tomSlideModus: av/alle/smart', () => {
   assert.equal(antall('av'), 0);
   // alle: tom etter tittelen, mellom a-b og b-d (3 — ledende blank er lov)
   assert.equal(antall('alle'), 3);
-  // smart: KUN ett tomt mellom b og d (c er skjult mellom dem) \u2014 ikke mellom a og b
-  assert.equal(antall('smart'), 1);
+  // smart: ett tomt mellom b og d (c er skjult mellom dem) + blank til slutt
+  assert.equal(antall('smart'), 2);
   const rekkefolge = plan('smart').map((s) => s.blank ? 'TOM' : (s.notat || '').slice(0, 12));
   const tomIdx = rekkefolge.indexOf('TOM');
   assert.match(rekkefolge[tomIdx - 1], /Hilsen/);
   assert.match(rekkefolge[tomIdx + 1], /Syndsbekjenn/);
+  assert.equal(rekkefolge.at(-1), 'TOM'); // blank side helt til slutt (brukerkrav)
   // bakoverkompatibilitet: gammel boolsk tomSlide = 'alle' (nå med ledende blank)
   assert.equal(byggSlidePlan(structuredClone(svc), { tomSlide: true }).filter((s) => s.blank).length, 3);
   assert.equal(byggSlidePlan(structuredClone(svc), { tomSlide: false }).filter((s) => s.blank).length, 0);
@@ -39,34 +40,35 @@ test('smart: skjulte deler (intro/avslutning) gir blank, fortsatt maks ett mello
   };
   const plan = byggSlidePlan(structuredClone(svc2), { tomSlideModus: 'smart' });
   const rekkef = plan.map((s) => s.blank ? 'TOM' : (s.notat || '').slice(0, 10));
-  // to blanke: etter tittelen (a har skjult innledning) og mellom b (skjult
-  // avslutning) og c — samme oppførsel som forhåndsvisningen
-  assert.equal(plan.filter((s) => s.blank).length, 2);
+  // tre blanke: etter tittelen (a har skjult innledning), mellom b (skjult
+  // avslutning) og c, og blank til slutt (brukerkrav)
+  assert.equal(plan.filter((s) => s.blank).length, 3);
   assert.ok(rekkef[0].length === 0); // tittelslide
   assert.equal(rekkef[1], 'TOM');    // blank etter tittelen
   assert.ok(rekkef.slice(2).some((r) => r.startsWith('Lesning')));
-  // blanken ligger mellom b (skjult avslutning) og c
-  assert.equal(rekkef[rekkef.length - 2], 'TOM');
-  assert.ok(rekkef[rekkef.length - 1].startsWith('Etterp'));
+  // blanken ligger mellom b (skjult avslutning) og c, og EN blank til slutt
+  assert.equal(rekkef[rekkef.length - 3], 'TOM');
+  assert.ok(rekkef[rekkef.length - 2].startsWith('Etterp'));
+  assert.equal(rekkef[rekkef.length - 1], 'TOM');
   // 'alle': blank etter tittelen + mellom hvert ledd (3)
   const planAlle = byggSlidePlan(structuredClone(svc2), { tomSlideModus: 'alle' });
   assert.equal(planAlle.filter((s) => s.blank).length, 3);
 });
 
-test('smart: INGEN blank side til slutt n\u00e5r siste ledd har skjult avslutning (brukerkrav: blanke ligger kun mellom innhold)', () => {
+test('smart: blank side helt til slutt, også når siste ledd har skjult avslutning (brukerkrav 12.2026: presentasjonen skal ende på blank)', () => {
   const svc3 = {
     name: 'T3', sections: [{ title: 'I', items: [
       { id: 'a', type: 'tekst', heading: 'Velsignelsen', text: 'Herren velsigne deg.', enabled: true, __skjultAvsl: true },
     ] }]
   };
   const plan = byggSlidePlan(structuredClone(svc3), { tomSlideModus: 'smart' });
-  assert.equal(plan.filter((s) => s.blank).length, 0);
-  assert.ok(!plan[plan.length - 1].blank); // siste slide er innhold, ikke blank
+  assert.equal(plan.filter((s) => s.blank).length, 1); // kun avsluttende blank
+  assert.ok(plan[plan.length - 1].blank); // siste slide er blank (brukerkrav)
   assert.ok(!plan[plan.length - 2].blank); // innholdsslidene har ikke blank-flagget
-  // 'alle' uten skjulte deler: ingen ekstra blank til slutt
+  // 'alle' uten skjulte deler: ingen ekstra blank til slutt (blank kun MELLOM ledd)
   const svc4 = { name: 'T4', sections: [{ title: 'I', items: [
     { id: 'a', type: 'tekst', heading: 'Velsignelsen', text: 'Herren velsigne deg.', enabled: true } ] }] };
-  assert.equal(byggSlidePlan(structuredClone(svc4), { tomSlideModus: 'smart' }).filter((s) => s.blank).length, 0);
+  assert.equal(byggSlidePlan(structuredClone(svc4), { tomSlideModus: 'smart' }).filter((s) => s.blank).length, 1);
 });
 
 test('usynlige ledd emiterer ingen tom innholdsslid (brukerkrav: ledd lager ikke tomme sider)', () => {
