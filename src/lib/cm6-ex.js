@@ -10,6 +10,7 @@
  * vimModus(view) leser gjeldende modus for kompakte badges: 'N' | 'I' | 'V'.
  */
 import { Vim, getCM, CodeMirror } from '@replit/codemirror-vim';
+import { EditorSelection } from '@codemirror/state';
 
 const kroker = new WeakMap();
 let etabliert = false;
@@ -27,6 +28,32 @@ function lokal(cm) {
 function etablier() {
 	if (etabliert) return;
 	etabliert = true;
+	// VIM h/l må respektere atomiske områder: replit sin moveByCharacters
+	// regner bare linje/ch og navigerer IGJENNOM de skjulte {{r}}…{{/r}}-
+	// merkene (brukerrapport cm6: venstre/høyre går gjennom rollemerkene).
+	// EditorView.moveByChar hopper over atomicRanges (LitCm registrerer de
+	// skjulte merkene der) — bruk den, med vim-ens atferd: aldri ut av linjen.
+	Vim.defineMotion('moveByCharacters', (cm, head, motionArgs) => {
+		const view = cm && cm.cm6;
+		if (!view) return { line: head.line, ch: head.ch };
+		const doc = view.state.doc;
+		const ln = Math.min(head.line + 1, doc.lines);
+		const linje = doc.line(ln);
+		const frem = motionArgs.forward !== false;
+		const repeat = Math.max(1, motionArgs.repeat || 1);
+		let cur = EditorSelection.cursor(
+			linje.from + Math.min(Math.max(head.ch, 0), linje.length),
+			frem ? 1 : -1
+		);
+		for (let i = 0; i < repeat; i++) {
+			const ny = view.moveByChar(cur, frem);
+			if (ny.head === cur.head) break; // dokumentets kant
+			if (doc.lineAt(ny.head).number !== ln) break; // h/l forlater aldri linjen
+			cur = ny;
+		}
+		const slutt = doc.lineAt(cur.head);
+		return { line: slutt.number - 1, ch: cur.head - slutt.from };
+	});
 	// NB: alias (2. arg til defineEx) fungerer ikke — registrer nøyaktig
 	// de navnene som tastes.
 	Vim.defineEx('w', undefined, (cm) => { const k = lokal(cm); k && k.lagre(); });
