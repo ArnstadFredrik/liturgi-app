@@ -1903,8 +1903,13 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 				// Salmer: ett tall per vers, plassert ved versets første linje («ca. hvor
 				// lysbildet begynner» — planen deler som regel én slide per vers).
 				const vers = (tekst || '').split(/\n\s*\n/).map((v) => v.trim()).filter(Boolean);
+				// salmeinfo-blokkene (@COPYRIGHT …) finnes bare i manuset (print) —
+				// de er ikke egne slides på skjermen og må ikke konsumere
+				// lysbildetallene (tall 3 landet på T:-linjen i stedet for vers 1)
+				let planI = 0;
 				vers.forEach((v, vi) => {
-					const t = (lys ?? [])[vi];
+					const erInfo = /^@/.test(v);
+					const t = erInfo ? null : (lys ?? [])[planI++];
 					if (t && !t.tom) tegnLysTall(t.n);
 					skrivSegmenter(roleSegments(flytAvsnitt(v, { beholdLinjer: true })), { size: S(10.5, 'tekst') });
 					if (vi < vers.length - 1) { y += 2 * (S(10.5, 'tekst') * 0.48 + 1.1); nySideHvisNodvendig(14); } // vers-skille
@@ -1954,8 +1959,12 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 			} else if (!brukGrupper && it.type === 'salme' && lys && lys.length) {
 				// salme med lysbildetall uten pptx-parametere: vers-for-vers, sekvensielt
 				const vers = (tekst || '').split(/\n\s*\n/).map((v) => v.trim()).filter(Boolean);
+				// samme salmeinfo-hopp som over: @-blokker er ikke slides på skjermen
+				let planI = 0;
 				vers.forEach((v, vi) => {
-					const t = lys.find((x) => x.del === vi) ?? lys[vi] ?? null;
+					const erInfo = /^@/.test(v);
+					const t = erInfo ? null : (lys.find((x) => x.del === planI) ?? lys[planI] ?? null);
+					planI++;
 					if (t) tegnLysTall(t.n);
 					skrivSegmenter(roleSegments(flytAvsnitt(v, { beholdLinjer: true })), { size: S(10.5, 'tekst') });
 					if (vi < vers.length - 1) { y += 2 * (S(10.5, 'tekst') * 0.48 + 1.1); nySideHvisNodvendig(14); } // vers-skille = linje + blank linje
