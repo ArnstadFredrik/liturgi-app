@@ -106,6 +106,19 @@ UI-språk er norsk (bokmål). Versjon i `package.json`; release via tag → DMG/
 
 ## Dokumentasjon
 
+- **Dokumentasjonsdisiplin — dokumenter i samme endring**: når appen endres,
+  skal dokumentasjonen følge med i samme runde/commit, ellers stemmer den
+  ikke med appen og videre arbeid bygger på feil grunnlag.
+  - Brukerforside-oppførsel (nytt valg, endret meny/visning/modul) →
+    `docs/brukerhandbok.md` (+ ev. nye skjermbilder, `npm run handbok`).
+  - Interne mekanismer/eksportregler/feller → reference-fila i den
+    installerte `liturgi-app`-skillen som beskriver området (f.eks.
+    `references/eksport-arkitektur.md` for eksport).
+  - Tester skal beskrive faktisk oppførsel — oppdater testforventninger i
+    samme endring (gammel test som låser gammel regel har skjult nye
+    brukerkrav, jf. «Smart: ingen trailende blank»-episoden).
+  - Utdaterte kodekommentarer rettes/fjernes i samme commit — de har
+    overlevd endringer og villledet senere feilsøking.
 - `docs/` — `limal-format.md`, `malsprak.md` (EJS), `bk.html`, og
   brukerhåndbokkilden (`npm run handbok` genererer
   `src/lib/generated/handbok-html.js`).
