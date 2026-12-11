@@ -25,6 +25,31 @@ function lokal(cm) {
 	return null;
 }
 
+/** Vim h/l med atombevissthet: step via view.moveByChar (hoppe over
+ *  atomicRanges — de skjulte {{r}}…{{/r}}-merkene), klippet til linjen
+ *  (vim h/l forlater aldri linjen) og med repeat-støtte (3l). Testbar:
+ *  view trenger bare { state: { doc }, moveByChar(range, forward) }. */
+export function vimMoveByCharacters(view, head, motionArgs = {}) {
+	if (!view) return { line: head.line, ch: head.ch };
+	const doc = view.state.doc;
+	const ln = Math.min(head.line + 1, doc.lines);
+	const linje = doc.line(ln);
+	const frem = motionArgs.forward !== false;
+	const repeat = Math.max(1, motionArgs.repeat || 1);
+	let cur = EditorSelection.cursor(
+		linje.from + Math.min(Math.max(head.ch, 0), linje.length),
+		frem ? 1 : -1
+	);
+	for (let i = 0; i < repeat; i++) {
+		const ny = view.moveByChar(cur, frem);
+		if (ny.head === cur.head) break; // dokumentets kant
+		if (doc.lineAt(ny.head).number !== ln) break; // h/l forlater aldri linjen
+		cur = ny;
+	}
+	const slutt = doc.lineAt(cur.head);
+	return { line: slutt.number - 1, ch: cur.head - slutt.from };
+}
+
 function etablier() {
 	if (etabliert) return;
 	etabliert = true;
@@ -34,25 +59,7 @@ function etablier() {
 	// EditorView.moveByChar hopper over atomicRanges (LitCm registrerer de
 	// skjulte merkene der) — bruk den, med vim-ens atferd: aldri ut av linjen.
 	Vim.defineMotion('moveByCharacters', (cm, head, motionArgs) => {
-		const view = cm && cm.cm6;
-		if (!view) return { line: head.line, ch: head.ch };
-		const doc = view.state.doc;
-		const ln = Math.min(head.line + 1, doc.lines);
-		const linje = doc.line(ln);
-		const frem = motionArgs.forward !== false;
-		const repeat = Math.max(1, motionArgs.repeat || 1);
-		let cur = EditorSelection.cursor(
-			linje.from + Math.min(Math.max(head.ch, 0), linje.length),
-			frem ? 1 : -1
-		);
-		for (let i = 0; i < repeat; i++) {
-			const ny = view.moveByChar(cur, frem);
-			if (ny.head === cur.head) break; // dokumentets kant
-			if (doc.lineAt(ny.head).number !== ln) break; // h/l forlater aldri linjen
-			cur = ny;
-		}
-		const slutt = doc.lineAt(cur.head);
-		return { line: slutt.number - 1, ch: cur.head - slutt.from };
+		return vimMoveByCharacters(cm && cm.cm6, head, motionArgs);
 	});
 	// NB: alias (2. arg til defineEx) fungerer ikke — registrer nøyaktig
 	// de navnene som tastes.
