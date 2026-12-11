@@ -60,24 +60,51 @@
 	const hybridRom = new Compartment();
 	/** Markørbeskyttelse (fase 9.8): skjulte markører er atommessige —
 	 *  Enter/backspace ved kanten flytter/utvider til hele markøren (via
-	 *  justerMotSkjul) i stedet for å splitte {{r}}…{{/r}}. */
+	 *  justerMotSkjul) i stedet for å splitte {{r}}…{{/r}}. I tillegg: en
+	 *  markør som SETTES inne i et skjult område (vim w/e, klikk, insert-
+	 *  modus — CM6 snapper ikke valg ut av atomicRanges av seg selv) løftes
+	 *  ut til kanten, ellers tegnes blokk-cursoren med et rå-{ -tegn. */
 	function lagBeskyttelse(hybridModus) {
 		return EditorState.transactionFilter.of((tr) => {
-			if (!tr.docChanged) return tr;
+			if (!tr.docChanged && !tr.selection) return tr;
 			const tekst = tr.startState.doc.toString();
 			const aktive = hybridModus ? tr.startState.doc.lineAt(tr.startState.selection.main.head).number - 1 : -1;
 			const skjul = litHybridMerker(tekst, hybridModus ? aktive : -1, !hybridModus)
 				.filter((m) => m.klasse === 'lit-skjul').map((m) => ({ from: m.from, to: m.to }));
 			if (!skjul.length) return tr;
+			// markør inne i skjult område → ut til kanten i bevegelsesretningen
+			const loeftUt = (pos, gammel) => {
+				for (let vokt = 0; vokt < 8; vokt++) {
+					const inne = skjul.find((r2) => pos > r2.from && pos < r2.to);
+					if (!inne) return pos;
+					const frem = pos > gammel ? 1 : pos < gammel ? -1 : (pos - inne.from < inne.to - pos ? -1 : 1);
+					pos = frem < 0 ? inne.from : inne.to;
+				}
+				return pos;
+			};
+			let selFix = null;
+			if (tr.selection) {
+				const gammel = tr.startState.selection.main.head;
+				const h = loeftUt(tr.selection.main.head, gammel);
+				const a = loeftUt(tr.selection.main.anchor, tr.selection.main.anchor);
+				if (h !== tr.selection.main.head || a !== tr.selection.main.anchor) selFix = { anchor: a, head: h };
+			}
+			if (!tr.docChanged) return selFix ? { selection: selFix } : tr;
 			const endringer = [];
 			tr.changes.iterChanges((fraA, tilA, _fB, _tB, insert) => endringer.push({ from: fraA, to: tilA, insert: insert.toString() }));
 			const r = justerMotSkjul(tekst, endringer, skjul);
-			if (!r.endret) return tr;
-			const spec = { changes: r.endringer.map((c) => ({ from: c.from, to: c.to, insert: c.insert })) };
+			if (!r.endret && !selFix) return tr;
+			const spec = r.endret ? { changes: r.endringer.map((c) => ({ from: c.from, to: c.to, insert: c.insert })) } : {};
 			if (tr.selection) {
-				const h = r.posMap.has(tr.selection.main.head) ? r.posMap.get(tr.selection.main.head) : tr.selection.main.head;
-				const a = r.posMap.has(tr.selection.main.anchor) ? r.posMap.get(tr.selection.main.anchor) : tr.selection.main.anchor;
-				spec.selection = { anchor: a, head: h };
+				let h = r.posMap.has(tr.selection.main.head) ? r.posMap.get(tr.selection.main.head) : tr.selection.main.head;
+				let a = r.posMap.has(tr.selection.main.anchor) ? r.posMap.get(tr.selection.main.anchor) : tr.selection.main.anchor;
+				if (!r.endret) { h = tr.selection.main.head; a = tr.selection.main.anchor; }
+				// ny posisjon etter doc-endring kan havne inne i (forskjutte) skjul — løft også
+				const h2 = loeftUt(h, h);
+				const a2 = loeftUt(a, a);
+				spec.selection = { anchor: a2, head: h2 };
+			} else if (selFix) {
+				spec.selection = selFix;
 			}
 			return spec;
 		});
