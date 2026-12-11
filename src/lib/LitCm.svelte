@@ -42,8 +42,18 @@
 					}
 				}
 			},
-			// atomicRanges: h/l og piltaster hopper over skjulte merker + chips
-			{ decorations: (v2) => v2.sett, atomicRanges: (v2) => v2.atomic }
+			// atomicRanges MÅ registreres på facetten via provide — ViewPlugin-
+			// specens atomicRanges-felt støttes IKKE av @codemirror/view (blir
+			// stille ignorert i ViewPlugin.define) og har aldri virket. Med
+			// facetten hopper h/l og piltaster over skjulte merker + chips,
+			// og vim-modus (vimMoveByCharacters i cm6-ex.js) følger etter.
+			{
+				decorations: (v2) => v2.sett,
+				provide: (pl) => EditorView.atomicRanges.of((v2) => {
+					const inst = v2.plugin(pl);
+					return inst ? inst.atomic : Decoration.none;
+				})
+			}
 		);
 	}
 	const merkePlugin = lagMerkePlugin(hybrid);
