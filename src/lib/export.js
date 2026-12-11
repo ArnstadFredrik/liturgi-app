@@ -977,6 +977,20 @@ export function delPptSegs(segs, fs, opts = {}) {
 			break;
 		}
 	}
+	// sup-kohesivitet: et hevet versnummer ('1 ') hører til VERSLINJEN sin
+	// og må aldri stå alene på slutten av en slide — det flyttes foran
+	// verset sitt på neste slide (Jes 40: '2' alene nederst på et
+	// lysbilde mens verset begynte på den neste)
+	const erSupNr = (seg) => !!seg.sup && /\d/.test(seg.text) && seg.text.replace(/\s/g, '').length <= 4;
+	for (let i = sider.length - 1; i > 0; i--) {
+		const g = sider[i], f = sider[i - 1];
+		while (f.length) {
+			if (erSupNr(f.at(-1))) { g.unshift(f.pop()); continue; }
+			// nummer + f\u00f8lgende hvit/newline-seg flyttes som ett
+			if (f.length > 1 && erSupNr(f.at(-2)) && !f.at(-1).text.trim()) { g.unshift(f.pop()); g.unshift(f.pop()); continue; }
+			break;
+		}
+	}
 	// rolle-flyttingen kan etterlate TOMME grupper (rolle var alene i gruppen,
 	// innholdet flyttet til neste) — tomme grupper blir tomme slides (brukerrapport
 	// 3. søndag i advent 2026: blanke førsteslider) — kast dem
