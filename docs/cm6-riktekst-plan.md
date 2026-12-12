@@ -1,10 +1,16 @@
 # Plan: liturgimerker for riktekst-redigering (alternativ A)
 
-Status: **R1–R5 + §5 levert** (971eff7, e4d3760, 13.12.2026). Bakgrunn: brukerrapport cm6 — merker «fremdeles
-synlige», `{`/`*` navigerbare i vim. Beslutning: fortsette med md-merker som
-kilde (alternativ A); hybrid er et senere punkt.
-Punkter: §2 R1–R2 reveal-on-cursor ✔ · §3 vim evaluert — ferdig, ingen bryter nødvendig ✔ ·
-§4 hybrid-polering — venter på brukeren · §5 ryddMerketeKst + knapp ✔ · §6 flerlinje — dokumentert begrensning.
+Status: **R1–R5 + §5 levert** (971eff7, e4d3760), **justert etter Fredriks 5 krav 13.12**
+(a9434c6 og utover). Punktenes sluttilstand:
+- §2 reveal-on-cursor: hører hjemme i **HYBRID** (seleksjon ± 1 tegn åpner
+  konstruksjonen; dimmen dekker BARE merkene — teksten beholdes med sin
+  formatering). **WYSIWYG skjuler merkene helt** (også ved cursor, vim-off
+  ivaretas av atomicRanges + caret-snap) — redigering via verktøylinjen.
+- §3 vim: ferdig (h/l-hop + snap; ingen auto-hybrid-bryter nødvendig nå).
+- Verktøylinje: sticky under navigasjonen, flytende kort ved markert tekst,
+  Ferdig-knappen flyttet opp i verktøylinjen (visFerdig-styrte).
+- §4 hybrid-polering: lever med reveal-modellen — resten venter på brukeren.
+- §5 ryddMerketeKst + knapp ✔ · §6 flerlinje — dokumentert begrensning.
 
 ## 1. Hva researchen viser ( CM6-dok, forum, GitHub)
 
