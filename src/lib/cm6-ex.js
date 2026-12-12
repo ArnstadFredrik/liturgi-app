@@ -53,7 +53,10 @@ export function vimMoveByCharacters(view, head, motionArgs = {}) {
 		if (doc.lineAt(ny.head).number !== ln) break; // h/l forlater aldri linjen
 		let pos = ny.head;
 		for (let vokt = 0; vokt < 8; vokt++) {
-			const t = tokens.find((r) => (frem ? pos >= r.fra && pos < r.til : pos > r.fra && pos <= r.til));
+			// bakover: STRICTLY inside — pos == til er en lovlig posisjon rett
+			// etter merket (brukerrapport cm6: h fra teksten etter {{/r}} hoppet
+			// tilbake til merket). CM6s skipAtoms tar strictly-inside selv.
+			const t = tokens.find((r) => (frem ? pos >= r.fra && pos < r.til : pos > r.fra && pos < r.til));
 			if (!t) break;
 			pos = frem ? t.til : t.fra;
 		}

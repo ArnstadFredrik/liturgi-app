@@ -118,6 +118,13 @@ test('synlig {{/ML}}: h fra teksten rett etter merket hopper HELE tokenet', () =
 	assert.equal(pos.ch, 6, 'h fra 13 (rett etter }}) → 6 (merkets start), ikke 12/11/… inni merket');
 });
 
+test('bakover fra en lovlig posisjon ETTER « | »: ett tegn, ikke hopp til merket', () => {
+	const view = lagPlainView(VILL);
+	// 14 er første tegn av « | » — merket (6-13) er ikke der cursoren er
+	const pos = vimMoveByCharacters(view, { line: 0, ch: 14 }, { forward: false });
+	assert.equal(pos.ch, 13, 'h fra 14 → 13, IKKE til 6');
+});
+
 test('synlig merke: l landet INNI merket (klikk) hopper ut til slutten', () => {
 	const view = lagPlainView(VILL);
 	const pos = vimMoveByCharacters(view, { line: 0, ch: 9 }, { forward: true });

@@ -9,7 +9,7 @@
 	import { tick } from 'svelte';
 	import { litHtml } from '$lib/lit.js';
 	import { app, markDirty } from '$lib/store.svelte.js';
-	import { rolleMarkering } from '$lib/lit-widgets.js';
+	import { rolleMarkering, litHybridMerker } from '$lib/lit-widgets.js';
 	import LitCm from './LitCm.svelte';
 	import Cm6Verktoy from './Cm6Verktoy.svelte';
 	import { mdi } from './mdi.js';
@@ -77,31 +77,63 @@
 		const linjeSlutt = linjeSlutt0 === -1 ? v.length : linjeSlutt0;
 		const linje = v.slice(linjeStart, linjeSlutt);
 		let ny = v, nySel = { s, ev };
-		if (cmd === 'fett' || cmd === 'kursiv') {
-			const md = cmd === 'fett' ? '**' : '*';
-			// lit.js støtter ikke '***' (fett+kursiv samtidig): nekt å blande
-			const fettInntil = v.slice(s - 2, s) === '**' && v.slice(ev, ev + 2) === '**';
-			const kursivInntil = !fettInntil && v.slice(s - 1, s) === '*' && v.slice(ev, ev + 1) === '*';
-			if ((cmd === 'fett' && kursivInntil) || (cmd === 'kursiv' && fettInntil)) return;
-			// fet/kursiv er enkeltslinje-syntaks i lit.js: et flertlinjes-utvalg
-			// gir ødelagt syntax som verken vises eller eksporteres — nekt
-			if (v.slice(s, ev).includes('\n')) return;
-			if (v.slice(s - md.length, s) === md && v.slice(ev, ev + md.length) === md) {
-				ny = v.slice(0, s - md.length) + v.slice(s, ev) + v.slice(ev + md.length);
-				nySel = { s: s - md.length, ev: ev - md.length };
-			} else {
-				ny = v.slice(0, s) + md + v.slice(s, ev) + md + v.slice(ev);
-				nySel = { s: s + md.length, ev: ev + md.length };
+		if (cmd === 'fett' || cmd === 'kursiv' || cmd === 'hevet') {
+			const md = cmd === 'hevet' ? '^{' : cmd === 'fett' ? '**' : '*';
+			const sluttMd = cmd === 'hevet' ? '}' : md;
+			// CM6-seleksjonen kan lande I/ETTER skjulte områder ({{r}}, prefiks,
+			// linjeslutt-mapping) — clamp: s fremover ut, ev bakover ut
+			const skjulR = litHybridMerker(v, -1, true).filter((m) => m.klasse === 'lit-skjul').map((m) => ({ from: m.from, to: m.to }));
+			const utAv = (pos, frem) => {
+				for (let g = 0; g < 8; g++) {
+					const m = skjulR.find((r2) => pos > r2.from && pos < r2.to);
+					if (!m) break;
+					pos = frem ? m.to : m.from;
+				}
+				return pos;
+			};
+			const s2 = utAv(s, true), ev2 = utAv(ev, false);
+			// per-linje: lit.js md er enkeltslinje — hver linje pakkes for seg, med
+			// md INNENFOR skjulte wrappers/prefikser ({{r}}*indre*{{/r}},
+			// L/ML | *tekst*) — ellers renderes md-en aldri (brukerrapport cm6:
+			// kursiv på rollelinje ga rå * og * på linjen under).
+			const LS = v.lastIndexOf('\n', s2 - 1) + 1;
+			const LE0 = v.indexOf('\n', ev2);
+			const LE = LE0 === -1 ? v.length : LE0;
+			const linjer = v.slice(LS, LE).split('\n');
+			let off = LS;
+			const nyLinjer = [];
+			for (const l of linjer) {
+				const a = off, b = off + l.length;
+				off = b + 1; // '\n'
+				if (l.trim() === '' || b <= s2 || a >= ev2) { nyLinjer.push(l); continue; }
+				let fra = Math.max(a, s2), til = Math.min(b, ev2);
+				// md skal ligge INNENFOR skjulte wrappers: fra på/inni et skjul →
+				// etter det; til på/inni et skjul → før det (til == skjul-slutt =
+				// linjeslutt som er wrapper-slutt — md før {{/r}}, ellers rå *)
+				for (let g = 0; g < 8; g++) {
+					const m = skjulR.find((r2) => fra >= r2.from && fra < r2.to && !v.slice(r2.from, r2.to).startsWith('{{/'));
+					if (!m) break;
+					fra = m.to;
+				}
+				for (let g = 0; g < 8; g++) {
+					const m = skjulR.find((r2) => til > r2.from && til <= r2.to && v.slice(r2.from, r2.to).startsWith('{{/'));
+					if (!m) break;
+					til = m.from;
+				}
+				fra = Math.max(fra, a); til = Math.min(til, b);
+				if (fra >= til) { nyLinjer.push(l); continue; }
+				// eksisterende md rundt segmentet → toggle av
+				const eks = v.slice(fra - md.length, fra) === md && v.slice(til, til + sluttMd.length) === sluttMd;
+				if (eks) {
+					nyLinjer.push(v.slice(a, fra - md.length) + v.slice(fra, til) + v.slice(til + sluttMd.length, b));
+				} else {
+					nyLinjer.push(v.slice(a, fra) + md + v.slice(fra, til) + sluttMd + v.slice(til, b));
+				}
 			}
-		} else if (cmd === 'hevet') {
-			if (v.slice(s - 2, s) === '^{' && v.slice(ev, ev + 1) === '}') {
-				ny = v.slice(0, s - 2) + v.slice(s, ev) + v.slice(ev + 1);
-				nySel = { s: s - 2, ev: ev - 2 };
-			} else {
-				ny = v.slice(0, s) + '^{' + v.slice(s, ev) + '}' + v.slice(ev);
-				nySel = { s: s + 2, ev: ev + 2 };
-			}
-		} else if (cmd === 'liste') {
+			const nyBlokk = nyLinjer.join('\n');
+			ny = v.slice(0, LS) + nyBlokk + v.slice(LE);
+			nySel = { s: LS, ev: LS + nyBlokk.length };
+		} else if (cmd === 'rolle') {
 			// ny prefiks overtar gamle (editableTekst-mønsteret)
 			const PREF = /^(BIBELREF \| |FOTNOTE \| |@(?:COPYRIGHT|copyright|c)\b ?\|? ?|@NOTAT ?|- |)/;
 			const ren = linje.replace(PREF, '');

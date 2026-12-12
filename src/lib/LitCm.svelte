@@ -9,7 +9,7 @@
 	import { onMount, onDestroy } from 'svelte';
 	import { EditorView, keymap, lineNumbers, Decoration, ViewPlugin, WidgetType, drawSelection } from '@codemirror/view';
 	import { EditorState } from '@codemirror/state';
-	import { Compartment, RangeSetBuilder, Prec } from '@codemirror/state';
+	import { Compartment, RangeSetBuilder, Prec, ChangeSet } from '@codemirror/state';
 	import { defaultKeymap, history, historyKeymap, undo, redo } from '@codemirror/commands';
 	import { autocompletion } from '@codemirror/autocomplete';
 	import { litFulfor } from './cm6-fulfor.js';
@@ -105,7 +105,16 @@
 				// ny posisjon etter doc-endring kan havne inne i (forskjutte) skjul — løft også
 				const h2 = loeftUt(h, h);
 				const a2 = a === h ? h2 : loeftUt(a, a);
-				spec.selection = { anchor: a2, head: h2 };
+				// NB: spec.selection tolkes som NY-doc-koordinater (CM6 mapper den
+				// ikke gjennom changes) — map de gamle koordinatene selv, ellers
+				// havner cursoren feil sted etter erstatninger (brukerrapport cm6:
+				// cursor hoppet til linjen under innsatt tekst)
+				if (r.endret) {
+					const cs = ChangeSet.of(spec.changes, tr.startState.doc.length);
+					spec.selection = { anchor: cs.mapPos(a2, 1), head: cs.mapPos(h2, 1) };
+				} else {
+					spec.selection = { anchor: a2, head: h2 };
+				}
 			} else if (selFix) {
 				spec.selection = selFix;
 			}
