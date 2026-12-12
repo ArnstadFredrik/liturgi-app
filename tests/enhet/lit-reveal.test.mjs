@@ -31,9 +31,11 @@ test('utvalg inntil {{r}}: hele wrapperen revealed, rolle-mark finnes fortsatt',
 	assert.equal(skjulRanges(ut, TEKST).filter((s) => s === '{{r}}' || s === '{{/r}}').length, 0,
 		'ingen lit-skjul for wrapperne');
 	const rv = revealed(ut);
-	assert.equal(rv.length, 1, 'én revealed-mark');
-	assert.equal(TEKST.slice(rv[0].from, rv[0].to), '{{r}}L/ML |{{/r}}', 'hele konstruksjonen er enheten');
+	// KRAV 13.12: bare MARKENE dimmes — teksten (L/ML |) formateres riktig, aldri tonet ned
+	assert.deepEqual(rv.map((x) => TEKST.slice(x.from, x.to)), ['{{r}}', '{{/r}}'],
+		'begge wrapper-tokenene revealed hver for seg');
 	assert.ok(ut.some((x) => x.klasse === 'lit-rolle'), 'rolle-mark finnes fortsatt');
+	assert.ok(!rv.some((x) => TEKST.slice(x.from, x.to).includes('L/ML')), 'rolleteksten er ikke dimmet');
 });
 
 test('utvalg 2+ tegn unna: lit-skjul er tilbake', () => {
@@ -53,8 +55,9 @@ test('utvalg inntil én `*` i et par: BEGGE `*` revealed (paret er enheten)', ()
 	// første '*' av paret: off+6..off+8; sonen dekker begynnelsen
 	const ut = litHybridMerker(TEKST, -1, true, [{ from: off + 6, to: off + 9 }]);
 	const rv = revealed(ut);
-	assert.equal(rv.length, 1, 'én revealed-mark for hele paret');
-	assert.equal(TEKST.slice(rv[0].from, rv[0].to), '**med fet**', 'hele fet-konstruksjonen revealed');
+	assert.deepEqual(rv.map((x) => TEKST.slice(x.from, x.to)), ['**', '**'], 'begge **-tokenene revealed hver for seg');
+	assert.ok(ut.some((x) => x.klasse === 'lit-fet'), 'lit-fet innholdet beholdes');
+	assert.ok(!rv.some((x) => TEKST.slice(x.from, x.to).includes('med fet')), 'fet-teksten er ikke dimmet');
 	assert.ok(!skjulRanges(ut, TEKST).includes('**'), 'ingen **-skjul igjen');
 	assert.ok(ut.some((x) => x.klasse === 'lit-fet'), 'lit-fet innholdet beholdes');
 });

@@ -126,10 +126,12 @@ export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false, reveal 
 		const n = fra + '>' + til;
 		if (!vist.has(n)) { vist.add(n); ut.push({ from: fra, to: til, klasse: 'cm-md-revealed' }); }
 	};
-	// skjul(fra, til) = tokenet; kFra/kTil = konstruksjonen som avgjør reveal;
-	// dimFra/dimTil = hva som dimmes (hele paret, eller bare tokenet for prefikser)
-	const skjul = (fra, til, kFra = fra, kTil = til, dimFra = kFra, dimTil = kTil) => {
-		if (berorer(kFra, kTil)) visRa(dimFra, dimTil);
+	// skjul(fra, til) = tokenet; kFra/kTil = konstruksjonen som avgjør reveal.
+	// KRAV 13.12: dimmen dekker BARE merkene/tokenene — selve teksten inne i
+	// konstruksjonen skal aldri tones ned, bare formateres riktig (lit-rolle
+	// m.m. beholder sin stil; revealed-tokenene får cm-md-revealed).
+	const skjul = (fra, til, kFra = fra, kTil = til) => {
+		if (berorer(kFra, kTil)) visRa(fra, til);
 		else ut.push({ from: fra, to: til, klasse: 'lit-skjul' });
 	};
 	ut.push(...litMerker(tekst));
@@ -146,21 +148,21 @@ export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false, reveal 
 			if (ch) ut.push(ch);
 			// overskrift: '#'-prefixet skjules, teksten beholder lit-overskrift
 			const om = linje.match(/^\s{0,3}#{1,6}\s/);
-			if (om) skjul(off, off + om[0].length, off, slutt, off, off + om[0].length);
+			if (om) skjul(off, off + om[0].length, off, slutt);
 			// WYSIWYG: semantiske prefikser skjules — verdien beholder fargen
 		if (wysiwyg) {
 			const bm = linje.match(/^\s*BIBELREF \| /);
-			if (bm) skjul(off, off + bm[0].length, off, slutt, off, off + bm[0].length);
+			if (bm) skjul(off, off + bm[0].length, off, slutt);
 			const fm = linje.match(/^\s*FOTNOTE \| /);
-			if (fm) skjul(off, off + fm[0].length, off, slutt, off, off + fm[0].length);
+			if (fm) skjul(off, off + fm[0].length, off, slutt);
 			const nm = linje.match(/^\s*@(?:NOTAT|n)\b ?\|? ?/);
-			if (nm) skjul(off, off + nm[0].length, off, slutt, off, off + nm[0].length);
+			if (nm) skjul(off, off + nm[0].length, off, slutt);
 			const cm = linje.match(/^\s*@(?:COPYRIGHT|copyright|c)\b ?\|? ?/);
-			if (cm) skjul(off, off + cm[0].length, off, slutt, off, off + cm[0].length);
+			if (cm) skjul(off, off + cm[0].length, off, slutt);
 			const rm = linje.match(/^\s*(?:Prek|L\/ML|ML\/L|L\/M|KA\/L|ML|KA|L|K|M|A|P)(\s*\|\s?)/);
-			if (rm) skjul(off, off + rm[0].length, off, slutt, off, off + rm[0].length);
+			if (rm) skjul(off, off + rm[0].length, off, slutt);
 			const lm = linje.match(/^\s{0,4}(?:-|–|\*|\d+[.)])\s/);
-			if (lm) skjul(off, off + lm[0].length, off, slutt, off, off + lm[0].length);
+			if (lm) skjul(off, off + lm[0].length, off, slutt);
 		}
 		// refreng-tokens {{refreng}} / {{/refreng}} skjules helt
 			const rm = linje.match(/^\s*\{\{\s*(\/?)\s*refreng\s*\}\}\s*$/);
@@ -182,7 +184,7 @@ export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false, reveal 
 			}
 			// rolle-innpakninger: skjul wrappers, stil det indre (konstr = hele {{r}}…{{/r}})
 			for (const m of litRolleSpans(linje, off)) {
-				if (m.klasse === 'lit-skjul' && berorer(m.konstr.fra, m.konstr.til)) visRa(m.konstr.fra, m.konstr.til);
+				if (m.klasse === 'lit-skjul' && berorer(m.konstr.fra, m.konstr.til)) visRa(m.from, m.to);
 				else ut.push(m);
 			}
 			// hevet vers: skjul '^{' og '}', stil innholdet lit-sup

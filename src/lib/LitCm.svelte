@@ -68,8 +68,14 @@
 		return EditorState.transactionFilter.of((tr) => {
 			if (!tr.docChanged && !tr.selection) return tr;
 			const tekst = tr.startState.doc.toString();
-			const aktive = hybridModus ? tr.startState.doc.lineAt(tr.startState.selection.main.head).number - 1 : -1;
-			const skjul = litHybridMerker(tekst, hybridModus ? aktive : -1, !hybridModus)
+			// HYBRID: cursor får stå på REVEALED tokens (raw-teksten er redigerbar
+			// der) — snap-filtret bruker samme reveal-sone som bygg() (seleksjonen
+			// ± 1). WYSIWYG: merkene er alltid skjult — cursor løftes alltid ut.
+			const s0 = (tr.selection || tr.startState.selection).main;
+			const reveal = hybridModus
+				? [{ from: Math.max(0, s0.from - 1), to: Math.min(tekst.length, s0.to + 1) }]
+				: null;
+			const skjul = litHybridMerker(tekst, -1, true, reveal)
 				.filter((m) => m.klasse === 'lit-skjul').map((m) => ({ from: m.from, to: m.to }));
 			if (!skjul.length) return tr;
 			// markør inne i skjult område → ut til kanten i bevegelsesretningen
@@ -134,14 +140,17 @@
 	}
 	function bygg(state, hybridModus) {
 		const sel = state.selection.main;
-		const aktivLinje = hybridModus ? state.doc.lineAt(sel.head).number - 1 : -1;
 		const tekst = state.doc.toString();
-		// fase 9: WYSIWYG (hybridModus=false) skjuler syntaks + prefikser p
-		// ALLE linjer; hybrid (true) viser rå syntaks på markørlinjen—Obsidian-modell.
-		// R2 (reveal-on-cursor): wysiwyg sender seleksjonen ± 1 tegn som reveal-
-		// sone — konstruksjoner den berører vises rå + dimmet i stedet for skjult.
-		const reveal = hybridModus ? null : [{ from: Math.max(0, sel.from - 1), to: Math.min(tekst.length, sel.to + 1) }];
-		const nm = hybridModus ? litHybridMerker(tekst, aktivLinje, false) : litHybridMerker(tekst, -1, true, reveal);
+		// fase 9 → KRAV 13.12: ROLLENE har byttet plass.
+		// WYSIWYG (riktekst): merkene skjules HELT — ingen cursor-reveal
+		// (redigering går via verktøylinjen; caret-snap holder markøren på
+		// synlig tekst, vim-off ivaretas av atomicRanges + snap).
+		// HYBRID: reveal-on-cursor med nedtonede merker — konstruksjoner
+		// seleksjonen berører vises rå (merker dimmet, tekst uendret stil).
+		const reveal = hybridModus
+			? [{ from: Math.max(0, sel.from - 1), to: Math.min(tekst.length, sel.to + 1) }]
+			: null;
+		const nm = litHybridMerker(tekst, -1, true, reveal);
 // NB: Decoration.set(arr, true) tillater overlapping; RangeSetBuilder
 		// kastet for linjenivå-mark (@NOTAT/BIBELREF-linjer) + innvendige skjul
 		// (try/catch tyste og klippet skjul-dekorene — derav synlige merker).
