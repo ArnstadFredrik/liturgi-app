@@ -86,7 +86,10 @@
 			if (tr.selection) {
 				const gammel = tr.startState.selection.main.head;
 				const h = loeftUt(tr.selection.main.head, gammel);
-				const a = loeftUt(tr.selection.main.anchor, tr.selection.main.anchor);
+				// TOMT valg skal forbli tomt: anchor = head. Snapper de hver for
+				// seg blir et markørvalg et OMRÅDE — replit-vim tolker det som
+				// visual mode (brukerrapport: w/e/b «skifter til visual mode»).
+				const a = tr.selection.main.anchor === tr.selection.main.head ? h : loeftUt(tr.selection.main.anchor, tr.selection.main.anchor);
 				if (h !== tr.selection.main.head || a !== tr.selection.main.anchor) selFix = { anchor: a, head: h };
 			}
 			if (!tr.docChanged) return selFix ? { selection: selFix } : tr;
@@ -101,7 +104,7 @@
 				if (!r.endret) { h = tr.selection.main.head; a = tr.selection.main.anchor; }
 				// ny posisjon etter doc-endring kan havne inne i (forskjutte) skjul — løft også
 				const h2 = loeftUt(h, h);
-				const a2 = loeftUt(a, a);
+				const a2 = a === h ? h2 : loeftUt(a, a);
 				spec.selection = { anchor: a2, head: h2 };
 			} else if (selFix) {
 				spec.selection = selFix;
