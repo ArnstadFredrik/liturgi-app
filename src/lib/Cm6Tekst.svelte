@@ -283,7 +283,8 @@
 		}}
 	>
 		{#if !hybrid}
-			<Cm6Verktoy knapper={visKnapper} />
+			<!-- KRAV 13.12: sticky under navigasjonen; flytende kort ved markert tekst; Ferdig i verktøylinjen -->
+			<Cm6Verktoy knapper={visKnapper} flyt={selInfo.s !== selInfo.e} ferdig={visFerdig ? done : null} />
 		{/if}
 		{#if ryddFunn}
 			<div class="cmt-rydd" role="dialog" aria-label="Rydd markører">
@@ -311,11 +312,6 @@
 		onAvslutt={done}
 		onSel={taImotSel}
 	/>
-		{#if visFerdig}
-			<div class="cmt-ferdig">
-				<button class="primary" onclick={done}>Ferdig</button>
-			</div>
-		{/if}
 	</div>
 {:else}
 	<div class={cls} onclick={start}>
@@ -336,7 +332,6 @@
 		font-family: Georgia, serif;
 	}
 	.cmt-instr { padding: 4px 8px; }
-	.cmt-ferdig { display: flex; justify-content: flex-end; }
 	.cmt-rydd {
 		border: 1px solid var(--border);
 		border-radius: 8px;

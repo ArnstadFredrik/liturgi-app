@@ -1,12 +1,14 @@
 <script>
 	/** Cm6Verktoy — verktøylinje for WYSIWYG-modus (fase 9.2): knapper
 	 *  som formaterer teksten via md-rails rundt seleksjonen. Assistenter
-	 *  kommer fra forelderen (Cm6Tekst) som driver CM6 via cmApi(). */
-	let { knapper = [] } = $props();
+	 *  kommer fra forelderen (Cm6Tekst) som driver CM6 via cmApi().
+	 *  KRAV 13.12: sticky under navigasjonen; «flyt» = markert tekst →
+	 *  floating-stil (hevet kort); «ferdig» flytter Ferdig opp i linjen. */
+	let { knapper = [], flyt = false, ferdig = null } = $props();
 	import { mdi } from './mdi.js';
 </script>
 
-<div class="cmt-verktoey" role="toolbar">
+<div class="cmt-verktoey" class:flyt role="toolbar">
 	{#each knapper as k (k.id)}
 		<button
 			class="cmt-b {k.ettet ? 'cmt-b-ok' : 'cmt-b-b'}"
@@ -15,6 +17,9 @@
 			onclick={() => k.handling()}
 		>{@html k.ikon || k.etikett}</button>
 	{/each}
+	{#if ferdig}
+		<button class="cmt-b cmt-b-ferdig" title="Ferdig (lukk redigering)" onclick={ferdig}>{@html mdi('check', 15)}</button>
+	{/if}
 </div>
 
 <style>
@@ -34,6 +39,12 @@
 		background: var(--panel2, #f6f1e7);
 		border-radius: 8px 8px 0 0;
 	}
+	/* KRAV 13.12: markert tekst → verktøylinjen dukker opp som flytende kort */
+	.cmt-verktoey.flyt {
+		border: 1px solid var(--border);
+		border-radius: 8px;
+		box-shadow: 0 3px 12px rgba(0, 0, 0, 0.18);
+	}
 	.cmt-b {
 		border: 1px solid var(--border);
 		background: var(--panel2);
@@ -45,4 +56,13 @@
 	}
 	.cmt-b:hover { background: var(--hoyre, #efe8da); }
 	.cmt-b.on { border-color: #c0392b; color: #c0392b; font-weight: 700; }
+	/* Ferdig ligger i verktøylinjen (KRAV 13.12), skjøvet til høyre */
+	.cmt-b-ferdig {
+		margin-left: auto;
+		background: #c0392b;
+		border-color: #c0392b;
+		color: #fff;
+		font-weight: 700;
+	}
+	.cmt-b-ferdig:hover { background: #a93226; }
 </style>
