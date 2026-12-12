@@ -286,6 +286,23 @@ export function justerMotSkjul(tekst, endringer, skjul) {
 						endret = true;
 						stabil = false;
 					}
+					// ERSTATNING ved grensen: en ikke-tom endring som starter
+					// nøyaktig ved en ÅPNINGs slutt (eller slutter ved en LUKKINGs
+					// start) etterlater ellers en foreldreløs wrapper — {{r}}d
+					// (brukerrapport cm6: erstattet rollemerket tekst, åpningstag
+					// ble liggende som rå tekst). Svelg markøren med i endringen.
+					// (Tom innsetting er håndtert av justerPos over; denne grenen
+					// er bare for ikke-tomme endringer.)
+					else if (c.from === m.to && skjulType(tekst, m) === 'aapning') {
+						c.from = m.from;
+						endret = true;
+						stabil = false;
+					}
+					else if (c.to === m.from && skjulType(tekst, m) === 'lukking') {
+						c.to = m.to;
+						endret = true;
+						stabil = false;
+					}
 				}
 			}
 		}
