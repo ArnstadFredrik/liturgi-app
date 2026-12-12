@@ -106,12 +106,15 @@ const fm = await window.liturgi.dbGet('forbModul');
 			cm6Modus = app.cm6Modus = (c6?.value ?? '1') === '1';
 			const c6h = await window.liturgi.dbGet('cm6Hybrid');
 			cm6Hybrid = app.cm6Hybrid = (c6h?.value ?? '1') === '1';
+			const vft = await window.liturgi.dbGet('cm6VerktoyFlytende');
+			cm6VerktoyFlytende = app.cm6VerktoyFlytende = (vft?.value ?? '0') === '1';
 	});
 
 
 let cm6Modus = $state(true);
 let cm6Hybrid = $state(false);
 let vimModus = $state(true);
+let cm6VerktoyFlytende = $state(false);
 
 	function settVim(v) {
 		vimModus = v;
@@ -130,6 +133,12 @@ let vimModus = $state(true);
 		cm6Hybrid = v;
 		app.cm6Hybrid = v;
 		window.liturgi.dbSet('cm6Hybrid', v ? '1' : '0').catch(() => {});
+	}
+
+	function settCm6VerktoyFlytende(v) {
+		cm6VerktoyFlytende = v;
+		app.cm6VerktoyFlytende = v;
+		window.liturgi.dbSet('cm6VerktoyFlytende', v ? '1' : '0').catch(() => {});
 	}
 
 	function settForbModul(v) {
@@ -425,6 +434,15 @@ let vimModus = $state(true);
 					</div>
 					<button class="inn-handling" class:av={!cm6Hybrid || !cm6Modus} disabled={!cm6Modus} onclick={() => settCm6Hybrid(!cm6Hybrid)}>
 						{cm6Hybrid ? 'På' : 'Av'}
+					</button>
+				</div>
+				<div class="inn-rad">
+					<div class="inn-rad-tekst">
+						<div class="inn-rad-tittel">Flytende verktøylinje</div>
+						<div class="inn-rad-beskriv">Fast: verktøylinjen ligger i toppen av redigeringsboksen og kleber der (forsvinner aldri ut av vinduet). Flytende: ingen verktøylinje i toppen — den dukker opp ved siden av markert tekst. Krever CM6.</div>
+					</div>
+					<button class="inn-handling" class:av={!cm6Modus} disabled={!cm6Modus} onclick={() => settCm6VerktoyFlytende(!cm6VerktoyFlytende)}>
+						{cm6VerktoyFlytende ? 'Flytende' : 'Fast'}
 					</button>
 				</div>
 			{/if}

@@ -25,8 +25,8 @@
 <style>
 	.cmt-verktoey {
 		display: flex;
-		gap: 4px;
-		padding: 4px 6px;
+		gap: 6px;
+		padding: 8px 10px;
 		border-bottom: 1px solid var(--border);
 		flex-wrap: wrap;
 		/* flytende ved lange tekstledd: følger med i visningen så lenge
@@ -50,7 +50,7 @@
 		background: var(--panel2);
 		color: var(--text);
 		border-radius: 6px;
-		padding: 2px 8px;
+		padding: 4px 9px;
 		font-size: 12px;
 		cursor: pointer;
 	}

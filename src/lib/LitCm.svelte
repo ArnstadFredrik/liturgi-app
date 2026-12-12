@@ -270,7 +270,21 @@
 			// verktøylinjen: angre/gjør igjen (CM6-historikk, vim-kompatibel)
 			angre: () => { try { undo(view); view.focus(); } catch {} },
 			gjoerIgjen: () => { try { redo(view); view.focus(); } catch {} },
-		};
+			// flytende verktøylinje: viewport-koordinater for seleksjonen
+			koord: () => {
+				try {
+					const m = view.state.selection.main;
+					const a = view.coordsAtPos(Math.min(m.from, view.state.doc.length));
+					const b = view.coordsAtPos(Math.min(m.to, view.state.doc.length));
+					return {
+						top: Math.min(a.top, b.top),
+						bottom: Math.max(a.bottom, b.bottom),
+						left: Math.min(a.left, b.left),
+						right: Math.max(a.right, b.right),
+					};
+				} catch { return null; }
+			},
+			};
 	}
 
 	onDestroy(() => { try { vert && vert.removeEventListener('keydown', fangKolon, true); } catch {} try { view && !view.isDestroyed && view.destroy(); } catch {} view = null; });

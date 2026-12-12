@@ -270,10 +270,39 @@
 		markDirty();
 	}
 	api.done = done;
+
+	// KRAV 13.12 (nr 2): fast eller flytende verktøylinje (appinnstilling).
+	// Fast: verktøylinjen i toppen av boksen, sticky (aldri ut av vinduet).
+	// Flytende: ingen topp-linje — verktøylinjen dukker opp ved siden av
+	// markert tekst (posisjon fra cmApi().koord(), relativ til boksen).
+	const flytende = $derived(app.cm6VerktoyFlytende);
+	let vert = $state(null);
+	let flytPos = $state(null);
+	const harUtvalg = $derived(selInfo.s !== selInfo.e);
+	function oppdaterFlytPos() {
+		if (!flytende || !harUtvalg || !vert) { flytPos = null; return; }
+		try {
+			const api2 = cm6ref && cm6ref.cmApi ? cm6ref.cmApi() : null;
+			const k = api2 && api2.koord ? api2.koord() : null;
+			if (!k) { flytPos = null; return; }
+			const boks = vert.getBoundingClientRect();
+			// over utvalget hvis det er plass, ellers under; klemmes inne i boksen
+			let top = k.top - boks.top - 40;
+			if (top < 0) top = Math.min(k.bottom - boks.top + 4, boks.height - 40);
+			const left = Math.max(0, Math.min(k.left - boks.left, boks.width - 260));
+			flytPos = { top, left };
+		} catch { flytPos = null; }
+	}
+	$effect(() => {
+		// reager på utvalgsendringer og modusbytter
+		void selInfo.s; void selInfo.e; void flytende; void rediger;
+		oppdaterFlytPos();
+	});
 </script>
 
 {#if rediger}
 	<div class="cmt-vert" class:cmt-instr={kind === 'instr'}
+		bind:this={vert}
 		onkeydown={(e) => {
 			// snarveier (fase 9.3): mod+B / mod+I
 			if ((e.metaKey || e.ctrlKey) && !e.shiftKey && (e.key === 'b' || e.key === 'i')) {
@@ -282,9 +311,15 @@
 			}
 		}}
 	>
-		{#if !hybrid}
-			<!-- KRAV 13.12: sticky under navigasjonen; flytende kort ved markert tekst; Ferdig i verktøylinjen -->
-			<Cm6Verktoy knapper={visKnapper} flyt={selInfo.s !== selInfo.e} ferdig={visFerdig ? done : null} />
+		{#if !hybrid && !flytende}
+			<!-- FAST: verktøylinjen i toppen av boksen, sticky (forsvinner aldri ut av vinduet) -->
+			<Cm6Verktoy knapper={visKnapper} ferdig={visFerdig ? done : null} />
+		{/if}
+		{#if !hybrid && flytende && harUtvalg && flytPos}
+			<!-- FLYTENDE: ingen topp-linje — verktøylinjen ved siden av markert tekst -->
+			<div class="cmt-flyt" style="top:{flytPos.top}px; left:{flytPos.left}px;">
+				<Cm6Verktoy knapper={visKnapper} flyt={true} ferdig={visFerdig ? done : null} />
+			</div>
 		{/if}
 		{#if ryddFunn}
 			<div class="cmt-rydd" role="dialog" aria-label="Rydd markører">
@@ -314,7 +349,10 @@
 	/>
 	</div>
 {:else}
-	<div class={cls} onclick={start}>
+	<!-- KRAV 13.12 (nr 3): visningen har SAMME boks-metrikk som cmt-vert
+	     (transparent kant + samme luft) så teksten ikke «hopper» ved
+	     aktiv/deaktiv redigering -->
+	<div class="{cls} cmt-vis" onclick={start}>
 		{#if value}
 			{#if kind === 'etikett'}{@html value}{:else}{@html litHtml(value)}{/if}
 		{:else}
@@ -332,6 +370,25 @@
 		font-family: Georgia, serif;
 	}
 	.cmt-instr { padding: 4px 8px; }
+	/* Krav 13.12 (nr 3): visning og redigeringsboks deler metrikk —
+	   transparent kant + samme luft som .cmt-vert gir null hopp */
+	.cmt-vis {
+		border: 1px solid transparent;
+		border-radius: 8px;
+		padding: 4px 8px;
+	}
+	/* editor-innholdet skal fylle likt: CM6s egen vertikal-luft nullstilles
+	   (boksen har allerede sin luft); .cm-line har 6px venstre-padding i CM6
+	   som displayet ikke har — begge nullstilles mot .lit-text-metrikken */
+	.cmt-vert :global(.cm-content) { padding: 0; }
+	.cmt-vert :global(.cm-line) { padding: 0; }
+	/* KRAV 13.12 (nr 2): flytende verktøylinje posisjonert i boksen */
+	.cmt-vert { position: relative; }
+	.cmt-flyt {
+		position: absolute;
+		z-index: 20;
+		max-width: 100%;
+	}
 	.cmt-rydd {
 		border: 1px solid var(--border);
 		border-radius: 8px;
