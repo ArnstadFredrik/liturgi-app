@@ -360,3 +360,52 @@ export function rolleMarkering(v, s, ev) {
 	const ren = v.slice(fra, til).replace(/\{\{\s*\/?\s*r\s*\}\}/g, '');
 	return { tekst: '{{r}}' + ren + '{{/r}}', selStart: fra + 5, selSlutt: fra + 5 + ren.length, fra, til };
 }
+
+/** Rydding av enslige merker (plan §5, docs/cm6-riktekst-plan.md): finner
+ *  * / ** / ^{-tokens som ikke inngår i et gyldig par på linjen, og
+ *  {{r}}-wrappers uten motsvarighet («ødelagte rester» — kilden til
+ *  «merker fremdeles synlige»). Skal ALDRI kjøres automatisk: UI-en viser
+ *  funnene og brukeren godkjenner. Returneres per funn: {fra, til, txt,
+ *  type} — fiks = slette fra..til. Renter i dokumentrekkefølge. */
+export function ryddMerketeKst(tekst) {
+	const funn = [];
+	if (!tekst) return funn;
+	let off = 0;
+	for (const linje of tekst.split('\n')) {
+		const tokens = [];
+		for (const m of linje.matchAll(/\{\{\s*r\s*\}\}|\{\{\s*\/\s*r\s*\}\}|\*\*|\*|\^\{/g)) {
+			const t = m[0].startsWith('{{') ? (m[0].includes('/') ? 'lukk-wrapper' : 'apen-wrapper')
+				: m[0] === '**' ? 'fet' : m[0] === '^{' ? 'sup' : 'kursiv';
+			tokens.push({ type: t, fra: off + m.index, til: off + m.index + m[0].length, txt: m[0] });
+		}
+		// par opp per kategori (i rekkefølge); restene er funn
+		for (const kat of ['apen-wrapper', 'fet', 'kursiv', 'sup']) {
+			if (kat === 'sup') {
+				// ^{ pares med en } ETTERPÅ på linjen (innholdet kan ikke inneholde })
+				for (const t of tokens) {
+					if (t.type !== 'sup') continue;
+					if (!linje.slice(t.til - off).includes('}'))
+						funn.push({ fra: t.fra, til: t.til, txt: t.txt, type: 'enslig-^{' });
+				}
+				continue;
+			}
+			let venter = null;
+			for (const t of tokens) {
+				if (kat === 'apen-wrapper') {
+					if (t.type === 'apen-wrapper') venter = t;
+					else if (t.type === 'lukk-wrapper' && venter) venter = null; // gyldig par
+					else if (t.type === 'lukk-wrapper') funn.push({ fra: t.fra, til: t.til, txt: t.txt, type: 'wrapper-uten-apning' });
+				} else if (t.type === kat) {
+					if (!venter) venter = t;
+					else venter = null; // gyldig par
+				}
+			}
+			if (venter) {
+				const type = kat === 'apen-wrapper' ? 'wrapper-uten-lukking' : 'enslig-' + (kat === 'fet' ? '**' : '*');
+				funn.push({ fra: venter.fra, til: venter.til, txt: venter.txt, type });
+			}
+		}
+		off += linje.length + 1;
+	}
+	return funn.sort((a, b) => a.fra - b.fra);
+}

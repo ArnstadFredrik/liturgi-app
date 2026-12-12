@@ -9,7 +9,7 @@
 	import { tick } from 'svelte';
 	import { litHtml } from '$lib/lit.js';
 	import { app, markDirty } from '$lib/store.svelte.js';
-	import { rolleMarkering, litHybridMerker } from '$lib/lit-widgets.js';
+	import { rolleMarkering, litHybridMerker, ryddMerketeKst } from '$lib/lit-widgets.js';
 	import LitCm from './LitCm.svelte';
 	import Cm6Verktoy from './Cm6Verktoy.svelte';
 	import { mdi } from './mdi.js';
@@ -240,7 +240,29 @@
 		{ id: 'copyright', on: false, ikon: mdi('copyright', 15), tittel: 'Salmeinfo (© @COPYRIGHT | )', handling: () => verktoy('copyright') },
 		{ id: 'angre', on: false, ikon: mdi('undo', 15), tittel: 'Angre', handling: () => verktoy('angre') },
 		{ id: 'gjoerIgjen', on: false, ikon: mdi('redo', 15), tittel: 'Gjør igjen', handling: () => verktoy('gjoerIgjen') },
+		{ id: 'rydd', on: false, ikon: mdi('format-list-checks', 15), tittel: 'Rydd markører (enslige * / ** / ^{ og ødelagte {{r}}-wrappers)', handling: aapneRydd },
 	]);
+
+	// Rydd markører (plan §5): knappen vises KUN når det finnes enslige
+	// merker i teksten; aldri automatisk rydding — dialog med per-funn valg.
+	let ryddFunn = $state(null);
+	const ryddTilgjengelig = $derived(rediger && ryddMerketeKst(value).length > 0);
+	const visKnapper = $derived(ryddTilgjengelig || ryddFunn ? knapper : knapper.filter((k) => k.id !== 'rydd'));
+	function aapneRydd() {
+		ryddFunn = ryddMerketeKst(value).map((f) => ({ ...f, valgt: true }));
+	}
+	function utfoerRydd() {
+		const valgte = ryddFunn.filter((f) => f.valgt).sort((a, b) => b.fra - a.fra);
+		if (valgte.length) {
+			let v = value;
+			for (const f of valgte) v = v.slice(0, f.fra) + v.slice(f.til);
+			const nySel = Math.min(...valgte.map((f) => f.fra));
+			api.settVer(v);
+			api.settSel(nySel, nySel);
+			markDirty();
+		}
+		ryddFunn = null;
+	}
 
 	function done() {
 		rediger = false;
@@ -261,7 +283,23 @@
 		}}
 	>
 		{#if !hybrid}
-			<Cm6Verktoy knapper={knapper} />
+			<Cm6Verktoy knapper={visKnapper} />
+		{/if}
+		{#if ryddFunn}
+			<div class="cmt-rydd" role="dialog" aria-label="Rydd markører">
+				<div class="cmt-rydd-tittel">Rydd markører — {ryddFunn.length} funn</div>
+				{#each ryddFunn as f (f.fra)}
+					<label class="cmt-rydd-rad">
+						<input type="checkbox" bind:checked={f.valgt} />
+						<code>{f.txt}</code>
+						<span>{f.type}</span>
+					</label>
+				{/each}
+				<div class="cmt-rydd-knapper">
+					<button class="primary" onclick={utfoerRydd}>Rydd valgte</button>
+					<button onclick={() => (ryddFunn = null)}>Avbryt</button>
+				</div>
+			</div>
 		{/if}
 		<LitCm
 		bind:this={cm6ref}
@@ -299,4 +337,16 @@
 	}
 	.cmt-instr { padding: 4px 8px; }
 	.cmt-ferdig { display: flex; justify-content: flex-end; }
+	.cmt-rydd {
+		border: 1px solid var(--border);
+		border-radius: 8px;
+		padding: 8px 10px;
+		margin: 6px 0;
+		background: var(--panel2, #fff);
+		font-family: Georgia, serif;
+	}
+	.cmt-rydd-tittel { font-weight: 700; margin-bottom: 4px; }
+	.cmt-rydd-rad { display: flex; gap: 6px; align-items: center; font-size: 12.5px; }
+	.cmt-rydd-rad code { background: rgba(192, 57, 43, 0.08); padding: 0 4px; border-radius: 4px; }
+	.cmt-rydd-knapper { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
 </style>
