@@ -1,8 +1,10 @@
 # Plan: liturgimerker for riktekst-redigering (alternativ A)
 
-Status: utkast 12.12.2026. Bakgrunn: brukerrapport cm6 — merker «fremdeles
+Status: **R1–R5 + §5 levert** (971eff7, e4d3760, 13.12.2026). Bakgrunn: brukerrapport cm6 — merker «fremdeles
 synlige», `{`/`*` navigerbare i vim. Beslutning: fortsette med md-merker som
 kilde (alternativ A); hybrid er et senere punkt.
+Punkter: §2 R1–R2 reveal-on-cursor ✔ · §3 vim evaluert — ferdig, ingen bryter nødvendig ✔ ·
+§4 hybrid-polering — venter på brukeren · §5 ryddMerketeKst + knapp ✔ · §6 flerlinje — dokumentert begrensning.
 
 ## 1. Hva researchen viser ( CM6-dok, forum, GitHub)
 
