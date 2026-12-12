@@ -67,7 +67,6 @@
 	 *  og bytter linjeprefikser — via LitCm sin cmApi. */
 	function verktoy(cmd) {
 		const api = cm6ref && cm6ref.cmApi ? cm6ref.cmApi() : null;
-		console.log('[verktoy] cmd=' + cmd + ' api=' + !!api + ' sel=' + JSON.stringify(api ? api.sel() : null));
 		if (!api) return;
 		const v = api.ver();
 		const q = api.sel();
@@ -121,6 +120,26 @@
 					til = m.from;
 				}
 				fra = Math.max(fra, a); til = Math.min(til, b);
+				// md-rails må ikke splitte en {{r}}…{{/r}}-wrapper (brukerrapport cm6:
+				// {{r}}M |{{/r}} Menighetssvar med hel linje valgt ga {{r}}*M |{{/r}} …*).
+				// Segmentet dekker wrapperen helt → md inni; starter inni men går
+				// forbi lukket → md etter wrapperen; slutter inni → md inni.
+				const finnWrapper = (pos) => {
+					for (const w2 of skjulR) {
+						if (v.slice(w2.from, w2.to).startsWith('{{/')) continue;
+						const l2 = skjulR.find((r3) => r3.from >= w2.to && v.slice(r3.from, r3.to).startsWith('{{/'));
+						if (l2 && pos >= w2.from && pos <= l2.to) return { a: w2, l: l2 };
+					}
+					return null;
+				};
+				const wFra = finnWrapper(fra);
+				if (wFra && til > wFra.l.from) {
+					if (fra <= wFra.a.from) { fra = wFra.a.to; til = Math.min(til, wFra.l.from); }
+					else fra = wFra.l.to;
+				} else if (!wFra) {
+					const wTil = finnWrapper(til);
+					if (wTil && fra < wTil.a.from && til >= wTil.a.to) { fra = wTil.a.to; til = Math.min(til, wTil.l.from); }
+				}
 				if (fra >= til) { nyLinjer.push(l); continue; }
 				// eksisterende md rundt segmentet → toggle av
 				const eks = v.slice(fra - md.length, fra) === md && v.slice(til, til + sluttMd.length) === sluttMd;
