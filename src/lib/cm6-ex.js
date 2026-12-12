@@ -40,11 +40,24 @@ export function vimMoveByCharacters(view, head, motionArgs = {}) {
 		linje.from + Math.min(Math.max(head.ch, 0), linje.length),
 		frem ? 1 : -1
 	);
+	// {{…}}-merker er atomiske for h/l OGSÅ når de er SYNLIGE (hybrid-modusens
+	// aktive linje, villfanget {{/ML}} o.l.): hele tokenet hoppes over i
+	// bevegelsesretningen. Linje-lokalt ([^{}\n]) — h/l forlater aldri linjen.
+	const tokens = [...linje.text.matchAll(/\{\{[^{}\n]*\}\}/g)].map((m) => ({
+		fra: linje.from + m.index,
+		til: linje.from + m.index + m[0].length,
+	}));
 	for (let i = 0; i < repeat; i++) {
 		const ny = view.moveByChar(cur, frem);
 		if (ny.head === cur.head) break; // dokumentets kant
 		if (doc.lineAt(ny.head).number !== ln) break; // h/l forlater aldri linjen
-		cur = ny;
+		let pos = ny.head;
+		for (let vokt = 0; vokt < 8; vokt++) {
+			const t = tokens.find((r) => (frem ? pos >= r.fra && pos < r.til : pos > r.fra && pos <= r.til));
+			if (!t) break;
+			pos = frem ? t.til : t.fra;
+		}
+		cur = EditorSelection.cursor(pos, frem ? 1 : -1);
 	}
 	const slutt = doc.lineAt(cur.head);
 	return { line: slutt.number - 1, ch: cur.head - slutt.from };

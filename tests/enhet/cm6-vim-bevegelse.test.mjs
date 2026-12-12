@@ -85,3 +85,58 @@ test('h/l forlater aldri linjen', () => {
 	assert.equal(pos2.line, 0);
 	assert.equal(pos2.ch, 6);
 });
+
+// ---- SYNLIGE merker (hybrid aktive linje, villfanget {{/ML}}): ingen
+// atomicRanges her — bevegelsen selv må hoppe over {{…}}-tokenet. ----
+
+/** Plain view: moveByChar ÉN tegnposisjon, ingen atom-hopping (som den
+ *  ekte EditorView.moveByChar når merket ikke er i atomicRanges). */
+function lagPlainView(tekst) {
+	const state = EditorState.create({ doc: tekst });
+	return {
+		state,
+		moveByChar(start, forward) {
+			let pos = start.head + (forward ? 1 : -1);
+			pos = Math.max(0, Math.min(tekst.length, pos));
+			return EditorSelection.cursor(pos, forward ? 1 : -1);
+		},
+	};
+}
+
+const VILL = 'Intro {{/ML}} | Kjære menighet.';
+// posisjoner: 0-5 'Intro', 6-13 '{{/ML}}', 14-16 ' | ', 16+ tekst
+
+test('synlig {{/ML}}: l fra merkets start hopper HELE tokenet', () => {
+	const view = lagPlainView(VILL);
+	const pos = vimMoveByCharacters(view, { line: 0, ch: 6 }, { forward: true });
+	assert.equal(pos.ch, 13, 'l fra 6 → 13 (etter }}), ikke 7/8/… inni merket');
+});
+
+test('synlig {{/ML}}: h fra teksten rett etter merket hopper HELE tokenet', () => {
+	const view = lagPlainView(VILL);
+	const pos = vimMoveByCharacters(view, { line: 0, ch: 13 }, { forward: false });
+	assert.equal(pos.ch, 6, 'h fra 13 (rett etter }}) → 6 (merkets start), ikke 12/11/… inni merket');
+});
+
+test('synlig merke: l landet INNI merket (klikk) hopper ut til slutten', () => {
+	const view = lagPlainView(VILL);
+	const pos = vimMoveByCharacters(view, { line: 0, ch: 9 }, { forward: true });
+	assert.equal(pos.ch, 13);
+});
+
+test('synlig {{r}}…{{/r}} uten atomikk: hver bevegelse hopper tokenet', () => {
+	const view = lagPlainView(DOC);
+	const steg = [0];
+	for (let i = 0; i < 4; i++) {
+		steg.push(vimMoveByCharacters(view, { line: 0, ch: steg[steg.length - 1] }, { forward: true }).ch);
+	}
+	assert.deepEqual(steg, [0, 5, 6, 7, 14], '0 →(l) 5 over {{r}} → 6,7 («L |») → 14 over {{/r}}');
+	const bak = vimMoveByCharacters(view, { line: 0, ch: 14 }, { forward: false });
+	assert.equal(bak.ch, 8, 'h fra 14 → 8 over {{/r}}');
+});
+
+test('tilgrensende tokens: {{r}}{{/r}} hoppes i ÉN bevegelse', () => {
+	const view = lagPlainView('{{r}}{{/r}}Tekst');
+	const pos = vimMoveByCharacters(view, { line: 0, ch: 0 }, { forward: true });
+	assert.equal(pos.ch, 11, '0 → 11 (begge tokenene i én bevegelse; {{/r}} er 6 tegn)');
+});
