@@ -45,13 +45,13 @@ test('l fra «{{/r}}»-starten hopper hele wrapperen i én bevegelse', () => {
 test('h fra teksten hopper hele {{/r}}-wrapperen i én bevegelse', () => {
 	const view = lagView(DOC);
 	const pos = vimMoveByCharacters(view, { line: 0, ch: 14 }, { forward: false });
-	assert.equal(pos.ch, 8, 'h fra 14 → 8 (fersk kant av {{/r}}-wrapperen, ikke 13/12/… inni den skjulte)');
+	assert.equal(pos.ch, 7, 'h fra 14 → 7 («|» — FORBI {{/r}}: å hvile på 8 ville tegne «{»)');
 });
 
-test('h fra «L |»-området hopper {{r}}-wrapperen bakover i én bevegelse', () => {
+test('h fra «L |»-området: token mot linjestart — ingen ren hvileposisjon, no-op', () => {
 	const view = lagView(DOC);
 	const pos = vimMoveByCharacters(view, { line: 0, ch: 5 }, { forward: false });
-	assert.equal(pos.ch, 0, 'h fra 5 → 0 (fersk kant av {{r}}-wrapperen)');
+	assert.equal(pos.ch, 5, 'h fra 5 → 5 ({{r}} er usynlig og ligger først på linjen — ingen bevegelse)');
 });
 
 test('l fra {{r}}-wrapperens start hopper hele wrapperen fremover', () => {
@@ -115,7 +115,7 @@ test('synlig {{/ML}}: l fra merkets start hopper HELE tokenet', () => {
 test('synlig {{/ML}}: h fra teksten rett etter merket hopper HELE tokenet', () => {
 	const view = lagPlainView(VILL);
 	const pos = vimMoveByCharacters(view, { line: 0, ch: 13 }, { forward: false });
-	assert.equal(pos.ch, 6, 'h fra 13 (rett etter }}) → 6 (merkets start), ikke 12/11/… inni merket');
+	assert.equal(pos.ch, 5, 'h fra 13 → 5 («o» — forbi merket; å hvile på 6 ville tegne «{»)');
 });
 
 test('bakover fra en lovlig posisjon ETTER « | »: ett tegn, ikke hopp til merket', () => {
@@ -139,7 +139,7 @@ test('synlig {{r}}…{{/r}} uten atomikk: hver bevegelse hopper tokenet', () => 
 	}
 	assert.deepEqual(steg, [0, 5, 6, 7, 14], '0 →(l) 5 over {{r}} → 6,7 («L |») → 14 over {{/r}}');
 	const bak = vimMoveByCharacters(view, { line: 0, ch: 14 }, { forward: false });
-	assert.equal(bak.ch, 8, 'h fra 14 → 8 over {{/r}}');
+	assert.equal(bak.ch, 7, 'h fra 14 → 7, forbi {{/r}} (8 ville tegnet «{»)');
 });
 
 test('tilgrensende tokens: {{r}}{{/r}} hoppes i ÉN bevegelse', () => {

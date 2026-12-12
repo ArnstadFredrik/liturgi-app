@@ -51,15 +51,21 @@ export function vimMoveByCharacters(view, head, motionArgs = {}) {
 		const ny = view.moveByChar(cur, frem);
 		if (ny.head === cur.head) break; // dokumentets kant
 		if (doc.lineAt(ny.head).number !== ln) break; // h/l forlater aldri linjen
+		// h/l hviler aldri på/inni et skjult token: hele tokenet er usynlig og
+		// hoppes over i bevegelsesretningen. Bakover må vi forbi token-starten
+		// (r.fra) — CM6 tegner blokk-cursoren med det skjulte tegnet ({) der
+		// (brukerrapport cm6: "{" og "*" navigerbare i vim-modus). Ligger
+		// tokenet mot linjestarten finnes ingen ren hvileposisjon → h = no-op.
 		let pos = ny.head;
+		let mulig = true;
 		for (let vokt = 0; vokt < 8; vokt++) {
-			// bakover: STRICTLY inside — pos == til er en lovlig posisjon rett
-			// etter merket (brukerrapport cm6: h fra teksten etter {{/r}} hoppet
-			// tilbake til merket). CM6s skipAtoms tar strictly-inside selv.
-			const t = tokens.find((r) => (frem ? pos >= r.fra && pos < r.til : pos > r.fra && pos < r.til));
+			const t = tokens.find((r) => pos >= r.fra && pos < r.til);
 			if (!t) break;
-			pos = frem ? t.til : t.fra;
+			if (frem) { pos = t.til; continue; } // ren — men neste token kan starte der
+			if (t.fra <= linje.from) { mulig = false; break; } // token mot linjestart — ingen ren hvileposisjon
+			pos = t.fra - 1; // første tegn foran tokenet (loop-fellen fanger ev. tilstøtende token)
 		}
+		if (!mulig) break; // ingen ren hvileposisjon dette steget — ingen bevegelse
 		cur = EditorSelection.cursor(pos, frem ? 1 : -1);
 	}
 	const slutt = doc.lineAt(cur.head);
