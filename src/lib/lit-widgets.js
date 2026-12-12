@@ -61,8 +61,9 @@ export function litRolleSpans(linje, off = 0) {
 	const ut = [];
 	for (const m of linje.matchAll(/\{\{\s*r\s*\}\}([^\n]*?)\{\{\s*\/r\s*\}\}/g)) {
 		const a = off + m.index, b = a + m[0].length, s2 = a + m[0].indexOf(m[1]), e2 = s2 + m[1].length;
-		ut.push({ from: a, to: a + m[0].indexOf(m[1]), klasse: 'lit-skjul' });
-		ut.push({ from: e2, to: b, klasse: 'lit-skjul' });
+		const konstr = { fra: a, til: b }; // R1: hele wrapperen {{r}}…{{/r}} er reveal-enheten
+		ut.push({ from: a, to: a + m[0].indexOf(m[1]), klasse: 'lit-skjul', konstr });
+		ut.push({ from: e2, to: b, klasse: 'lit-skjul', konstr });
 		ut.push({ from: s2, to: e2, klasse: 'lit-rolle' });
 	}
 	return ut;
@@ -109,9 +110,28 @@ export function litDekorasjoner(tekst) {
  *  beholdes; for aktiv linje brukes hele rå-områdene som i vanlig visning.
  *  Verdier: {from, to, klasse} for markering og {from, to, skjul:true} for
  *  teksten som skal skjules (Decoration.replace). */
-export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false) {
+export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false, reveal = null) {
 	const ut = [];
 	if (!tekst) return ut;
+	// R1 (reveal-on-cursor, jf. docs/cm6-riktekst-plan.md): en lit-skjul-dekor
+	// utelates hvis KONSTRUKSJONEN den hører til (hele wrapper-paret, hele
+	// md-paret, eller — for linjeprefikser — linjen) berører en reveal-sone
+	// (seleksjonen ± 1 tegn). Konstruksjonen vises da rå + dimmet
+	// (cm-md-revealed) i stedet for å skjules — silkdowns «parent range»-
+	// regel: bare det enkelte tokenet synlig gir kontekstløs markup.
+	const soner = reveal || [];
+	const berorer = (fra, til) => soner.some((r) => fra <= r.to && til >= r.from);
+	const vist = new Set();
+	const visRa = (fra, til) => {
+		const n = fra + '>' + til;
+		if (!vist.has(n)) { vist.add(n); ut.push({ from: fra, to: til, klasse: 'cm-md-revealed' }); }
+	};
+	// skjul(fra, til) = tokenet; kFra/kTil = konstruksjonen som avgjør reveal;
+	// dimFra/dimTil = hva som dimmes (hele paret, eller bare tokenet for prefikser)
+	const skjul = (fra, til, kFra = fra, kTil = til, dimFra = kFra, dimTil = kTil) => {
+		if (berorer(kFra, kTil)) visRa(dimFra, dimTil);
+		else ut.push({ from: fra, to: til, klasse: 'lit-skjul' });
+	};
 	ut.push(...litMerker(tekst));
 	const linjer = tekst.split('\n');
 	let off = 0;
@@ -126,46 +146,51 @@ export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false) {
 			if (ch) ut.push(ch);
 			// overskrift: '#'-prefixet skjules, teksten beholder lit-overskrift
 			const om = linje.match(/^\s{0,3}#{1,6}\s/);
-			if (om) ut.push({ from: off, to: off + om[0].length, klasse: 'lit-skjul' });
+			if (om) skjul(off, off + om[0].length, off, slutt, off, off + om[0].length);
 			// WYSIWYG: semantiske prefikser skjules — verdien beholder fargen
 		if (wysiwyg) {
 			const bm = linje.match(/^\s*BIBELREF \| /);
-			if (bm) ut.push({ from: off, to: off + bm[0].length, klasse: 'lit-skjul' });
+			if (bm) skjul(off, off + bm[0].length, off, slutt, off, off + bm[0].length);
 			const fm = linje.match(/^\s*FOTNOTE \| /);
-			if (fm) ut.push({ from: off, to: off + fm[0].length, klasse: 'lit-skjul' });
+			if (fm) skjul(off, off + fm[0].length, off, slutt, off, off + fm[0].length);
 			const nm = linje.match(/^\s*@(?:NOTAT|n)\b ?\|? ?/);
-			if (nm) ut.push({ from: off, to: off + nm[0].length, klasse: 'lit-skjul' });
+			if (nm) skjul(off, off + nm[0].length, off, slutt, off, off + nm[0].length);
 			const cm = linje.match(/^\s*@(?:COPYRIGHT|copyright|c)\b ?\|? ?/);
-			if (cm) ut.push({ from: off, to: off + cm[0].length, klasse: 'lit-skjul' });
+			if (cm) skjul(off, off + cm[0].length, off, slutt, off, off + cm[0].length);
 			const rm = linje.match(/^\s*(?:Prek|L\/ML|ML\/L|L\/M|KA\/L|ML|KA|L|K|M|A|P)(\s*\|\s?)/);
-			if (rm) ut.push({ from: off, to: off + rm[0].length, klasse: 'lit-skjul' });
+			if (rm) skjul(off, off + rm[0].length, off, slutt, off, off + rm[0].length);
 			const lm = linje.match(/^\s{0,4}(?:-|–|\*|\d+[.)])\s/);
-			if (lm) ut.push({ from: off, to: off + lm[0].length, klasse: 'lit-skjul' });
+			if (lm) skjul(off, off + lm[0].length, off, slutt, off, off + lm[0].length);
 		}
 		// refreng-tokens {{refreng}} / {{/refreng}} skjules helt
 			const rm = linje.match(/^\s*\{\{\s*(\/?)\s*refreng\s*\}\}\s*$/);
-			if (rm) ut.push({ from: off, to: slutt, klasse: 'lit-skjul' });
+			if (rm) skjul(off, slutt, off, slutt);
 			// fet: skjul begge '**', stil innholdet lit-fet
 			for (const m of linje.matchAll(/\*\*([^*\n]+)\*\*/g)) {
 				const s2 = m.index + 2, e2 = m.index + m[0].length - 2;
-				ut.push({ from: off + m.index, to: off + s2, klasse: 'lit-skjul' });
-				ut.push({ from: off + e2, to: off + m.index + m[0].length, klasse: 'lit-skjul' });
+				const pSlutt = off + m.index + m[0].length;
+				skjul(off + m.index, off + s2, off + m.index, pSlutt);
+				skjul(off + e2, pSlutt, off + m.index, pSlutt);
 				ut.push({ from: off + s2, to: off + e2, klasse: 'lit-fet' });
 			}
 			// kursiv: skjul begge '*', stil innholdet lit-kursiv
 			for (const m of linje.matchAll(/(?<!\*)\*([^*\n]+?)\*(?!\*)/g)) {
 				const f2 = m.index, l2 = f2 + m[0].length;
-				ut.push({ from: off + f2, to: off + f2 + 1, klasse: 'lit-skjul' });
-				ut.push({ from: off + l2 - 1, to: off + l2, klasse: 'lit-skjul' });
+				skjul(off + f2, off + f2 + 1, off + f2, off + l2);
+				skjul(off + l2 - 1, off + l2, off + f2, off + l2);
 				ut.push({ from: off + f2 + 1, to: off + l2 - 1, klasse: 'lit-kursiv' });
 			}
-			// rolle-innpakninger: skjul wrappers, stil det indre
-			ut.push(...litRolleSpans(linje, off));
+			// rolle-innpakninger: skjul wrappers, stil det indre (konstr = hele {{r}}…{{/r}})
+			for (const m of litRolleSpans(linje, off)) {
+				if (m.klasse === 'lit-skjul' && berorer(m.konstr.fra, m.konstr.til)) visRa(m.konstr.fra, m.konstr.til);
+				else ut.push(m);
+			}
 			// hevet vers: skjul '^{' og '}', stil innholdet lit-sup
 			for (const m of linje.matchAll(/\^\{([^}]+)\}/g)) {
 				const s2 = m.index + 2, e2 = m.index + m[0].length - 1;
-				ut.push({ from: off + m.index, to: off + s2, klasse: 'lit-skjul' });
-				ut.push({ from: off + e2, to: off + m.index + m[0].length, klasse: 'lit-skjul' });
+				const pSlutt = off + m.index + m[0].length;
+				skjul(off + m.index, off + s2, off + m.index, pSlutt);
+				skjul(off + e2, pSlutt, off + m.index, pSlutt);
 				ut.push({ from: off + s2, to: off + e2, klasse: 'lit-sup' });
 			}
 		}

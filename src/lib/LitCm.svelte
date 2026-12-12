@@ -133,12 +133,15 @@
 		ignoreEvent() { return false; }
 	}
 	function bygg(state, hybridModus) {
-		const linje = state.selection.main.head;
-		const aktivLinje = hybridModus ? state.doc.lineAt(linje).number - 1 : -1;
+		const sel = state.selection.main;
+		const aktivLinje = hybridModus ? state.doc.lineAt(sel.head).number - 1 : -1;
 		const tekst = state.doc.toString();
 		// fase 9: WYSIWYG (hybridModus=false) skjuler syntaks + prefikser p
 		// ALLE linjer; hybrid (true) viser rå syntaks på markørlinjen—Obsidian-modell.
-		const nm = hybridModus ? litHybridMerker(tekst, aktivLinje, false) : litHybridMerker(tekst, -1, true);
+		// R2 (reveal-on-cursor): wysiwyg sender seleksjonen ± 1 tegn som reveal-
+		// sone — konstruksjoner den berører vises rå + dimmet i stedet for skjult.
+		const reveal = hybridModus ? null : [{ from: Math.max(0, sel.from - 1), to: Math.min(tekst.length, sel.to + 1) }];
+		const nm = hybridModus ? litHybridMerker(tekst, aktivLinje, false) : litHybridMerker(tekst, -1, true, reveal);
 // NB: Decoration.set(arr, true) tillater overlapping; RangeSetBuilder
 		// kastet for linjenivå-mark (@NOTAT/BIBELREF-linjer) + innvendige skjul
 		// (try/catch tyste og klippet skjul-dekorene — derav synlige merker).
@@ -214,6 +217,7 @@
 					'.lit-sup': { fontSize: '0.78em', verticalAlign: 'super' },
 					'.lit-refreng': { fontStyle: 'italic' },
 					'.lit-copyright': { color: '#7a6a58', fontStyle: 'italic', fontSize: '0.9em' },
+					'.cm-md-revealed': { opacity: '0.45' },
 					'.cm-chip': { display: 'inline-block', margin: '0 0 0 6px', padding: '0 6px', borderRadius: '8px', fontSize: '10.5px', lineHeight: '1.5', background: 'rgba(122, 106, 88, 0.12)', color: '#7a6a58', verticalAlign: 'baseline', userSelect: 'none' },
 					'.cm-chip.lit-notat': { color: '#c0392b', background: 'rgba(192, 57, 43, 0.10)' },
 					'.cm-chip.lit-bibel': { color: '#2563eb', background: 'rgba(37, 99, 235, 0.10)' },
