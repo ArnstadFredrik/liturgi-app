@@ -9,7 +9,7 @@
 	import { onMount, onDestroy } from 'svelte';
 	import { EditorView, keymap, lineNumbers, Decoration, ViewPlugin, WidgetType, drawSelection } from '@codemirror/view';
 	import { EditorState } from '@codemirror/state';
-	import { Compartment, RangeSetBuilder, Prec, ChangeSet } from '@codemirror/state';
+	import { Compartment, RangeSetBuilder, Prec, ChangeSet, EditorSelection } from '@codemirror/state';
 	import { defaultKeymap, history, historyKeymap, undo, redo } from '@codemirror/commands';
 	import { autocompletion } from '@codemirror/autocomplete';
 	import { litFulfor } from './cm6-fulfor.js';
@@ -88,41 +88,49 @@
 				}
 				return pos;
 			};
-			let selFix = null;
+			// VISUAL BLOCK (C-v): vim setter FLERE ranges (én per linje i
+			// rektangelet). Filtret må justere ALLE ranges hver for seg —
+			// å kollapse til main ødelegger blokken (brukerrapport: v-block
+			// virket ikke). Tomme ranges forblir tomme (anchor = head).
+			let nyeRanges = null;
 			if (tr.selection) {
 				const gammel = tr.startState.selection.main.head;
-				const h = loeftUt(tr.selection.main.head, gammel);
-				// TOMT valg skal forbli tomt: anchor = head. Snapper de hver for
-				// seg blir et markørvalg et OMRÅDE — replit-vim tolker det som
-				// visual mode (brukerrapport: w/e/b «skifter til visual mode»).
-				const a = tr.selection.main.anchor === tr.selection.main.head ? h : loeftUt(tr.selection.main.anchor, tr.selection.main.anchor);
-				if (h !== tr.selection.main.head || a !== tr.selection.main.anchor) selFix = { anchor: a, head: h };
+				let endret = false;
+				nyeRanges = tr.selection.ranges.map((r) => {
+					const h = loeftUt(r.head, gammel);
+					const a = r.anchor === r.head ? h : loeftUt(r.anchor, r.anchor);
+					if (h !== r.head || a !== r.anchor) { endret = true; return { anchor: a, head: h }; }
+					return { anchor: r.anchor, head: r.head };
+				});
+				if (endret) return { selection: EditorSelection.create(nyeRanges.map((x) => x.anchor === x.head ? EditorSelection.cursor(x.head) : EditorSelection.range(x.anchor, x.head)), tr.selection.mainIndex) };
 			}
-			if (!tr.docChanged) return selFix ? { selection: selFix } : tr;
+			if (!tr.docChanged) return tr;
 			const endringer = [];
 			tr.changes.iterChanges((fraA, tilA, _fB, _tB, insert) => endringer.push({ from: fraA, to: tilA, insert: insert.toString() }));
 			const r = justerMotSkjul(tekst, endringer, skjul);
-			if (!r.endret && !selFix) return tr;
-			const spec = r.endret ? { changes: r.endringer.map((c) => ({ from: c.from, to: c.to, insert: c.insert })) } : {};
+			if (!r.endret) return tr;
+			const spec = { changes: r.endringer.map((c) => ({ from: c.from, to: c.to, insert: c.insert })) };
 			if (tr.selection) {
-				let h = r.posMap.has(tr.selection.main.head) ? r.posMap.get(tr.selection.main.head) : tr.selection.main.head;
-				let a = r.posMap.has(tr.selection.main.anchor) ? r.posMap.get(tr.selection.main.anchor) : tr.selection.main.anchor;
-				if (!r.endret) { h = tr.selection.main.head; a = tr.selection.main.anchor; }
-				// ny posisjon etter doc-endring kan havne inne i (forskjutte) skjul — løft også
-				const h2 = loeftUt(h, h);
-				const a2 = a === h ? h2 : loeftUt(a, a);
+				// alle ranges mapes gjennom posMap + løftes ut av skjulte
+				let endretSel = false;
+				const nyRanges = tr.selection.ranges.map((r2) => {
+					let h = r.posMap.has(r2.head) ? r.posMap.get(r2.head) : r2.head;
+					let a = r2.anchor === r2.head ? h : (r.posMap.has(r2.anchor) ? r.posMap.get(r2.anchor) : r2.anchor);
+					const h2 = loeftUt(h, h);
+					const a2 = a === h ? h2 : loeftUt(a, a);
+					if (h2 !== r2.head || a2 !== r2.anchor) endretSel = true;
+					return { anchor: a2, head: h2 };
+				});
 				// NB: spec.selection tolkes som NY-doc-koordinater (CM6 mapper den
 				// ikke gjennom changes) — map de gamle koordinatene selv, ellers
 				// havner cursoren feil sted etter erstatninger (brukerrapport cm6:
 				// cursor hoppet til linjen under innsatt tekst)
 				if (r.endret) {
 					const cs = ChangeSet.of(spec.changes, tr.startState.doc.length);
-					spec.selection = { anchor: cs.mapPos(a2, 1), head: cs.mapPos(h2, 1) };
+					spec.selection = EditorSelection.create(nyRanges.map((x) => { const a = cs.mapPos(x.anchor, 1); const h = cs.mapPos(x.head, 1); return a === h ? EditorSelection.cursor(h) : EditorSelection.range(a, h); }), tr.selection.mainIndex);
 				} else {
-					spec.selection = { anchor: a2, head: h2 };
+					spec.selection = EditorSelection.create(nyRanges.map((x) => x.anchor === x.head ? EditorSelection.cursor(x.head) : EditorSelection.range(x.anchor, x.head)), tr.selection.mainIndex);
 				}
-			} else if (selFix) {
-				spec.selection = selFix;
 			}
 			return spec;
 		});
@@ -201,6 +209,10 @@
 			extensions: [
 				// vim() må inn før andre keymaps (README @replit/codemirror-vim)
 				(vimAktiv ? vim() : []),
+				// VISUAL BLOCK (C-v): vim lager multi-range-utvalg (én per linje
+				// i rektangelet) — CM6 klemmer dem til én range med mindre denne
+				// facetten er på (applyTransaction: newSelection.asSingle()).
+				EditorState.allowMultipleSelections.of(true),
 				EditorView.editorAttributes.of({ class: kind === 'instr' ? 'lit-cm-instr' : '' }),
 				(linjenr ? lineNumbers() : []),
 				history(),
