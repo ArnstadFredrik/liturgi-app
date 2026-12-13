@@ -209,6 +209,25 @@ import { fly } from 'svelte/transition';
 			if (v.modus && v.modus !== modus) modus = v.modus;
 			if (v.melding !== melding) melding = v.melding;
 			try { onSel && onSel({ s: u.state.selection.main.from, e: u.state.selection.main.to }); } catch {}
+			// KRAV 13.12: store hopp (gg/G, nN, merker) må lande i SYNLIG
+			// visning — cursoren utenfor (eller bak fast vim-bar/toolbar)
+			// scrolles til midten. Ren bevegelse: ingen doc-endring, ingen
+			// scrollIntoView-effekt fra selve transaksjonen. rAF unngår
+			// dispatch inne i oppdateringen (og looper ikke: neste update
+			// har selectionSet = false).
+			if (u.selectionSet && !u.docChanged && !u.transactions.some((t) => t.effects.some((e) => e.is(EditorView.scrollIntoView)))) {
+				const head = u.state.selection.main.head;
+				const cr = u.view.coordsAtPos(head);
+				// boksen scroller p\u00e5 SIDEN (#main), ikke internt \u2014 synlighet
+				// m\u00e5les mot VINDUET med luft for modul-header + fast verkt\u00f8ylinje
+				// (topp) og vim-bar (bunn)
+				if (cr && (cr.top < 100 || cr.bottom > window.innerHeight - 40)) {
+					const v2 = u.view;
+					requestAnimationFrame(() => {
+						try { if (v2 && !v2.isDestroyed) v2.dispatch({ effects: EditorView.scrollIntoView(head, { y: 'center' }) }); } catch {}
+					});
+				}
+			}
 		});
 		view = new EditorView({
 			doc: value,
