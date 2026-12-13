@@ -75,6 +75,28 @@ import { fly } from 'svelte/transition';
 		const linjeStart = v.lastIndexOf('\n', s - 1) + 1;
 		const linjeSlutt0 = v.indexOf('\n', ev);
 		const linjeSlutt = linjeSlutt0 === -1 ? v.length : linjeSlutt0;
+		// KRAV 13.12: V-line/multi-linje-utvalg — linjekommandoer skal formatere
+		// ALLE markerte linjer (tidligere: bare første linje). Prosesser linje
+		// for linje med caret på hver linje (rekursivt; hver linje gir ett
+		// angre-stritt).
+		const FLERE_LINJE_KMD = ['liste', 'notat', 'bibelref', 'fotnote', 'overskrift', 'copyright', 'rolle'];
+		const utvalgTekst = v.slice(s, ev);
+		if (s !== ev && utvalgTekst.includes('\n') && FLERE_LINJE_KMD.includes(cmd)) {
+			let antall = utvalgTekst.split('\n').length;
+			if (v[ev - 1] === '\n') antall -= 1; // linewise-slutt på neste linjes start
+			let pos = linjeStart;
+			for (let i = 0; i < antall; i++) {
+				const v2 = api.ver();
+				if (pos >= v2.length) break;
+				api.settSel(pos, pos);
+				verktoy(cmd);
+				const v3 = api.ver();
+				const nl = v3.indexOf('\n', pos);
+				if (nl === -1) break;
+				pos = nl + 1;
+			}
+			return;
+		}
 		const linje = v.slice(linjeStart, linjeSlutt);
 		let ny = v, nySel = { s, ev };
 		if (cmd === 'fett' || cmd === 'kursiv' || cmd === 'hevet') {

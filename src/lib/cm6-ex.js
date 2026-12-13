@@ -94,6 +94,10 @@ function etablier() {
 	for (const navn of ['rolle', 'fet', 'kursiv', 'hevet', 'overskrift', 'liste', 'refreng', 'bibelref', 'fotnote', 'notat', 'copyright', 'rydd']) {
 		Vim.defineEx(navn, undefined, (cm) => { const k = lokal(cm); if (k && k.verktoy) k.verktoy(navn); });
 	}
+	// KRAV 13.12: :instruks / :instr = @NOTAT-linjen (renderes som «Instruks»)
+	for (const navn of ['instruks', 'instr']) {
+		Vim.defineEx(navn, undefined, (cm) => { const k = lokal(cm); if (k && k.verktoy) k.verktoy('notat'); });
+	}
 }
 
 /** Undertrykker replit vims standardmeldingspanel: openNotification
@@ -144,12 +148,12 @@ export function kjorEx(view, kommando) {
 	if (navn === 'w' || navn === 'write') k.lagre();
 	else if (navn === 'wq' || navn === 'x') { k.lagre(); k.avslutt(); }
 	else if (navn === 'q' || navn === 'quit') k.avslutt();
-	else if (k.verktoy) k.verktoy(navn);
+	else if (k.verktoy) k.verktoy(navn === 'instruks' || navn === 'instr' ? 'notat' : navn);
 	else k.avslutt();
 	return 'ok';
 }
 
-const KJENT = ['w', 'write', 'wq', 'x', 'q', 'quit', 'rolle', 'fet', 'kursiv', 'hevet', 'overskrift', 'liste', 'refreng', 'bibelref', 'fotnote', 'notat', 'copyright', 'rydd'];
+const KJENT = ['w', 'write', 'wq', 'x', 'q', 'quit', 'rolle', 'fet', 'kursiv', 'hevet', 'overskrift', 'liste', 'refreng', 'bibelref', 'fotnote', 'notat', 'copyright', 'rydd', 'instruks', 'instr'];
 
 /** Gjeldende vim-tilstand: modus-kortkoden (N/I/V) og siste melding
  *  ('4 lines yanked' m.m.) fra replit-vim sin status. Meldingen tømmes
