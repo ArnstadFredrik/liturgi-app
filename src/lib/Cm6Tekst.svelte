@@ -281,6 +281,29 @@ import { fly } from 'svelte/transition';
 	let flytPos = $state(null);
 	let flytSide = $state('over'); // 'over' | 'under' — snus hvis kortet treffer utvalget
 	const harUtvalg = $derived(selInfo.s !== selInfo.e);
+	// KRAV 13.12 (runde 6): FAST verktøylinje er sticky — fixed overlay som
+	// ligger rett over boksen, og kleber under modul-headeren (~54 px) når
+	// boksen scroller opp. Teksten står stille (ingen reflow) hele veien.
+	let fastPos = $state(null);
+	function oppdaterFastPos() {
+		if (flytende || !rediger || !vert) { fastPos = null; return; }
+		try {
+			const boks = vert.getBoundingClientRect();
+			const top = Math.max(boks.top - 58, 56); // aldri over modul-headeren
+			fastPos = { top, left: boks.left, width: boks.width };
+		} catch { fastPos = null; }
+	}
+	$effect(() => {
+		if (!rediger || flytende) return;
+		oppdaterFastPos();
+		const main = document.getElementById('main');
+		main && main.addEventListener('scroll', oppdaterFastPos, { passive: true });
+		window.addEventListener('resize', oppdaterFastPos);
+		return () => {
+			main && main.removeEventListener('scroll', oppdaterFastPos);
+			window.removeEventListener('resize', oppdaterFastPos);
+		};
+	});
 	function oppdaterFlytPos() {
 		if (!flytende || !harUtvalg || !vert) { flytPos = null; return; }
 		try {
@@ -343,7 +366,7 @@ import { fly } from 'svelte/transition';
 			<!-- FAST (krav 5): verktøylinjen ligger OVER/UTENFOR teksten som
 			     redigeres (absolutt overlay over boksen) og glir inn/ut —
 			     teksten står på nøyaktig samme sted, ingen reflow -->
-			<div class="cmt-fastsone" transition:fly={{ y: 12, duration: 150 }}>
+			<div class="cmt-fastsone" style={fastPos ? `top:${fastPos.top}px; left:${fastPos.left}px; width:${fastPos.width}px;` : ''} transition:fly={{ y: 12, duration: 150 }}>
 				<Cm6Verktoy knapper={visKnapper} ferdig={visFerdig ? done : null} />
 			</div>
 		{/if}
@@ -420,10 +443,7 @@ import { fly } from 'svelte/transition';
 	/* KRAV 13.12 (nr 5): FAST — verktøylinjen ligger over/utenfor teksten
 	   (absolutt overlay over boksen) og glir inn; teksten står stille */
 	.cmt-fastsone {
-		position: absolute;
-		top: -54px;
-		left: 0;
-		right: 0;
+		position: fixed;
 		z-index: 20;
 	}
 	.cmt-fastsone :global(.cmt-verktoey) {
