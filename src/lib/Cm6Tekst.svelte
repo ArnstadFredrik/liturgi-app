@@ -7,6 +7,7 @@
 	 *  hybrid når app.cm6Hybrid er på). Ferdig-knapp + auto-ferdig
 	 *  (kun én åpen redigering) som i gammel modul. */
 	import { tick } from 'svelte';
+import { fly } from 'svelte/transition';
 	import { litHtml } from '$lib/lit.js';
 	import { app, markDirty } from '$lib/store.svelte.js';
 	import { rolleMarkering, litHybridMerker, ryddMerketeKst } from '$lib/lit-widgets.js';
@@ -278,6 +279,7 @@
 	const flytende = $derived(app.cm6VerktoyFlytende);
 	let vert = $state(null);
 	let flytPos = $state(null);
+	let flytSide = $state('over'); // 'over' | 'under' — snus hvis kortet treffer utvalget
 	const harUtvalg = $derived(selInfo.s !== selInfo.e);
 	function oppdaterFlytPos() {
 		if (!flytende || !harUtvalg || !vert) { flytPos = null; return; }
@@ -286,26 +288,39 @@
 			const k = api2 && api2.koord ? api2.koord() : null;
 			if (!k) { flytPos = null; return; }
 			const boks = vert.getBoundingClientRect();
-			// KRAV 13.12 (nr 1): verktøylinjen må ALDRI ligge oppå den markerte
-			// teksten — kandidat OVER (12 px luft) velges bare hvis den ikke
-			// kolliderer med utvalgsrect-en; ellers UNDER (14 px luft); ingen
-			// klemming kan tvinge den over utvalget.
-			const KH = 50; // omtrentlig kort-høyde
+			// KRAV 13.12 (nr 1 + runde 5 nr 4): verktøylinjen må ALDRI ligge
+			// oppå den markerte teksten. Kort-høyden måles fra DOM-et når det
+			// finnes; siden ('over'/'under') velges av intersect-sjekken i
+			// effecten under (måling etter render).
+			const kortet = vert.querySelector('.cmt-flyt');
+			const KH = kortet ? kortet.offsetHeight + 12 : 62;
 			const selTop = k.top - boks.top, selBunn = k.bottom - boks.top;
-			const over = selTop - KH - 12;
-			const under = selBunn + 14;
-			let top;
-			if (over + KH <= selTop) top = over;                 // hele kortet over utvalget
-			else if (under + KH <= boks.height) top = under;     // ellers under (får plass)
-			else top = over;                                     // stikker over boksen fremfor å dekke utvalget
+			const top = flytSide === 'under' ? selBunn + 12 : selTop - KH;
 			const left = Math.max(0, Math.min(k.left - boks.left, boks.width - 260));
 			flytPos = { top, left };
 		} catch { flytPos = null; }
+	}
+	function korrigerFlytPos() {
+		// etter render: mål kortet og utvalgsrect-en — hvis de berører hverandre,
+		// bytt side og rekalkuler (én vei: over → under)
+		try {
+			if (!flytende || !harUtvalg || !vert || flytSide === 'under') return;
+			const kortet = vert.querySelector('.cmt-flyt');
+			const api2 = cm6ref && cm6ref.cmApi ? cm6ref.cmApi() : null;
+			const k = api2 && api2.koord ? api2.koord() : null;
+			if (!kortet || !k) return;
+			const kr = kortet.getBoundingClientRect();
+			if (!(kr.bottom < k.top - 2 || kr.top > k.bottom + 2)) {
+				flytSide = 'under';
+				oppdaterFlytPos();
+			}
+		} catch {}
 	}
 	$effect(() => {
 		// reager på utvalgsendringer og modusbytter
 		void selInfo.s; void selInfo.e; void flytende; void rediger;
 		oppdaterFlytPos();
+		requestAnimationFrame(korrigerFlytPos);
 	});
 </script>
 
@@ -326,17 +341,26 @@
 	{#if rediger}
 		{#if !hybrid && !flytende}
 			<!-- FAST (krav 5): verktøylinjen ligger OVER/UTENFOR teksten som
-			     redigeres (absolutt overlay over boksen) og animeres inn —
+			     redigeres (absolutt overlay over boksen) og glir inn/ut —
 			     teksten står på nøyaktig samme sted, ingen reflow -->
-			<div class="cmt-fastsone">
+			<div class="cmt-fastsone" transition:fly={{ y: 12, duration: 150 }}>
 				<Cm6Verktoy knapper={visKnapper} ferdig={visFerdig ? done : null} />
 			</div>
 		{/if}
-		{#if !hybrid && flytende && harUtvalg && flytPos}
-			<!-- FLYTENDE: ingen topp-linje — verktøylinjen ved siden av markert tekst -->
-			<div class="cmt-flyt" style="top:{flytPos.top}px; left:{flytPos.left}px;">
-				<Cm6Verktoy knapper={visKnapper} flyt={true} ferdig={visFerdig ? done : null} />
-			</div>
+		{#if !hybrid && flytende}
+			<!-- KRAV 13.12 (nr 3): Ferdig må være tilgjengelig også når verktøylinjen
+			     er flytende og ikke vises (ingen utvalg) — fast pil opp i hjørnet -->
+			{#if visFerdig}
+				<div class="cmt-ferdig-float" transition:fly={{ y: 12, duration: 150 }}>
+					<button class="cmt-b cmt-b-ferdig" title="Ferdig (lukk redigering)" onclick={done}>{@html mdi('check', 15)}</button>
+				</div>
+			{/if}
+			{#if harUtvalg && flytPos}
+				<!-- FLYTENDE: ingen topp-linje — verktøylinjen ved siden av markert tekst -->
+				<div class="cmt-flyt" style="top:{flytPos.top}px; left:{flytPos.left}px;" transition:fly={{ y: 12, duration: 150 }}>
+					<Cm6Verktoy knapper={visKnapper} flyt={true} />
+				</div>
+			{/if}
 		{/if}
 		{#if ryddFunn}
 			<div class="cmt-rydd" role="dialog" aria-label="Rydd markører" onclick={(e) => e.stopPropagation()}>
@@ -398,7 +422,6 @@
 		left: 0;
 		right: 0;
 		z-index: 20;
-		animation: cmt-glideInn 160ms ease-out;
 	}
 	.cmt-fastsone :global(.cmt-verktoey) {
 		position: static;
@@ -407,17 +430,23 @@
 		border-radius: 8px;
 		box-shadow: 0 3px 12px rgba(0, 0, 0, 0.14);
 	}
-	@keyframes cmt-glideInn {
-		from { opacity: 0; transform: translateY(10px); }
-		to { opacity: 1; transform: translateY(0); }
-	}
 	/* KRAV 13.12 (nr 2): flytende verktøylinje posisjonert i boksen */
 	.cmt-flyt {
 		position: absolute;
 		z-index: 20;
 		max-width: 100%;
-		animation: cmt-glideInn 160ms ease-out;
 	}
+	/* KRAV 13.12 (nr 3): Ferdig alltid tilgjengelig i flytende modus */
+	.cmt-ferdig-float {
+		position: absolute;
+		top: -50px;
+		right: 0;
+		z-index: 20;
+	}
+	/* KRAV 13.12 (nr 1): linjeHØYDE lik visningen (.lit-text 1,6) — CM6s
+	   base-mål (18,2 px) overskriver ellers arven fra tema-roten */
+	.cmt-boks :global(.cm-content) { line-height: 1.6; }
+	.cmt-boks :global(.cm-line) { line-height: 1.6; }
 	.cmt-rydd {
 		border: 1px solid var(--border);
 		border-radius: 8px;
