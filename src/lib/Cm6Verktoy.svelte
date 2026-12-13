@@ -32,9 +32,9 @@
 		/* flytende ved lange tekstledd: følger med i visningen så lenge
 		   redigeringsboksen er på skjermen */
 		position: sticky;
-		/* under .modul-topp (sticky, z 30, klebet ~44 px): badget må ligge
-		   UNDER topp-menyen, ikke bak den */
-		top: 46px;
+		/* under .modul-topp (sticky, z 30, klebet ~44 px): KRAV 13.12 (nr 2)
+		   god luft mellom headeren og verktøylinjen */
+		top: 54px;
 		z-index: 6;
 		background: var(--panel2, #f6f1e7);
 		border-radius: 8px 8px 0 0;

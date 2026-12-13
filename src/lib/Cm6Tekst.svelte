@@ -286,11 +286,13 @@
 			const k = api2 && api2.koord ? api2.koord() : null;
 			if (!k) { flytPos = null; return; }
 			const boks = vert.getBoundingClientRect();
-			// over utvalget hvis det er plass, ellers under; klemmes inne i boksen
-			let top = k.top - boks.top - 40;
-			if (top < 0) top = Math.min(k.bottom - boks.top + 4, boks.height - 40);
+			// KRAV 13.12 (nr 1): god luft mellom tekst og verktøylinje —
+			// over utvalget: ~12 px mellom linje og kort; under: ~14 px
+			const topOver = k.top - boks.top - 58; // kort ~46 px + luft
+			const topUnder = k.bottom - boks.top + 14;
+			const top = topOver >= 0 ? topOver : topUnder;
 			const left = Math.max(0, Math.min(k.left - boks.left, boks.width - 260));
-			flytPos = { top, left };
+			flytPos = { top: Math.max(2, top), left };
 		} catch { flytPos = null; }
 	}
 	$effect(() => {
@@ -300,17 +302,21 @@
 	});
 </script>
 
-{#if rediger}
-	<div class="cmt-vert" class:cmt-instr={kind === 'instr'}
-		bind:this={vert}
-		onkeydown={(e) => {
-			// snarveier (fase 9.3): mod+B / mod+I
-			if ((e.metaKey || e.ctrlKey) && !e.shiftKey && (e.key === 'b' || e.key === 'i')) {
-				e.preventDefault();
-				verktoy(e.key === 'b' ? 'fett' : 'kursiv');
-			}
-		}}
-	>
+<!-- KRAV 13.12 (nr 3): SAMME element gjenbrukes for visning OG redigering —
+     ingen ny ramme/ny padding ved aktiv/deaktiv, teksten står helt stille -->
+<div class="{cls} cmt-boks" class:cmt-rediger={rediger}
+	bind:this={vert}
+	onclick={() => { if (!rediger) start(); }}
+	onkeydown={(e) => {
+		if (!rediger) return;
+		// snarveier (fase 9.3): mod+B / mod+I
+		if ((e.metaKey || e.ctrlKey) && !e.shiftKey && (e.key === 'b' || e.key === 'i')) {
+			e.preventDefault();
+			verktoy(e.key === 'b' ? 'fett' : 'kursiv');
+		}
+	}}
+>
+	{#if rediger}
 		{#if !hybrid && !flytende}
 			<!-- FAST: verktøylinjen i toppen av boksen, sticky (forsvinner aldri ut av vinduet) -->
 			<Cm6Verktoy knapper={visKnapper} ferdig={visFerdig ? done : null} />
@@ -347,43 +353,33 @@
 		onAvslutt={done}
 		onSel={taImotSel}
 	/>
-	</div>
-{:else}
-	<!-- KRAV 13.12 (nr 3): visningen har SAMME boks-metrikk som cmt-vert
-	     (transparent kant + samme luft) så teksten ikke «hopper» ved
-	     aktiv/deaktiv redigering -->
-	<div class="{cls} cmt-vis" onclick={start}>
+	{:else}
 		{#if value}
 			{#if kind === 'etikett'}{@html value}{:else}{@html litHtml(value)}{/if}
 		{:else}
 			<span class="et-empty">{plassholder}</span>
 		{/if}
-	</div>
-{/if}
+	{/if}
+</div>
 
 <style>
-	.cmt-vert {
-		border: 1px solid var(--border);
+	/* KRAV 13.12 (nr 3): én boks for visning og redigering — samme ramme
+	   (transparent n\u00e5r visning), samme luft, samme metrikk: null hopp */
+	.cmt-boks {
+		border: 1px solid transparent;
 		border-radius: 8px;
 		padding: 4px 8px;
 		background: transparent;
 		font-family: Georgia, serif;
+		position: relative;
 	}
-	.cmt-instr { padding: 4px 8px; }
-	/* Krav 13.12 (nr 3): visning og redigeringsboks deler metrikk —
-	   transparent kant + samme luft som .cmt-vert gir null hopp */
-	.cmt-vis {
-		border: 1px solid transparent;
-		border-radius: 8px;
-		padding: 4px 8px;
-	}
+	.cmt-rediger { border-color: var(--border); }
 	/* editor-innholdet skal fylle likt: CM6s egen vertikal-luft nullstilles
 	   (boksen har allerede sin luft); .cm-line har 6px venstre-padding i CM6
 	   som displayet ikke har — begge nullstilles mot .lit-text-metrikken */
-	.cmt-vert :global(.cm-content) { padding: 0; }
-	.cmt-vert :global(.cm-line) { padding: 0; }
+	.cmt-boks :global(.cm-content) { padding: 0; }
+	.cmt-boks :global(.cm-line) { padding: 0; }
 	/* KRAV 13.12 (nr 2): flytende verktøylinje posisjonert i boksen */
-	.cmt-vert { position: relative; }
 	.cmt-flyt {
 		position: absolute;
 		z-index: 20;
