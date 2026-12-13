@@ -8,6 +8,24 @@
 
 	let exTekst = $state('');
 	let inp = $state(null);
+	// KRAV 13.12: vim-bar spenner over HOVEDVISNINGEN (#main) — aldri over
+	// sidemenyene — og følger dem dynamisk når de åpnes/lukkes
+	// (ResizeObserver på #main + vinduets størrelse). Info/modus holdes
+	// midt i den tilgjengelige bredden.
+	let barStil = $state('');
+	$effect(() => {
+		const main = document.getElementById('main');
+		if (!main) return;
+		const oppdater = () => {
+			const r = main.getBoundingClientRect();
+			barStil = `left:${Math.round(r.left)}px; width:${Math.round(r.width)}px;`;
+		};
+		oppdater();
+		const ro = new ResizeObserver(oppdater);
+		ro.observe(main);
+		window.addEventListener('resize', oppdater);
+		return () => { ro.disconnect(); window.removeEventListener('resize', oppdater); };
+	});
 	let feil = $state('');
 	let feilKlokke = null;
 	// replit-meldinger ('4 lines yanked') rendres som .cm-vim-message i
@@ -56,7 +74,7 @@
 	}
 </script>
 
-<div class="vim-linje">
+<div class="vim-linje" style={barStil}>
 	<span class="vim-badge" class:ins={modus === 'I'} class:vis={modus === 'V'}>[{modus}]</span>
 	<span class="vim-type">{type}</span>
 	{#if apen}

@@ -1046,11 +1046,14 @@ body.hide-roles .lit-text .role, .lit-text.plain .role { color: inherit; font-we
 .vim-linje {
 	position: fixed;
 	bottom: 0;
+	/* left/width settes fra #main-måling i VimLinje (disse er fallback) */
 	left: 0;
 	right: 0;
 	z-index: 60;
 	display: flex;
 	align-items: center;
+	/* KRAV 13.12: info/modus midt i den tilgjengelige bredden */
+	justify-content: center;
 	gap: 8px;
 	padding: 4px 14px;
 	font-size: 12px;
