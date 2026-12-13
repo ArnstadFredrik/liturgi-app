@@ -1041,13 +1041,22 @@ body.hide-roles .lit-text .role, .lit-text.plain .role { color: inherit; font-we
 .instr-lit-vis:hover { background: var(--panel2); }
 
 /* kompakte vim-modus-badges: [N] normal (blågrå) [I] insert (grønn) [V] visual (oransje) */
+/* KRAV 13.12: vim-bar ligger i BUNNEN AV VINDUET (fast statuslinje, vim-modell)
+   — ikke i cm6-editor-rammen; kun én redigering er åpen om gangen (auto-ferdig) */
 .vim-linje {
+	position: fixed;
+	bottom: 0;
+	left: 0;
+	right: 0;
+	z-index: 60;
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 3px 8px;
+	padding: 4px 14px;
 	font-size: 12px;
 	color: var(--muted);
+	background: var(--panel2, #f6f1e7);
+	border-top: 1px solid var(--border);
 }
 /* hybrid i CM6 (fase 7.3): md-syntaks (*/,*,^{} # tokener) skjules */
 .lit-skjul { display: none !important; }
