@@ -352,7 +352,7 @@ import { fly } from 'svelte/transition';
 			     er flytende og ikke vises (ingen utvalg) — fast pil opp i hjørnet -->
 			{#if visFerdig}
 				<div class="cmt-ferdig-float" transition:fly={{ y: 12, duration: 150 }}>
-					<button class="cmt-b cmt-b-ferdig" title="Ferdig (lukk redigering)" onclick={done}>{@html mdi('check', 15)}</button>
+					<button class="cmt-ferdig-runder" title="Ferdig (lukk redigering)" onclick={(e) => { e.stopPropagation(); done(); }}>{@html mdi('check', 15)}</button>
 				</div>
 			{/if}
 			{#if harUtvalg && flytPos}
@@ -390,11 +390,14 @@ import { fly } from 'svelte/transition';
 		onVerktoy={(cmd) => cmd === 'rydd' ? aapneRydd() : verktoy(cmd)}
 	/>
 	{:else}
+		<!-- KRAV 13.12: myk inn-glide når redigering lukkes -->
+		<div class="cmt-visinnhold" in:fly={{ y: 4, duration: 130 }}>
 		{#if value}
 			{#if kind === 'etikett'}{@html value}{:else}{@html litHtml(value)}{/if}
 		{:else}
 			<span class="et-empty">{plassholder}</span>
 		{/if}
+		</div>
 	{/if}
 </div>
 
@@ -443,6 +446,22 @@ import { fly } from 'svelte/transition';
 		right: 0;
 		z-index: 20;
 	}
+	/* samme farge/stil som verktøylinjens Ferdig (den er component-scoped i
+	   Cm6Verktoy og treffer ikke denne knappen) */
+	.cmt-ferdig-runder {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		border: 1px solid #c0392b;
+		background: #c0392b;
+		color: #fff;
+		border-radius: 6px;
+		padding: 4px 9px;
+		font-size: 12px;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.cmt-ferdig-runder:hover { background: #a93226; }
 	/* KRAV 13.12 (nr 1): linjeHØYDE lik visningen (.lit-text 1,6) — CM6s
 	   base-mål (18,2 px) overskriver ellers arven fra tema-roten */
 	.cmt-boks :global(.cm-content) { line-height: 1.6; }

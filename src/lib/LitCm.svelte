@@ -7,6 +7,7 @@
 	 *  ([N]/[I]/[V]) via delt cm6-ex.js; :w markerer dokumentet dirty,
 	 *  :q/:wq avslutter felten (onAvslutt). */
 	import { onMount, onDestroy } from 'svelte';
+import { fly } from 'svelte/transition';
 	import { EditorView, keymap, lineNumbers, Decoration, ViewPlugin, WidgetType, drawSelection } from '@codemirror/view';
 	import { EditorState } from '@codemirror/state';
 	import { Compartment, RangeSetBuilder, Prec, ChangeSet, EditorSelection } from '@codemirror/state';
@@ -320,7 +321,9 @@
 	});
 </script>
 
-<div class="lit-cm {kind === 'instr' ? 'lit-cm-instr-vert' : ''}" bind:this={vert}></div>
+<!-- KRAV 13.12: myk inn-glide når redigering åpner -->
+<div class="lit-cm {kind === 'instr' ? 'lit-cm-instr-vert' : ''}" bind:this={vert}
+	in:fly={{ y: 6, duration: 130 }}></div>
 {#if modus && vimAktiv}
 	<VimLinje modus={modus} type={type} melding={melding} bind:apen={exApen} onKjor={(cmd) => kjorEx(view, cmd)} onLukket={() => { try { view && !view.isDestroyed && view.focus(); } catch {} }} />
 {/if}
