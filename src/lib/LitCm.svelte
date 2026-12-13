@@ -18,7 +18,7 @@
 	import { registrerEx, vimTilstand, kjorEx, fangMeldinger } from './cm6-ex.js';
 	import VimLinje from './VimLinje.svelte';
 
-	let { value = $bindable(''), kind = 'lit', plassholder = '', hybrid = false, vimAktiv = true, linjenr = false, type = 'riktekst', onAvslutt = null, onSel = null, markDirty = () => {} } = $props();
+	let { value = $bindable(''), kind = 'lit', plassholder = '', hybrid = false, vimAktiv = true, linjenr = false, type = 'riktekst', onAvslutt = null, onSel = null, onVerktoy = null, markDirty = () => {} } = $props();
 
 	let vert = $state(null);
 	let view = null;
@@ -248,7 +248,7 @@
 			],
 		});
 		fangMeldinger(view);
-		registrerEx(view, { lagre: () => markDirty(), avslutt: () => onAvslutt && onAvslutt() });
+		registrerEx(view, { lagre: () => markDirty(), avslutt: () => onAvslutt && onAvslutt(), verktoy: onVerktoy || undefined });
 		// fokus umiddelbart ved (åpning): klikk på feltet gir caret uten ekstra klikk
 		requestAnimationFrame(() => { try { view && !view.isDestroyed && view.focus(); } catch {} });
 		const klokke = setInterval(() => {

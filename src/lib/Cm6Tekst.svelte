@@ -286,13 +286,20 @@
 			const k = api2 && api2.koord ? api2.koord() : null;
 			if (!k) { flytPos = null; return; }
 			const boks = vert.getBoundingClientRect();
-			// KRAV 13.12 (nr 1): god luft mellom tekst og verktøylinje —
-			// over utvalget: ~12 px mellom linje og kort; under: ~14 px
-			const topOver = k.top - boks.top - 58; // kort ~46 px + luft
-			const topUnder = k.bottom - boks.top + 14;
-			const top = topOver >= 0 ? topOver : topUnder;
+			// KRAV 13.12 (nr 1): verktøylinjen må ALDRI ligge oppå den markerte
+			// teksten — kandidat OVER (12 px luft) velges bare hvis den ikke
+			// kolliderer med utvalgsrect-en; ellers UNDER (14 px luft); ingen
+			// klemming kan tvinge den over utvalget.
+			const KH = 50; // omtrentlig kort-høyde
+			const selTop = k.top - boks.top, selBunn = k.bottom - boks.top;
+			const over = selTop - KH - 12;
+			const under = selBunn + 14;
+			let top;
+			if (over + KH <= selTop) top = over;                 // hele kortet over utvalget
+			else if (under + KH <= boks.height) top = under;     // ellers under (får plass)
+			else top = over;                                     // stikker over boksen fremfor å dekke utvalget
 			const left = Math.max(0, Math.min(k.left - boks.left, boks.width - 260));
-			flytPos = { top: Math.max(2, top), left };
+			flytPos = { top, left };
 		} catch { flytPos = null; }
 	}
 	$effect(() => {
@@ -304,7 +311,7 @@
 
 <!-- KRAV 13.12 (nr 3): SAMME element gjenbrukes for visning OG redigering —
      ingen ny ramme/ny padding ved aktiv/deaktiv, teksten står helt stille -->
-<div class="{cls} cmt-boks" class:cmt-rediger={rediger}
+<div class="{cls} cmt-boks"
 	bind:this={vert}
 	onclick={() => { if (!rediger) start(); }}
 	onkeydown={(e) => {
@@ -318,8 +325,12 @@
 >
 	{#if rediger}
 		{#if !hybrid && !flytende}
-			<!-- FAST: verktøylinjen i toppen av boksen, sticky (forsvinner aldri ut av vinduet) -->
-			<Cm6Verktoy knapper={visKnapper} ferdig={visFerdig ? done : null} />
+			<!-- FAST (krav 5): verktøylinjen ligger OVER/UTENFOR teksten som
+			     redigeres (absolutt overlay over boksen) og animeres inn —
+			     teksten står på nøyaktig samme sted, ingen reflow -->
+			<div class="cmt-fastsone">
+				<Cm6Verktoy knapper={visKnapper} ferdig={visFerdig ? done : null} />
+			</div>
 		{/if}
 		{#if !hybrid && flytende && harUtvalg && flytPos}
 			<!-- FLYTENDE: ingen topp-linje — verktøylinjen ved siden av markert tekst -->
@@ -328,7 +339,7 @@
 			</div>
 		{/if}
 		{#if ryddFunn}
-			<div class="cmt-rydd" role="dialog" aria-label="Rydd markører">
+			<div class="cmt-rydd" role="dialog" aria-label="Rydd markører" onclick={(e) => e.stopPropagation()}>
 				<div class="cmt-rydd-tittel">Rydd markører — {ryddFunn.length} funn</div>
 				{#each ryddFunn as f (f.fra)}
 					<label class="cmt-rydd-rad">
@@ -352,6 +363,7 @@
 		type={hybrid ? 'hybrid' : 'wysiwyg'}
 		onAvslutt={done}
 		onSel={taImotSel}
+		onVerktoy={(cmd) => cmd === 'rydd' ? aapneRydd() : verktoy(cmd)}
 	/>
 	{:else}
 		{#if value}
@@ -363,8 +375,8 @@
 </div>
 
 <style>
-	/* KRAV 13.12 (nr 3): én boks for visning og redigering — samme ramme
-	   (transparent n\u00e5r visning), samme luft, samme metrikk: null hopp */
+	/* KRAV 13.12 (nr 3+4): én boks for visning og redigering, INGEN ny ramme
+	   (kanten forblir transparent i begge tilstander) — teksten står stille */
 	.cmt-boks {
 		border: 1px solid transparent;
 		border-radius: 8px;
@@ -373,17 +385,38 @@
 		font-family: Georgia, serif;
 		position: relative;
 	}
-	.cmt-rediger { border-color: var(--border); }
 	/* editor-innholdet skal fylle likt: CM6s egen vertikal-luft nullstilles
 	   (boksen har allerede sin luft); .cm-line har 6px venstre-padding i CM6
 	   som displayet ikke har — begge nullstilles mot .lit-text-metrikken */
 	.cmt-boks :global(.cm-content) { padding: 0; }
 	.cmt-boks :global(.cm-line) { padding: 0; }
+	/* KRAV 13.12 (nr 5): FAST — verktøylinjen ligger over/utenfor teksten
+	   (absolutt overlay over boksen) og glir inn; teksten står stille */
+	.cmt-fastsone {
+		position: absolute;
+		top: -54px;
+		left: 0;
+		right: 0;
+		z-index: 20;
+		animation: cmt-glideInn 160ms ease-out;
+	}
+	.cmt-fastsone :global(.cmt-verktoey) {
+		position: static;
+		top: auto;
+		border: 1px solid var(--border);
+		border-radius: 8px;
+		box-shadow: 0 3px 12px rgba(0, 0, 0, 0.14);
+	}
+	@keyframes cmt-glideInn {
+		from { opacity: 0; transform: translateY(10px); }
+		to { opacity: 1; transform: translateY(0); }
+	}
 	/* KRAV 13.12 (nr 2): flytende verktøylinje posisjonert i boksen */
 	.cmt-flyt {
 		position: absolute;
 		z-index: 20;
 		max-width: 100%;
+		animation: cmt-glideInn 160ms ease-out;
 	}
 	.cmt-rydd {
 		border: 1px solid var(--border);

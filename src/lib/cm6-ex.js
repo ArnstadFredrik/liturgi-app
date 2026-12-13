@@ -89,6 +89,11 @@ function etablier() {
 	Vim.defineEx('wq', undefined, (cm) => { const k = lokal(cm); if (k) { k.lagre(); k.avslutt(); } });
 	Vim.defineEx('x', undefined, (cm) => { const k = lokal(cm); if (k) { k.lagre(); k.avslutt(); } });
 	Vim.defineEx('q', undefined, (cm) => { const k = lokal(cm); k && k.avslutt(); });
+	// KRAV 13.12: formateringsalternativene som Ex-kommandoer — samme
+	// handlinger som verktøylinjen (k.verktoy(cmd) kommer fra Cm6Tekst).
+	for (const navn of ['rolle', 'fet', 'kursiv', 'hevet', 'overskrift', 'liste', 'refreng', 'bibelref', 'fotnote', 'notat', 'copyright', 'rydd']) {
+		Vim.defineEx(navn, undefined, (cm) => { const k = lokal(cm); if (k && k.verktoy) k.verktoy(navn); });
+	}
 }
 
 /** Undertrykker replit vims standardmeldingspanel: openNotification
@@ -121,8 +126,8 @@ export function fangMeldinger(view) {
 }
 
 /** Kall i onMount etter view er laget. */
-export function registrerEx(view, { lagre = () => {}, avslutt = () => {} } = {}) {
-	kroker.set(view, { lagre, avslutt });
+export function registrerEx(view, { lagre = () => {}, avslutt = () => {}, verktoy = null } = {}) {
+	kroker.set(view, { lagre, avslutt, verktoy });
 	etablier();
 }
 
@@ -138,11 +143,13 @@ export function kjorEx(view, kommando) {
 	if (!k || !KJENT.includes(navn)) return 'ukjent';
 	if (navn === 'w' || navn === 'write') k.lagre();
 	else if (navn === 'wq' || navn === 'x') { k.lagre(); k.avslutt(); }
+	else if (navn === 'q' || navn === 'quit') k.avslutt();
+	else if (k.verktoy) k.verktoy(navn);
 	else k.avslutt();
 	return 'ok';
 }
 
-const KJENT = ['w', 'write', 'wq', 'x', 'q', 'quit'];
+const KJENT = ['w', 'write', 'wq', 'x', 'q', 'quit', 'rolle', 'fet', 'kursiv', 'hevet', 'overskrift', 'liste', 'refreng', 'bibelref', 'fotnote', 'notat', 'copyright', 'rydd'];
 
 /** Gjeldende vim-tilstand: modus-kortkoden (N/I/V) og siste melding
  *  ('4 lines yanked' m.m.) fra replit-vim sin status. Meldingen tømmes

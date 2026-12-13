@@ -65,7 +65,7 @@
 	{:else if melding || domMelding}
 		<span class="vim-melding">{melding || domMelding}</span>
 	{:else}
-		<span class="vim-hint">Esc normal · :w lagre · :wq lagre og lukk · :q lukk{#if feil} — {feil}{/if}</span>
+		<span class="vim-hint">Esc normal · :w lagre · :wq lagre og lukk · :q lukk · :rolle :fet :kursiv :hevet :liste …{#if feil} — {feil}{/if}</span>
 	{/if}
 </div>
 

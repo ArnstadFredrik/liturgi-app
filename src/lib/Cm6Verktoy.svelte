@@ -3,12 +3,16 @@
 	 *  som formaterer teksten via md-rails rundt seleksjonen. Assistenter
 	 *  kommer fra forelderen (Cm6Tekst) som driver CM6 via cmApi().
 	 *  KRAV 13.12: sticky under navigasjonen; «flyt» = markert tekst →
-	 *  floating-stil (hevet kort); «ferdig» flytter Ferdig opp i linjen. */
+	 *  floating-stil (hevet kort); «ferdig» flytter Ferdig opp i linjen.
+	 *  Klikk stoppes her (stopPropagation) — ellers bobler Ferdig-klikket
+	 *  opp til redigeringsboksen som re-åpner redigering (Ferdig «virket
+	 *  ikke» lengre). */
 	let { knapper = [], flyt = false, ferdig = null } = $props();
 	import { mdi } from './mdi.js';
+	function stansBobling(e) { e.stopPropagation(); }
 </script>
 
-<div class="cmt-verktoey" class:flyt role="toolbar">
+<div class="cmt-verktoey" class:flyt role="toolbar" onclick={stansBobling} onmousedown={stansBobling}>
 	{#each knapper as k (k.id)}
 		<button
 			class="cmt-b {k.ettet ? 'cmt-b-ok' : 'cmt-b-b'}"
