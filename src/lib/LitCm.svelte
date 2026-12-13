@@ -111,14 +111,20 @@
 			if (!r.endret) return tr;
 			const spec = { changes: r.endringer.map((c) => ({ from: c.from, to: c.to, insert: c.insert })) };
 			if (tr.selection) {
-				// alle ranges mapes gjennom posMap + løftes ut av skjulte
-				let endretSel = false;
+				// alle ranges mapes gjennom posMap + løftes ut av skjulte.
+				// NB: tr.selection har NY-doc-koordinater (Enter ved dokument-
+				// slutt = gammel lengde + 1) — klem ALLE posisjoner til gammel
+				// dokumentlengde før posMap/changeset-mapping, ellers kaster
+				// mapPos RangeError (brukerrapport: Enter etter italic-slutt
+				// ga «Position 185 is out of range for changeset of length 184»
+				// og ingen ny linje).
+				const gammelLeng = tr.startState.doc.length;
+				const gammelPos = (p) => Math.max(0, Math.min(p, gammelLeng));
 				const nyRanges = tr.selection.ranges.map((r2) => {
-					let h = r.posMap.has(r2.head) ? r.posMap.get(r2.head) : r2.head;
-					let a = r2.anchor === r2.head ? h : (r.posMap.has(r2.anchor) ? r.posMap.get(r2.anchor) : r2.anchor);
-					const h2 = loeftUt(h, h);
-					const a2 = a === h ? h2 : loeftUt(a, a);
-					if (h2 !== r2.head || a2 !== r2.anchor) endretSel = true;
+					let h = r.posMap.has(gammelPos(r2.head)) ? r.posMap.get(gammelPos(r2.head)) : gammelPos(r2.head);
+					let a = r2.anchor === r2.head ? h : (r.posMap.has(gammelPos(r2.anchor)) ? r.posMap.get(gammelPos(r2.anchor)) : gammelPos(r2.anchor));
+					const h2 = gammelPos(loeftUt(gammelPos(h), gammelPos(h)));
+					const a2 = a === h ? h2 : gammelPos(loeftUt(gammelPos(a), gammelPos(a)));
 					return { anchor: a2, head: h2 };
 				});
 				// NB: spec.selection tolkes som NY-doc-koordinater (CM6 mapper den
@@ -126,7 +132,7 @@
 				// havner cursoren feil sted etter erstatninger (brukerrapport cm6:
 				// cursor hoppet til linjen under innsatt tekst)
 				if (r.endret) {
-					const cs = ChangeSet.of(spec.changes, tr.startState.doc.length);
+					const cs = ChangeSet.of(spec.changes, gammelLeng);
 					spec.selection = EditorSelection.create(nyRanges.map((x) => { const a = cs.mapPos(x.anchor, 1); const h = cs.mapPos(x.head, 1); return a === h ? EditorSelection.cursor(h) : EditorSelection.range(a, h); }), tr.selection.mainIndex);
 				} else {
 					spec.selection = EditorSelection.create(nyRanges.map((x) => x.anchor === x.head ? EditorSelection.cursor(x.head) : EditorSelection.range(x.anchor, x.head)), tr.selection.mainIndex);
