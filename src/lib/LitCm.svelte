@@ -240,6 +240,7 @@ import { fade } from 'svelte/transition';
 		main.scrollBy({ top: maalY - cr.top, behavior: 'smooth' });
 	};
 
+	let foorsteSel = true; // første selectionSet etter montering: aldri scroll (teksten skal stå stille)
 	onMount(() => {
 		vert && vert.addEventListener('keydown', fangKolon, true);
 		vert && vert.addEventListener('keydown', fangZ, true);
@@ -255,7 +256,8 @@ import { fade } from 'svelte/transition';
 			// scrollIntoView-effekt fra selve transaksjonen. rAF unngår
 			// dispatch inne i oppdateringen (og looper ikke: neste update
 			// har selectionSet = false).
-			if (u.selectionSet && !u.docChanged && !u.transactions.some((t) => t.effects.some((e) => e.is(EditorView.scrollIntoView)))) {
+			if (foorsteSel) { foorsteSel = false; }
+			else if (u.selectionSet && !u.docChanged && !u.transactions.some((t) => t.effects.some((e) => e.is(EditorView.scrollIntoView)))) {
 				const head = u.state.selection.main.head;
 				const cr = u.view.coordsAtPos(head);
 				// boksen scroller p\u00e5 SIDEN (#main), ikke internt \u2014 synlighet
@@ -316,7 +318,7 @@ import { fade } from 'svelte/transition';
 		fangMeldinger(view);
 		registrerEx(view, { lagre: () => markDirty(), avslutt: () => onAvslutt && onAvslutt(), verktoy: onVerktoy || undefined });
 		// fokus umiddelbart ved (åpning): klikk på feltet gir caret uten ekstra klikk
-		requestAnimationFrame(() => { try { view && !view.isDestroyed && view.focus(); } catch {} });
+		requestAnimationFrame(() => { try { view && !view.isDestroyed && view.contentDOM.focus({ preventScroll: true }); } catch {} });
 		const klokke = setInterval(() => {
 			if (!view || view.isDestroyed) return;
 			const v = vimTilstand(view);
@@ -343,11 +345,11 @@ import { fade } from 'svelte/transition';
 			settSel: (s2, e2) => {
 				const at = Math.min(s2 ?? 0, view.state.doc.length);
 				view.dispatch({ selection: { anchor: at, head: Math.min(e2 ?? s2 ?? 0, view.state.doc.length) } });
-				view.focus();
+				view.contentDOM.focus({ preventScroll: true });
 			},
 			// verktøylinjen: angre/gjør igjen (CM6-historikk, vim-kompatibel)
-			angre: () => { try { undo(view); view.focus(); } catch {} },
-			gjoerIgjen: () => { try { redo(view); view.focus(); } catch {} },
+			angre: () => { try { undo(view); view.contentDOM.focus({ preventScroll: true }); } catch {} },
+			gjoerIgjen: () => { try { redo(view); view.contentDOM.focus({ preventScroll: true }); } catch {} },
 			// flytende verktøylinje: viewport-koordinater for seleksjonen
 			koord: () => {
 				try {
@@ -385,7 +387,7 @@ import { fade } from 'svelte/transition';
 <div class="lit-cm {kind === 'instr' ? 'lit-cm-instr-vert' : ''}" bind:this={vert}
 	in:fade={{ duration: 110 }}></div>
 {#if modus && vimAktiv}
-	<VimLinje modus={modus} type={type} melding={melding} bind:apen={exApen} onKjor={(cmd) => kjorEx(view, cmd)} onLukket={() => { try { view && !view.isDestroyed && view.focus(); } catch {} }} />
+	<VimLinje modus={modus} type={type} melding={melding} bind:apen={exApen} onKjor={(cmd) => kjorEx(view, cmd)} onLukket={() => { try { view && !view.isDestroyed && view.contentDOM.focus({ preventScroll: true }); } catch {} }} />
 {/if}
 
 <style>
