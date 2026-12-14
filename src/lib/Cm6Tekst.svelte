@@ -7,7 +7,7 @@
 	 *  hybrid når app.cm6Hybrid er på). Ferdig-knapp + auto-ferdig
 	 *  (kun én åpen redigering) som i gammel modul. */
 	import { tick } from 'svelte';
-import { fly } from 'svelte/transition';
+import { fly, fade } from 'svelte/transition';
 	import { litHtml } from '$lib/lit.js';
 	import { app, markDirty } from '$lib/store.svelte.js';
 	import { rolleMarkering, litHybridMerker, ryddMerketeKst } from '$lib/lit-widgets.js';
