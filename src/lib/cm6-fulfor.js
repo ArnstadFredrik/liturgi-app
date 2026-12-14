@@ -2,11 +2,18 @@
 // Bruker @codemirror/autocomplete (CompletionSource) og er REN logikk:
 // context trenger bare { pos, state.doc.lineAt(pos) } — node-testbar.
 //
+// VIKTIG (13.12): apply-strenger med snippet-syntaks (${…}) tolkes IKKE når
+// de settes inn som vanlig tekst — insertCompletionText setter bokstavelig
+// «${}» inn i dokumentet. Alle maler med caret-plassering må pakkes inn i
+// snippet() fra @codemirror/autocomplete.
+//
 // Triggere:
 //   '@'                → @NOTAT / @n / @COPYRIGHT / @c
 //   '{{'               → refreng-blokk / rolle-wrapper (snippets)
 //   'BIB…' / 'FOT…'    → BIBELREF |  / FOTNOTE |
-//   stor bokstav m/k-  → rolle-prefiks ({ {r}}R | …{{/r}}), kun på linjestart
+//   stor bokstav m/k-  → rolle-prefiks ({{r}}R |{{/r}} …), kun på linjestart
+
+import { snippet } from '@codemirror/autocomplete';
 
 const ROLLER = ['L', 'ML', 'L/ML', 'ML/L', 'L/M', 'KA/L', 'KA', 'K', 'M', 'A', 'Prek', 'P'];
 
@@ -16,9 +23,14 @@ function fra(context, from, options) {
 	return { from, to: context.pos, options, validFor: null };
 }
 
-/** Snippet-tekst: ${} = caret-slutt (snippets brukes av autocompletion). */
+/** Snippet-mal (node-testbar): ${} = caret-bakse; lukketaggen er {{/r}}. */
+export function rolleMal(rolle) {
+	return '{{r}}' + rolle + ' |{{/r}} ${}';
+}
+
+/** apply som faktisk tolker malen (insertCompletionText setter ellers rå ${}). */
 export function rolleSnippet(rolle) {
-	return '{{r}}' + rolle + ' | ${}${/r}';
+	return snippet(rolleMal(rolle));
 }
 
 export function litFulfor(context) {
@@ -41,8 +53,8 @@ export function litFulfor(context) {
 	m = foran.match(/\{\{(\w*)$/);
 	if (m) {
 		return fra(context, m.index, [
-			{ label: 'refreng', apply: '{{refreng}}\n${}\n{{/refreng}}\n', detail: 'Refrengblokk (kursiv)' },
-			{ label: 'r', apply: '{{r}} | ${}${/r}', detail: 'Rollemarke rundt linjen' },
+			{ label: 'refreng', apply: snippet('{{refreng}}\n${}\n{{/refreng}}\n'), detail: 'Refrengblokk (kursiv)' },
+			{ label: 'r', apply: snippet('{{r}} |{{/r}} ${}'), detail: 'Rollemarke rundt linjen' },
 		]);
 	}
 
@@ -51,17 +63,17 @@ export function litFulfor(context) {
 	if (m) {
 		const f = m.index;
 		return fra(context, f, m[1].startsWith('BIB')
-			? [{ label: 'BIBELREF |', apply: 'BIBELREF | ${}', detail: 'Bibelreferanse (liten linje)' }]
-			: [{ label: 'FOTNOTE |', apply: 'FOTNOTE | ${}', detail: 'Tekstnotis (liten linje)' }]);
+			? [{ label: 'BIBELREF |', apply: snippet('BIBELREF | ${}'), detail: 'Bibelreferanse (liten linje)' }]
+			: [{ label: 'FOTNOTE |', apply: snippet('FOTNOTE | ${}'), detail: 'Tekstnotis (liten linje)' }]);
 	}
 
-	// Stor-bokstav-prefiks p\u00e5 linjestart → rolle-prefiks
+	// Stor-bokstav-prefiks på linjestart → rolle-prefiks
 	if (/^[A-Z][A-Za-z\/]{0,5}$/.test(foran) && !/\S/.test(linje.text.slice(foran.length))) {
 		const treff = ROLLER.filter((r) => r.startsWith(foran));
 		if (treff.length) {
 			return fra(context, linje.from, treff.map((r) => ({
 				label: r + ' |',
-				apply: '{{r}}' + r + ' | ${}${/r}',
+				apply: rolleSnippet(r),
 				detail: 'Rollemarke (' + r + ')',
 			})));
 		}

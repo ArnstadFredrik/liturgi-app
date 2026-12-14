@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { litMerker, litHybridMerker } from '../../src/lib/lit-widgets.js';
-import { litFulfor, rolleSnippet } from '../../src/lib/cm6-fulfor.js';
+import { litFulfor, rolleSnippet, rolleMal } from '../../src/lib/cm6-fulfor.js';
 import { justerMotSkjul } from '../../src/lib/lit-widgets.js';
 
 /** Falsk CompletionContext: bare det litFulfor trenger. */
@@ -85,8 +85,9 @@ test('fullf\u00f8ring: BIB/FOT gir linjeprefiks, stor bokstav gir rolle', () => 
 	assert.equal(litFulfor(ctx('Vanlig tekst')), null);
 });
 
-test('rolleSnippet plasserer caret-bakse', () => {
-	assert.equal(rolleSnippet('L'), '{{r}}L | ${}${/r}');
+test('rolleMal plasserer caret-bakse og lukker merket (apply m\u00e5 v\u00e6re snippet)', () => {
+	assert.equal(rolleMal('L'), '{{r}}L |{{/r}} ${}');
+	assert.equal(typeof rolleSnippet('L'), 'function', 'apply m\u00e5 v\u00e6re snippet-funksjon, ikke r\u00e5 tekst');
 });
 
 // —— merkebeskyttelse: skjulte markører er atommessige (fase 9.8) ——
