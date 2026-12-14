@@ -7,7 +7,7 @@
 	 *  hybrid når app.cm6Hybrid er på). Ferdig-knapp + auto-ferdig
 	 *  (kun én åpen redigering) som i gammel modul. */
 	import { tick } from 'svelte';
-import { fly, fade } from 'svelte/transition';
+import { fly } from 'svelte/transition';
 	import { litHtml } from '$lib/lit.js';
 	import { app, markDirty } from '$lib/store.svelte.js';
 	import { rolleMarkering, litHybridMerker, ryddMerketeKst } from '$lib/lit-widgets.js';
@@ -448,7 +448,7 @@ import { fly, fade } from 'svelte/transition';
 	/>
 	{:else}
 		<!-- KRAV 13.12: myk inn-glide når redigering lukkes -->
-		<div class="cmt-visinnhold" in:fade={{ duration: 110 }}>
+		<div class="cmt-visinnhold">
 		{#if value}
 			{#if kind === 'etikett'}{@html value}{:else}{@html litHtml(value)}{/if}
 		{:else}
@@ -481,6 +481,7 @@ import { fly, fade } from 'svelte/transition';
 	   på det fokuserte contenteditable-elementet) */
 	.cmt-boks:focus-within { outline: none; }
 	.cmt-boks :global(.cm-content) { padding: 0; outline: none; }
+	.cmt-boks :global(.cm-editor.cm-focused) { outline: none; }
 	.cmt-boks :global(.cm-line) { padding: 0; }
 	/* KRAV 13.12 (nr 5): FAST — verktøylinjen ligger over/utenfor teksten
 	   (absolutt overlay over boksen) og glir inn; teksten står stille */

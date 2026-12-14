@@ -7,7 +7,6 @@
 	 *  ([N]/[I]/[V]) via delt cm6-ex.js; :w markerer dokumentet dirty,
 	 *  :q/:wq avslutter felten (onAvslutt). */
 	import { onMount, onDestroy } from 'svelte';
-import { fade } from 'svelte/transition';
 	import { EditorView, keymap, lineNumbers, Decoration, ViewPlugin, WidgetType, drawSelection } from '@codemirror/view';
 	import { EditorState } from '@codemirror/state';
 	import { Compartment, RangeSetBuilder, Prec, ChangeSet, EditorSelection } from '@codemirror/state';
@@ -294,6 +293,9 @@ import { fade } from 'svelte/transition';
 				'.cm-scroller': { fontFamily: "Georgia, 'Times New Roman', serif" },
 				'.cm-content': { fontFamily: "Georgia, 'Times New Roman', serif", padding: '4px 0', cursor: 'text', outline: 'none' },
 				'.cm-editor:focus-within': { outline: 'none' },
+				// CM6s base-tema setter '.cm-focused { outline: 1px dotted }' (klassen
+				// kommer når editoren har fokus) — brukerens krav: ingen prikkete ramme
+				'.cm-editor.cm-focused': { outline: 'none' },
 				'.cm-chip': { cursor: 'default' },
 					'&.lit-cm-instr .cm-content': { color: '#c0392b', fontStyle: 'italic' },
 	
@@ -386,7 +388,7 @@ import { fade } from 'svelte/transition';
 
 <!-- KRAV 13.12: myk inn-glide når redigering åpner -->
 <div class="lit-cm {kind === 'instr' ? 'lit-cm-instr-vert' : ''}" bind:this={vert}
-	in:fade={{ duration: 110 }}></div>
+></div>
 {#if modus && vimAktiv}
 	<VimLinje modus={modus} type={type} melding={melding} bind:apen={exApen} onKjor={(cmd) => kjorEx(view, cmd)} onLukket={() => { try { view && !view.isDestroyed && view.contentDOM.focus({ preventScroll: true }); } catch {} }} />
 {/if}
