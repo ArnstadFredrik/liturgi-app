@@ -292,7 +292,8 @@ import { fade } from 'svelte/transition';
 				EditorView.theme({
 					'&': { fontFamily: "Georgia, 'Times New Roman', serif", fontSize: '14.5px', lineHeight: '1.6', background: 'transparent' },
 				'.cm-scroller': { fontFamily: "Georgia, 'Times New Roman', serif" },
-				'.cm-content': { fontFamily: "Georgia, 'Times New Roman', serif", padding: '4px 0', cursor: 'text' },
+				'.cm-content': { fontFamily: "Georgia, 'Times New Roman', serif", padding: '4px 0', cursor: 'text', outline: 'none' },
+				'.cm-editor:focus-within': { outline: 'none' },
 				'.cm-chip': { cursor: 'default' },
 					'&.lit-cm-instr .cm-content': { color: '#c0392b', fontStyle: 'italic' },
 	

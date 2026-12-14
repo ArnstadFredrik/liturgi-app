@@ -477,7 +477,10 @@ import { fly, fade } from 'svelte/transition';
 	   teksten én linjehøyde ned ved montering av cm6 — normaliser i rediger-
 	   ing (CM6 setter egen white-space på .cm-content; visningen urørt) */
 	.cmt-boks.redigerer { white-space: normal; }
-	.cmt-boks :global(.cm-content) { padding: 0; }
+	/* fjerne dotted focus-ring rundt aktiv editor (Chromium/macOS tegner den
+	   på det fokuserte contenteditable-elementet) */
+	.cmt-boks:focus-within { outline: none; }
+	.cmt-boks :global(.cm-content) { padding: 0; outline: none; }
 	.cmt-boks :global(.cm-line) { padding: 0; }
 	/* KRAV 13.12 (nr 5): FAST — verktøylinjen ligger over/utenfor teksten
 	   (absolutt overlay over boksen) og glir inn; teksten står stille */
