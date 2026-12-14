@@ -300,7 +300,8 @@
 					'&.lit-cm-instr .cm-content': { color: '#c0392b', fontStyle: 'italic' },
 	
 					'.lit-notat': { color: '#c0392b', fontStyle: 'italic' },
-					'.lit-rolle': { color: 'var(--role, #c0392b)', fontWeight: '700' },
+					// samme font som visningen (.lit-text .role = system-sans, app.css)
+				'.lit-rolle': { color: 'var(--role, #c0392b)', fontWeight: '700', fontFamily: "-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" },
 					'.lit-bibel': { color: '#2563eb' },
 					'.lit-fotnote': { color: '#7a6a58', fontStyle: 'italic' },
 					'.lit-overskrift': { fontWeight: '700', fontSize: '1.08em' },
