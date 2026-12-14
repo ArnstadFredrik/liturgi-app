@@ -383,7 +383,7 @@ import { fly, fade } from 'svelte/transition';
 
 <!-- KRAV 13.12 (nr 3): SAMME element gjenbrukes for visning OG redigering —
      ingen ny ramme/ny padding ved aktiv/deaktiv, teksten står helt stille -->
-<div class="{cls} cmt-boks"
+<div class="{cls} cmt-boks" class:redigerer={rediger}
 	bind:this={vert}
 	onclick={() => { if (!rediger) start(); }}
 	onkeydown={(e) => {
@@ -472,6 +472,11 @@ import { fly, fade } from 'svelte/transition';
 	/* editor-innholdet skal fylle likt: CM6s egen vertikal-luft nullstilles
 	   (boksen har allerede sin luft); .cm-line har 6px venstre-padding i CM6
 	   som displayet ikke har — begge nullstilles mot .lit-text-metrikken */
+	/* KRAV 13.12: whitespace-tekstnoder fra malen mellom de fixed elementene
+	   og editoren rendres som TOMME LINJER under .lit-text pre-wrap og flytter
+	   teksten én linjehøyde ned ved montering av cm6 — normaliser i rediger-
+	   ing (CM6 setter egen white-space på .cm-content; visningen urørt) */
+	.cmt-boks.redigerer { white-space: normal; }
 	.cmt-boks :global(.cm-content) { padding: 0; }
 	.cmt-boks :global(.cm-line) { padding: 0; }
 	/* KRAV 13.12 (nr 5): FAST — verktøylinjen ligger over/utenfor teksten
