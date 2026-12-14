@@ -7,7 +7,7 @@
 	 *  ([N]/[I]/[V]) via delt cm6-ex.js; :w markerer dokumentet dirty,
 	 *  :q/:wq avslutter felten (onAvslutt). */
 	import { onMount, onDestroy } from 'svelte';
-import { fly } from 'svelte/transition';
+import { fade } from 'svelte/transition';
 	import { EditorView, keymap, lineNumbers, Decoration, ViewPlugin, WidgetType, drawSelection } from '@codemirror/view';
 	import { EditorState } from '@codemirror/state';
 	import { Compartment, RangeSetBuilder, Prec, ChangeSet, EditorSelection } from '@codemirror/state';
@@ -175,7 +175,11 @@ import { fly } from 'svelte/transition';
 			// side: -10 = badget flyter FØR (skjulte) prefikset — det bærer markøren i teksten uten å være ren tekst
 			if (m.chip) {
 				const w = Decoration.widget({ widget: new ChipWidget(m.chip, m.cklasse, m.tittel), side: -10 }).range(m.from);
-				deko.push(w); atom.push(w);
+				deko.push(w);
+				// chip ut av atomic-set når linjen er revealed — ellers sperrer
+				// den for å lande på første symbol (@, {) i linjestarten
+				const revealert = nm.some((o) => o.klasse === 'cm-md-revealed' && o.from <= m.from && o.to > m.from);
+				if (!revealert) atom.push(w);
 			}
 			if (!m.klasse) continue;
 			// @codemirror/view docs: replace UTEN widget skjuler rekkevidden
@@ -200,9 +204,45 @@ import { fly } from 'svelte/transition';
 		e.stopImmediatePropagation();
 		exApen = true;
 	};
+	// KRAV 13.12: zz/zt/zb (og z. / z<CR> / z-) — biblioteket setter bare
+	// scrollDOM.scrollTop, men boksen vår scroller på SIDEN (#main), så det
+	// virker ikke. Vi fanger z-sekvenser i capture-fasen (før vim) og scroller
+	// #main så cursoren havner senter/topp/bunn i SYNLIG vindu (med luft for
+	// modul-header + verktøylinje og vim-bar).
+	let zVenter = false;
+	const fangZ = (e) => {
+		if (e.ctrlKey || e.metaKey || e.altKey) return;
+		if (e.target && e.target.closest && e.target.closest('.vim-ex')) return;
+		if (!zVenter) {
+			if (e.key !== 'z') return;
+			try { if (vimTilstand(view).modus === 'I') return; } catch { return; }
+			zVenter = true;
+			e.preventDefault();
+			e.stopImmediatePropagation();
+			return;
+		}
+		zVenter = false;
+		try { if (vimTilstand(view).modus === 'I') return; } catch {}
+		const hode = view.state.selection.main.head;
+		const cr = view.coordsAtPos(hode);
+		const main = document.getElementById('main');
+		if (!cr || !main) return;
+		const headerLuft = 100; // modul-header + fast verktøylinje
+		const vh = window.innerHeight - 44; // vim-bar
+		const linjeH = cr.bottom - cr.top;
+		let maalY;
+		if (e.key === 't' || e.key === 'Enter') maalY = headerLuft + 6;
+		else if (e.key === 'b' || e.key === '-') maalY = vh - linjeH - 6;
+		else if (e.key === 'z' || e.key === '.') maalY = (headerLuft + vh) / 2 - linjeH / 2;
+		else return; // ukjent z-sekvens
+		e.preventDefault();
+		e.stopImmediatePropagation();
+		main.scrollBy({ top: maalY - cr.top, behavior: 'smooth' });
+	};
 
 	onMount(() => {
 		vert && vert.addEventListener('keydown', fangKolon, true);
+		vert && vert.addEventListener('keydown', fangZ, true);
 		const oppdater = EditorView.updateListener.of((u) => {
 			if (u.docChanged) value = u.state.doc.toString();
 			const v = vimTilstand(u.view);
@@ -325,7 +365,8 @@ import { fly } from 'svelte/transition';
 			};
 	}
 
-	onDestroy(() => { try { vert && vert.removeEventListener('keydown', fangKolon, true); } catch {} try { view && !view.isDestroyed && view.destroy(); } catch {} view = null; });
+	onDestroy(() => { try { vert && vert.removeEventListener('keydown', fangKolon, true);
+		vert && vert.removeEventListener('keydown', fangZ, true); } catch {} try { view && !view.isDestroyed && view.destroy(); } catch {} view = null; });
 
 	// hybrid-bryter i sanntid
 	$effect(() => {
@@ -342,7 +383,7 @@ import { fly } from 'svelte/transition';
 
 <!-- KRAV 13.12: myk inn-glide når redigering åpner -->
 <div class="lit-cm {kind === 'instr' ? 'lit-cm-instr-vert' : ''}" bind:this={vert}
-	in:fly={{ y: 6, duration: 130 }}></div>
+	in:fade={{ duration: 110 }}></div>
 {#if modus && vimAktiv}
 	<VimLinje modus={modus} type={type} melding={melding} bind:apen={exApen} onKjor={(cmd) => kjorEx(view, cmd)} onLukket={() => { try { view && !view.isDestroyed && view.focus(); } catch {} }} />
 {/if}

@@ -311,13 +311,25 @@ import { fly } from 'svelte/transition';
 		if (flytende || !rediger || !vert) { fastPos = null; return; }
 		try {
 			const boks = vert.getBoundingClientRect();
-			const top = Math.max(boks.top - 58, 56); // aldri over modul-headeren
+			// tett luft: mål kortets faktiske høyde når det finnes (8 px luft),
+			// ellers 58 px estimat før første måling
+			const kort = vert.querySelector('.cmt-fastsone');
+			const luft = kort ? kort.offsetHeight + 8 : 58;
+			const top = Math.max(boks.top - luft, 56); // aldri over modul-headeren
 			fastPos = { top, left: boks.left, width: boks.width };
 		} catch { fastPos = null; }
+	}
+	function korrigerFastPos() {
+		// etter første render: kortet finnes nå — mål og stram til
+		try {
+			if (flytende || !rediger || !vert || !vert.querySelector('.cmt-fastsone')) return;
+			oppdaterFastPos();
+		} catch {}
 	}
 	$effect(() => {
 		if (!rediger || flytende) return;
 		oppdaterFastPos();
+		requestAnimationFrame(korrigerFastPos);
 		const main = document.getElementById('main');
 		main && main.addEventListener('scroll', oppdaterFastPos, { passive: true });
 		window.addEventListener('resize', oppdaterFastPos);
@@ -436,7 +448,7 @@ import { fly } from 'svelte/transition';
 	/>
 	{:else}
 		<!-- KRAV 13.12: myk inn-glide når redigering lukkes -->
-		<div class="cmt-visinnhold" in:fly={{ y: 4, duration: 130 }}>
+		<div class="cmt-visinnhold" in:fade={{ duration: 110 }}>
 		{#if value}
 			{#if kind === 'etikett'}{@html value}{:else}{@html litHtml(value)}{/if}
 		{:else}
