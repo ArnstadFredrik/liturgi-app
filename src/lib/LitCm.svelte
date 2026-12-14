@@ -236,7 +236,11 @@
 		else return; // ukjent z-sekvens
 		e.preventDefault();
 		e.stopImmediatePropagation();
-		main.scrollBy({ top: maalY - cr.top, behavior: 'smooth' });
+		// INSTANT (ikke smooth): programmatisk smooth-scroll er en no-op i
+		// enkelte Chromium-bygg (verifisert), og vim zz/zt/zb er instant uansett.
+		// FORTEGN: cursoren p\u00e5 cr.top skal OPP p\u00e5 skjermen til maalY \u2192
+		// innholdet m\u00e5 flyttes OPP \u2192 scrollTop \u00f8kes med cr.top - maalY.
+		main.scrollBy({ top: cr.top - maalY, behavior: 'auto' });
 	};
 
 	let foorsteSel = true; // første selectionSet etter montering: aldri scroll (teksten skal stå stille)
