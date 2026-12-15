@@ -301,7 +301,10 @@
 				// kommer når editoren har fokus) — brukerens krav: ingen prikkete ramme
 				'.cm-editor.cm-focused': { outline: 'none' },
 				'.cm-chip': { cursor: 'default' },
-					'&.lit-cm-instr .cm-content': { color: '#c0392b', fontStyle: 'italic' },
+					// KRAV 14.12: instruksfelt/instruksledd vises i 13 px (app.css
+					// .instr/.instr-lit-vis) — editoren må bruke samme størrelse,
+					// ellers hopper teksten når redigeringen aktiveres
+					'&.lit-cm-instr .cm-content': { color: '#c0392b', fontStyle: 'italic', fontSize: '13px' },
 	
 					'.lit-notat': { color: '#c0392b', fontStyle: 'italic' },
 					// samme font som visningen (.lit-text .role = system-sans, app.css)
