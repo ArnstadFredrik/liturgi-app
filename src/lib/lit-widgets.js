@@ -421,3 +421,54 @@ export function ryddMerketeKst(tekst) {
 	}
 	return funn.sort((a, b) => a.fra - b.fra);
 }
+
+/**
+ * KRAV 19.12: inline-md spans (posisjonsbasert) — samme syntaks og prioritet
+ * som lit.js mdInline: ^{hevet}, **fet**, *kursiv* (kursiv må ikke følge
+ * etter '*'). Enkeltslinje (md er enkeltslinje i lit-formatet).
+ * Returnerer doc-koordinerte spans: [{ fra, til, indreFra, indreTil, type,
+ * fet, kursiv, hevet }] der fra..til inkluderer railsene — ikke-overlappende,
+ * ytre format vinner ved nestingsforsøk.
+ */
+export function mdRails(tekst) {
+	const ut = [];
+	const linjer = tekst.split('\n');
+	let linjeStart = 0;
+	for (const linje of linjer) {
+		// ferske regexer per kall (modul-globale /g-regexer holder lastIndex over kall)
+		const prioritet = [
+			{ type: '^{', re: /\^\{[^}]+\}/g },
+			{ type: '**', re: /\*\*[^*]+\*\*/g },
+			{ type: '*', re: /(^|[^*\n])\*[^*\n]+\*/g },
+		];
+		const treff = [];
+		for (const p of prioritet) {
+			p.re.lastIndex = 0;
+			let m;
+			while ((m = p.re.exec(linje)) != null) {
+				let fra = m.index;
+				if (p.type === '*' && m[1]) fra += m[1].length; // for-tegnet hører ikke til span-et
+				treff.push({ fra, raa: m[0], foran: m[1] || '', type: p.type, pri: prioritet.indexOf(p) });
+				if (m.index === p.re.lastIndex) p.re.lastIndex++;
+			}
+		}
+		for (const t of treff) {
+			t.til = t.fra + t.raa.length - t.foran.length; // kursivens for-tegn ligger i raa men ikke i span-et
+			t.indreFra = t.fra + t.type.length;
+			t.indreTil = t.til - (t.type === '^{' ? 1 : t.type.length);
+		}
+		treff.sort((a, b) => a.pri - b.pri || a.fra - b.fra);
+		const tatt = [];
+		for (const t of treff) {
+			if (tatt.some((x) => t.fra < x.til && x.fra < t.til)) continue; // overlapp: ytre format vinner
+			tatt.push(t);
+			ut.push({
+				fra: t.fra + linjeStart, til: t.til + linjeStart,
+				indreFra: t.indreFra + linjeStart, indreTil: t.indreTil + linjeStart,
+				type: t.type, fet: t.type === '**', kursiv: t.type === '*', hevet: t.type === '^{',
+			});
+		}
+		linjeStart += linje.length + 1;
+	}
+	return ut.sort((a, b) => a.fra - b.fra);
+}

@@ -10,7 +10,7 @@
 import { fly } from 'svelte/transition';
 	import { litHtml } from '$lib/lit.js';
 	import { app, markDirty } from '$lib/store.svelte.js';
-	import { rolleMarkering, litHybridMerker, ryddMerketeKst, ROLLE_RE } from '$lib/lit-widgets.js';
+	import { rolleMarkering, litHybridMerker, ryddMerketeKst, ROLLE_RE, mdRails } from '$lib/lit-widgets.js';
 	import LitCm from './LitCm.svelte';
 	import Cm6Verktoy from './Cm6Verktoy.svelte';
 	import { mdi } from './mdi.js';
@@ -43,10 +43,13 @@ import { fly } from 'svelte/transition';
 			const l0 = v.indexOf('\n', ev); const linjeSlutt = l0 === -1 ? v.length : l0;
 			const linje = v.slice(linjeStart, linjeSlutt);
 			for (const k of knapper) {
+				// KRAV 19.12: tilstanden beregnes fra inline-md-span i den markerte
+				// teksten — formatering som finnes i utvalget registreres alltid
 				if (k.id === 'rolle') k.on = linje.startsWith('{{r}}') || ROLLE_RE.test(linje);
-				else if (k.id === 'fett') k.on = v.slice(s - 2, s) === '**' && v.slice(ev, ev + 2) === '**';
-				else if (k.id === 'kursiv') k.on = !(v.slice(s - 2, s) === '**' && v.slice(ev, ev + 2) === '**') && v.slice(s - 1, s) === '*' && v.slice(ev, ev + 1) === '*';
-				else if (k.id === 'hevet') k.on = v.slice(s - 2, s) === '^{' && v.slice(ev, ev + 1) === '}';
+				else if (k.id === 'fett' || k.id === 'kursiv' || k.id === 'hevet') {
+					const flagg = k.id === 'fett' ? 'fet' : k.id === 'kursiv' ? 'kursiv' : 'hevet';
+					k.on = mdRails(v).some((sp) => sp[flagg] && sp.indreFra < ev && sp.indreTil > s);
+				}
 				else if (k.id === 'liste') k.on = linje.startsWith('- ');
 				else if (k.id === 'overskrift') k.on = /^#{1,2} /.test(linje);
 				else if (k.id === 'bibelref') k.on = linje.startsWith('BIBELREF | ');
@@ -117,81 +120,118 @@ import { fly } from 'svelte/transition';
 				return pos;
 			};
 			const s2 = utAv(s, true), ev2 = utAv(ev, false);
-			// per-linje: lit.js md er enkeltslinje — hver linje pakkes for seg, med
-			// md INNENFOR skjulte wrappers/prefikser ({{r}}*indre*{{/r}},
-			// L/ML | *tekst*) — ellers renderes md-en aldri (brukerrapport cm6:
-			// kursiv på rollelinje ga rå * og * på linjen under).
-			const LS = v.lastIndexOf('\n', s2 - 1) + 1;
-			const LE0 = v.indexOf('\n', ev2);
-			const LE = LE0 === -1 ? v.length : LE0;
-			const linjer = v.slice(LS, LE).split('\n');
-			let off = LS;
-			const nyLinjer = [];
-			let mdSel = null; // seleksjon etter endring: det MARKERTE innholdet
-			for (const l of linjer) {
-				const a = off, b = off + l.length;
-				off = b + 1; // '\n'
-				if (l.trim() === '' || b <= s2 || a >= ev2) { nyLinjer.push(l); continue; }
-				let fra = Math.max(a, s2), til = Math.min(b, ev2);
-				// md skal ligge INNENFOR skjulte wrappers: fra på/inni et skjul →
-				// etter det; til på/inni et skjul → før det (til == skjul-slutt =
-				// linjeslutt som er wrapper-slutt — md før {{/r}}, ellers rå *)
-				for (let g = 0; g < 8; g++) {
-					const m = skjulR.find((r2) => fra >= r2.from && fra < r2.to && !v.slice(r2.from, r2.to).startsWith('{{/'));
-					if (!m) break;
-					fra = m.to;
+			// KRAV 19.12: span-basert toggle — formateringen i den markerte
+			// teksten beregnes fra inline-md-span (samme syntaks/prioritet som
+			// lit.js mdInline via mdRails), og fjern/legg-tegnet jobber mot de
+			// span-ene i stedet for mot rå rail-strenger ved utvalget.
+			const spans = mdRails(v).filter((sp) => sp.type === md);
+			const treff = spans.filter((sp) => sp.indreFra < ev2 && sp.indreTil > s2);
+			if (treff.length) {
+				// FJERN: full dekking → railsene borte; delvis skjæring → span-et
+				// splittes, slik at annen tekst i samme span beholder formateringen
+				const edits = [];
+				for (const sp of treff) {
+					const kf = Math.max(sp.indreFra, s2), kt = Math.min(sp.indreTil, ev2);
+					const indre = v.slice(sp.indreFra, sp.indreTil);
+					const lKf = kf - sp.indreFra, lKt = kt - sp.indreFra;
+					let res = '';
+					if (lKf > 0) res += md + indre.slice(0, lKf) + sluttMd;
+					const midtStart = res.length;
+					res += indre.slice(lKf, lKt);
+					const midtLen = res.length - midtStart;
+					if (lKt < indre.length) res += md + indre.slice(lKt) + sluttMd;
+					edits.push({ pos: sp.fra, del: sp.til - sp.fra, ins: res, midtStart, midtLen });
 				}
-				for (let g = 0; g < 8; g++) {
-					const m = skjulR.find((r2) => til > r2.from && til <= r2.to && v.slice(r2.from, r2.to).startsWith('{{/'));
-					if (!m) break;
-					til = m.from;
+				edits.sort((x, y) => x.pos - y.pos);
+				let ny2 = v;
+				for (const e of [...edits].reverse()) ny2 = ny2.slice(0, e.pos) + e.ins + ny2.slice(e.pos + e.del);
+				ny = ny2;
+				// ny seleksjon = unionen av skjæringsinnholdet (midt-brikkene i
+				// hver edit) — railsene rundt skal ikke være med i markeringen
+				let selS = null, selE = null, cum = 0;
+				for (const e of edits) {
+					const a = e.pos + cum + e.midtStart, b = a + e.midtLen;
+					if (selS == null || a < selS) selS = a;
+					if (selE == null || b > selE) selE = b;
+					cum += e.ins.length - e.del;
 				}
-				fra = Math.max(fra, a); til = Math.min(til, b);
-				// md-rails må ikke splitte en {{r}}…{{/r}}-wrapper (brukerrapport cm6:
-				// {{r}}M |{{/r}} Menighetssvar med hel linje valgt ga {{r}}*M |{{/r}} …*).
-				// Segmentet dekker wrapperen helt → md inni; starter inni men går
-				// forbi lukket → md etter wrapperen; slutter inni → md inni.
-				const finnWrapper = (pos) => {
-					for (const w2 of skjulR) {
-						if (v.slice(w2.from, w2.to).startsWith('{{/')) continue;
-						const l2 = skjulR.find((r3) => r3.from >= w2.to && v.slice(r3.from, r3.to).startsWith('{{/'));
-						if (l2 && pos >= w2.from && pos <= l2.to) return { a: w2, l: l2 };
+				nySel = selS != null && selE > selS ? { s: selS, ev: selE } : { s, ev };
+			} else {
+				// LEGG TIL: per linje med klemming mot skjulte wrappers (som før),
+				// pluss FUSJON med same-type span-et som står inntil segmentet —
+				// ellers ville en ny rail rett mot en gammel gitt '**' (= fet)
+				const LS = v.lastIndexOf('\n', s2 - 1) + 1;
+				const LE0 = v.indexOf('\n', ev2);
+				const LE = LE0 === -1 ? v.length : LE0;
+				const linjer = v.slice(LS, LE).split('\n');
+				let off = LS;
+				const nyLinjer = [];
+				let mdSel = null; // seleksjon etter endring: det MARKERTE innholdet
+				for (const l of linjer) {
+					const a = off, b = off + l.length;
+					off = b + 1; // '\n'
+					if (l.trim() === '' || b <= s2 || a >= ev2) { nyLinjer.push(l); continue; }
+					let fra = Math.max(a, s2), til = Math.min(b, ev2);
+					// md skal ligge INNENFOR skjulte wrappers: fra på/inni et skjul →
+					// etter det; til på/inni et skjul → før det (til == skjul-slutt =
+					// linjeslutt som er wrapper-slutt — md før {{/r}}, ellers rå *)
+					for (let g = 0; g < 8; g++) {
+						const m = skjulR.find((r2) => fra >= r2.from && fra < r2.to && !v.slice(r2.from, r2.to).startsWith('{{/'));
+						if (!m) break;
+						fra = m.to;
 					}
-					return null;
-				};
-				const wFra = finnWrapper(fra);
-				if (wFra && til > wFra.l.from) {
-					if (fra <= wFra.a.from) { fra = wFra.a.to; til = Math.min(til, wFra.l.from); }
-					else fra = wFra.l.to;
-				} else if (!wFra) {
-					const wTil = finnWrapper(til);
-					if (wTil && fra < wTil.a.from && til >= wTil.a.to) { fra = wTil.a.to; til = Math.min(til, wTil.l.from); }
-				}
-				if (fra >= til) { nyLinjer.push(l); continue; }
-				// KRAV 14.12 pkt 3: cmd+i/cmd+b m\u00e5 virke som TOGGLE. Segmentet kan
-				// v\u00e6re hele linjen/utvalget med md-rails INNI seg (f.eks. etter
-				// f\u00f8rste cmd+i er hele blokken valgt) — da fjernes railsene.
-				const seg = v.slice(fra, til);
-				if (seg.length > md.length && seg.length > sluttMd.length && seg.startsWith(md) && seg.endsWith(sluttMd)) {
-					nyLinjer.push(v.slice(a, fra) + seg.slice(md.length, seg.length - sluttMd.length) + v.slice(til, b));
-					if (mdSel == null) mdSel = { s: fra, ev: til - md.length - sluttMd.length };
-					continue;
-				}
-				// eksisterende md rundt segmentet → toggle av
-				const eks = v.slice(fra - md.length, fra) === md && v.slice(til, til + sluttMd.length) === sluttMd;
-				if (eks) {
-					nyLinjer.push(v.slice(a, fra - md.length) + v.slice(fra, til) + v.slice(til + sluttMd.length, b));
-					if (mdSel == null) mdSel = { s: fra - md.length, ev: til - md.length };
-				} else {
+					for (let g = 0; g < 8; g++) {
+						const m = skjulR.find((r2) => til > r2.from && til <= r2.to && v.slice(r2.from, r2.to).startsWith('{{/'));
+						if (!m) break;
+						til = m.from;
+					}
+					fra = Math.max(fra, a); til = Math.min(til, b);
+					// md-rails må ikke splitte en {{r}}…{{/r}}-wrapper (brukerrapport cm6:
+					// {{r}}M |{{/r}} Menighetssvar med hel linje valgt ga {{r}}*M |{{/r}} …*).
+					// Segmentet dekker wrapperen helt → md inni; starter inni men går
+					// forbi lukket → md etter wrapperen; slutter inni → md inni.
+					const finnWrapper = (pos) => {
+						for (const w2 of skjulR) {
+							if (v.slice(w2.from, w2.to).startsWith('{{/')) continue;
+							const l2 = skjulR.find((r3) => r3.from >= w2.to && v.slice(r3.from, r3.to).startsWith('{{/'));
+							if (l2 && pos >= w2.from && pos <= l2.to) return { a: w2, l: l2 };
+						}
+						return null;
+					};
+					const wFra = finnWrapper(fra);
+					if (wFra && til > wFra.l.from) {
+						if (fra <= wFra.a.from) { fra = wFra.a.to; til = Math.min(til, wFra.l.from); }
+						else fra = wFra.l.to;
+					} else if (!wFra) {
+						const wTil = finnWrapper(til);
+						if (wTil && fra < wTil.a.from && til >= wTil.a.to) { fra = wTil.a.to; til = Math.min(til, wTil.l.from); }
+					}
+					if (fra >= til) { nyLinjer.push(l); continue; }
+					// FUSJON: same-type span inntil segmentet → utvid den i stedet
+					// for å sette en ny rail mot den (rail-mot-rail = '**' = fet)
+					const naboVenstre = spans.find((sp) => sp.til === fra);
+					if (naboVenstre) {
+						// flytt closing-railen til etter segmentet
+						nyLinjer.push(l.slice(0, naboVenstre.indreTil - a) + l.slice(naboVenstre.til - a, til - a) + sluttMd + l.slice(til - a, b));
+						if (mdSel == null) mdSel = { s: naboVenstre.indreFra, ev: til - (naboVenstre.til - naboVenstre.indreTil) };
+						continue;
+					}
+					const naboHoyre = spans.find((sp) => sp.fra === til);
+					if (naboHoyre) {
+						// flytt åpningsrailen til før segmentet
+						nyLinjer.push(l.slice(0, fra - a) + md + l.slice(naboHoyre.fra + md.length - a, b));
+						if (mdSel == null) mdSel = { s: fra, ev: naboHoyre.indreTil };
+						continue;
+					}
 					nyLinjer.push(v.slice(a, fra) + md + v.slice(fra, til) + sluttMd + v.slice(til, b));
 					if (mdSel == null) mdSel = { s: fra + md.length, ev: til + md.length };
 				}
+				const nyBlokk = nyLinjer.join('\n');
+				ny = v.slice(0, LS) + nyBlokk + v.slice(LE);
+				// KRAV 14.12 pkt 3: behold markeringen på det formaterte innholdet
+				// (ikke hele linjen) — da er neste cmd+i/cmd+b en ny toggle
+				nySel = mdSel != null ? mdSel : { s, ev };
 			}
-			const nyBlokk = nyLinjer.join('\n');
-			ny = v.slice(0, LS) + nyBlokk + v.slice(LE);
-			// KRAV 14.12 pkt 3: behold markeringen p\u00e5 det formaterte innholdet
-			// (ikke hele linjen) — da er neste cmd+i/cmd+b en ny toggle
-			nySel = mdSel != null ? mdSel : { s, ev };
 		} else if (cmd === 'rolle') {
 			// ny prefiks overtar gamle (editableTekst-mønsteret)
 			const PREF = /^(BIBELREF \| |FOTNOTE \| |@(?:COPYRIGHT|copyright|c)\b ?\|? ?|@NOTAT ?|- |)/;
