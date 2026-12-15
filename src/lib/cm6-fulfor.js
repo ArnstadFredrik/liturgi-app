@@ -15,7 +15,7 @@
 
 import { snippet } from '@codemirror/autocomplete';
 
-const ROLLER = ['L', 'ML', 'L/ML', 'ML/L', 'L/M', 'KA/L', 'KA', 'K', 'M', 'A', 'Prek', 'P'];
+const ROLLER = ['L', 'ML', 'L/ML', 'ML/L', 'L/M', 'ML','Klokker', 'M', 'A', 'Alle', 'Prest', 'P'];
 
 /** Lage ett CompletionResult med from/to + options (null hvis tomt). */
 function fra(context, from, options) {
