@@ -510,11 +510,11 @@ let cm6VerktoyFlytende = $state(false);
 	<div class="inn-seksjon">
 		<div class="inn-seksjon-tittel">Redigering <span class="inn-eks-merke">CM6-eksperiment</span></div>
 		<div class="inn-kort">
-			{#if isElectron && app.devModus}
+			{#if isElectron}
 				<div class="inn-rad">
 					<div class="inn-rad-tekst">
-						<div class="inn-rad-tittel">CM6 (ny redigeringsmotor)</div>
-						<div class="inn-rad-beskriv">Ny redigeringsmotor for alle tekstfelter. Dette er hovedbryteren — alternativene under gjelder bare når CM6 er på. Av = gammel redigeringsmodul, uansett vim/hybrid.</div>
+						<div class="inn-rad-tittel">CM6 (ny redigeringsmotor) <span class="inn-eks-merke">Eksperimentell</span></div>
+						<div class="inn-rad-beskriv">Ny redigeringsmotor for alle tekstfelter, med vim-støtte. Eksperimentell: du må aktivere den manuelt her — av = gammel redigeringsmodul, uansett vim/hybrid.</div>
 					</div>
 					<button class="inn-bryter" role="switch" aria-checked={cm6Modus} onclick={() => settCm6Modus(!cm6Modus)} aria-label={cm6Modus ? 'CM6 er på' : 'CM6 er av'}>
 						<span class="inn-bryter-spore"><span class="inn-bryter-klump"></span></span>
@@ -550,8 +550,8 @@ let cm6VerktoyFlytende = $state(false);
 			{:else}
 				<div class="inn-rad">
 					<div class="inn-rad-tekst">
-						<div class="inn-rad-tittel">Kun i Mac-appen (dev)</div>
-						<div class="inn-rad-beskriv">Redigeringsmotor-alternativene (CM6-eksperimentet) er tilgjengelige i Mac-appen med utviklermodus på.</div>
+						<div class="inn-rad-tittel">Kun i Mac-appen</div>
+						<div class="inn-rad-beskriv">Redigeringsmotor-alternativene (CM6-eksperimentet) er tilgjengelige i Mac-appen.</div>
 					</div>
 				</div>
 			{/if}

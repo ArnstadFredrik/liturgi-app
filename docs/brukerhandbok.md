@@ -227,6 +227,17 @@ Innstillinger (⌘,) samler:
 
 Innstillinger lagres i SQLite (`~/.config/Liturgi/liturgi.db`) i Mac-appen og i localStorage i nettleser-versjonen.
 
+### Redigeringsmotoren (CM6, eksperimentell)
+
+Under **Innstillinger → Redigering** velger du redigeringsmotoren for tekstfeltene:
+
+- **CM6 (ny redigeringsmotor)** – markert «Eksperimentell». Den er **av som standard** og må aktiveres manuelt ved å slå på bryteren. Av = den gamle redigeringsmodulen.
+- **Vim-modus** – vim-bindinger (hjkl, `:w`/`:q`, `/`-søk, makro-opptak med `q`) i CM6-editorene.
+- **Hybrid (Obsidian-modell)** – rendret visning med markdown-kilde på markørlinjen.
+- **Flytende verktøylinje** – verktøylinjen dukker opp ved markert tekst i stedet for å ligge fast i toppen.
+
+Under-alternativene gjelder bare når CM6 er på (de er dimmet ellers). Valgene lagres og gjelder alle tekstfeltene i appen.
+
 ---
 
 ## Kommandopaletten
