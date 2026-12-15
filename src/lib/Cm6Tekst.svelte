@@ -127,6 +127,7 @@ import { fly } from 'svelte/transition';
 			const linjer = v.slice(LS, LE).split('\n');
 			let off = LS;
 			const nyLinjer = [];
+			let mdSel = null; // seleksjon etter endring: det MARKERTE innholdet
 			for (const l of linjer) {
 				const a = off, b = off + l.length;
 				off = b + 1; // '\n'
@@ -167,17 +168,30 @@ import { fly } from 'svelte/transition';
 					if (wTil && fra < wTil.a.from && til >= wTil.a.to) { fra = wTil.a.to; til = Math.min(til, wTil.l.from); }
 				}
 				if (fra >= til) { nyLinjer.push(l); continue; }
+				// KRAV 14.12 pkt 3: cmd+i/cmd+b m\u00e5 virke som TOGGLE. Segmentet kan
+				// v\u00e6re hele linjen/utvalget med md-rails INNI seg (f.eks. etter
+				// f\u00f8rste cmd+i er hele blokken valgt) — da fjernes railsene.
+				const seg = v.slice(fra, til);
+				if (seg.length > md.length && seg.length > sluttMd.length && seg.startsWith(md) && seg.endsWith(sluttMd)) {
+					nyLinjer.push(v.slice(a, fra) + seg.slice(md.length, seg.length - sluttMd.length) + v.slice(til, b));
+					if (mdSel == null) mdSel = { s: fra, ev: til - md.length - sluttMd.length };
+					continue;
+				}
 				// eksisterende md rundt segmentet → toggle av
 				const eks = v.slice(fra - md.length, fra) === md && v.slice(til, til + sluttMd.length) === sluttMd;
 				if (eks) {
 					nyLinjer.push(v.slice(a, fra - md.length) + v.slice(fra, til) + v.slice(til + sluttMd.length, b));
+					if (mdSel == null) mdSel = { s: fra - md.length, ev: til - md.length };
 				} else {
 					nyLinjer.push(v.slice(a, fra) + md + v.slice(fra, til) + sluttMd + v.slice(til, b));
+					if (mdSel == null) mdSel = { s: fra + md.length, ev: til + md.length };
 				}
 			}
 			const nyBlokk = nyLinjer.join('\n');
 			ny = v.slice(0, LS) + nyBlokk + v.slice(LE);
-			nySel = { s: LS, ev: LS + nyBlokk.length };
+			// KRAV 14.12 pkt 3: behold markeringen p\u00e5 det formaterte innholdet
+			// (ikke hele linjen) — da er neste cmd+i/cmd+b en ny toggle
+			nySel = mdSel != null ? mdSel : { s, ev };
 		} else if (cmd === 'rolle') {
 			// ny prefiks overtar gamle (editableTekst-mønsteret)
 			const PREF = /^(BIBELREF \| |FOTNOTE \| |@(?:COPYRIGHT|copyright|c)\b ?\|? ?|@NOTAT ?|- |)/;

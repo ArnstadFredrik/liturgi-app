@@ -301,6 +301,15 @@
 				// kommer når editoren har fokus) — brukerens krav: ingen prikkete ramme
 				'.cm-editor.cm-focused': { outline: 'none' },
 				'.cm-chip': { cursor: 'default' },
+				// KRAV 14.12 pkt 4: ingen puls p\u00e5 mark\u00f8ren (CM6 blinker p\u00e5
+				// cursorLayer-niv\u00e5; halve blinken er usynlig mark\u00f8r)
+				'&.cm-focused > .cm-scroller > .cm-cursorLayer': { animation: 'none' },
+				// KRAV 14.12 pkt 5: forslagsmenyen (rollemerke osv.) i appens stil
+				'.cm-tooltip.cm-tooltip-autocomplete': { background: 'var(--panel2, #f6f1e7)', border: '1px solid var(--border, #d8d0c0)', borderRadius: '8px', fontFamily: "Georgia, 'Times New Roman', serif", fontSize: '13px', overflow: 'hidden', boxShadow: '0 4px 14px rgba(60, 40, 20, 0.18)', padding: '2px' },
+				'.cm-tooltip-autocomplete > ul': { fontFamily: 'inherit', maxHeight: '16em' },
+				'.cm-tooltip-autocomplete > ul > li': { padding: '3px 10px', color: 'var(--text, #3a2e22)', borderRadius: '4px' },
+				'.cm-tooltip-autocomplete > ul > li[aria-selected]': { background: '#c0392b', color: '#f6f1e7' },
+				'.cm-completionDetail': { fontStyle: 'italic', color: '#7a6a58', fontSize: '12px' },
 					// KRAV 14.12: instruksfelt/instruksledd vises i 13 px (app.css
 					// .instr/.instr-lit-vis) — editoren må bruke samme størrelse,
 					// ellers hopper teksten når redigeringen aktiveres
@@ -336,8 +345,23 @@
 		try {
 			view.contentDOM.focus({ preventScroll: true });
 			if (startKlikk) {
-				const p = view.posAtCoords({ x: startKlikk.x, y: startKlikk.y });
-				if (p != null) view.dispatch({ selection: EditorSelection.cursor(Math.max(0, Math.min(p, view.state.doc.length))) });
+				let pos = view.posAtCoords({ x: startKlikk.x, y: startKlikk.y });
+				// KRAV 14.12 pkt 1: badger/chips (Instruks, Bibelref …) opptar
+				// plass i editoren, men finnes ikke i visningen — første
+				// posAtCoords kan derfor lande i/foran badgen. Iterer mot det
+				// VISUELLE punktet brukeren klikket på (visning og editor ligger
+				// pikselstilt, så samme skjerm-x = samme tegn).
+				for (let i = 0; i < 3 && pos != null; i++) {
+					let cr = null;
+					try { cr = view.coordsAtPos(pos); } catch {}
+					if (!cr) break;
+					const dx = startKlikk.x - cr.left;
+					if (Math.abs(dx) < 2) break;
+					const p2 = view.posAtCoords({ x: startKlikk.x + dx, y: cr.top + 1 });
+					if (p2 == null || p2 === pos) break;
+					pos = p2;
+				}
+				if (pos != null) view.dispatch({ selection: EditorSelection.cursor(Math.max(0, Math.min(pos, view.state.doc.length))) });
 			}
 		} catch {}
 		const klokke = setInterval(() => {
@@ -405,7 +429,8 @@
 </script>
 
 <!-- KRAV 13.12: myk inn-glide når redigering åpner -->
-<div class="lit-cm {kind === 'instr' ? 'lit-cm-instr-vert' : ''}" bind:this={vert}
+<!-- lit-cm-insert: smal markør i insert-modus (KRAV 14.12 pkt 4) -->
+<div class="lit-cm {kind === 'instr' ? 'lit-cm-instr-vert' : ''} {modus === 'I' ? 'lit-cm-insert' : ''}" bind:this={vert}
 ></div>
 {#if modus && vimAktiv}
 	<VimLinje modus={modus} type={type} melding={melding} bind:apen={exApen} onKjor={(cmd) => kjorEx(view, cmd)} onLukket={() => { try { view && !view.isDestroyed && view.contentDOM.focus({ preventScroll: true }); } catch {} }} />
@@ -413,10 +438,24 @@
 
 <style>
 	.lit-cm { flex: 1 1 auto; min-width: 0; }
+	/* KRAV 14.12 pkt 2: instruksfelt skal se ELLERS LIK ut i redigering som i
+	   visning — ingen ramme, ingen bakgrunn, ingen padding (teksten står
+	   pikselstilt; rammen ga hopp og feil markørplassering) */
 	.lit-cm-instr-vert :global(.cm-editor) {
-		border: 1px dashed var(--border);
-		border-radius: 6px;
-		padding: 2px 6px;
-		background: var(--panel2);
+		border: none;
+		background: transparent;
+		padding: 0;
+	}
+	/* KRAV 14.12 pkt 4: markøren — fet (uten puls) i normal/visual, smal og
+	   synlig i insert. CM6s egen blink (cursorLayer-animation) er av for
+	   begge: puls oppleves som støy, og halve blinken er usynlig. */
+	.lit-cm :global(.cm-cursor) {
+		border-left-width: 2.5px;
+		margin-left: -1.2px;
+		border-left-color: #3a2e22;
+	}
+	.lit-cm.lit-cm-insert :global(.cm-cursor) {
+		border-left-width: 1.5px;
+		margin-left: -0.6px;
 	}
 </style>
