@@ -467,6 +467,8 @@
 		border-left-width: 2.5px;
 		margin-left: -1.2px;
 		border-left-color: var(--text, #3a2e22);
+		/* tom linje: CM6 setter inline height 0 — mark\u00f8ren skal aldri forsvinne */
+		min-height: 1.2em !important;
 	}
 	.lit-cm.lit-cm-insert :global(.cm-cursor) {
 		border-left-width: 1.5px;
