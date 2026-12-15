@@ -16,6 +16,9 @@ import { fly } from 'svelte/transition';
 	import { mdi } from './mdi.js';
 
 	let { value = $bindable(''), kind = 'lit', plassholder = '[Klikk for å skrive]', startRedigering = false, visFerdig = true, hybrid = false } = $props();
+	// KRAV 14.12: klikk-koordinatene fra åpningen skal styre der cursoren
+	// lander i CM6 (ordet brukeren klikket på beholder markøren)
+	let klikkPos = $state(null);
 
 	let rediger = $state(false);
 	let cm6ref = $state(null);
@@ -385,7 +388,7 @@ import { fly } from 'svelte/transition';
      ingen ny ramme/ny padding ved aktiv/deaktiv, teksten står helt stille -->
 <div class="{cls} cmt-boks" class:redigerer={rediger}
 	bind:this={vert}
-	onclick={() => { if (!rediger) start(); }}
+	onclick={(e) => { if (!rediger) { klikkPos = { x: e.clientX, y: e.clientY }; start(); } }}
 	onkeydown={(e) => {
 		if (!rediger) return;
 		// snarveier (fase 9.3): mod+B / mod+I
@@ -442,6 +445,7 @@ import { fly } from 'svelte/transition';
 		hybrid={hybrid}
 		vimAktiv={app.vimModus}
 		type={hybrid ? 'hybrid' : 'wysiwyg'}
+		startKlikk={klikkPos}
 		onAvslutt={done}
 		onSel={taImotSel}
 		onVerktoy={(cmd) => cmd === 'rydd' ? aapneRydd() : verktoy(cmd)}

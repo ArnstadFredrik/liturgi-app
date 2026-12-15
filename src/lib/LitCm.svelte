@@ -18,7 +18,7 @@
 	import { registrerEx, vimTilstand, kjorEx, fangMeldinger } from './cm6-ex.js';
 	import VimLinje from './VimLinje.svelte';
 
-	let { value = $bindable(''), kind = 'lit', plassholder = '', hybrid = false, vimAktiv = true, linjenr = false, type = 'riktekst', onAvslutt = null, onSel = null, onVerktoy = null, markDirty = () => {} } = $props();
+	let { value = $bindable(''), kind = 'lit', plassholder = '', hybrid = false, vimAktiv = true, linjenr = false, type = 'riktekst', onAvslutt = null, onSel = null, onVerktoy = null, markDirty = () => {}, startKlikk = null } = $props();
 
 	let vert = $state(null);
 	let view = null;
@@ -325,8 +325,18 @@
 		});
 		fangMeldinger(view);
 		registrerEx(view, { lagre: () => markDirty(), avslutt: () => onAvslutt && onAvslutt(), verktoy: onVerktoy || undefined });
-		// fokus umiddelbart ved (åpning): klikk på feltet gir caret uten ekstra klikk
-		requestAnimationFrame(() => { try { view && !view.isDestroyed && view.contentDOM.focus({ preventScroll: true }); } catch {} });
+		// fokus umiddelbart ved (åpning): klikk på feltet gir caret uten ekstra klikk.
+		// KRAV 14.12: cursoren plasseres på ordet brukeren klikket på — samme
+		// skjermkoordinater mappes til doc-posisjon (visning og editor ligger
+		// pikselstilt, så posAtCoords treffer riktig ord). SYNKRONT (ikke rAF):
+		// rAF kan aldri fyre i bakgrunns-/headless-vinduer.
+		try {
+			view.contentDOM.focus({ preventScroll: true });
+			if (startKlikk) {
+				const p = view.posAtCoords({ x: startKlikk.x, y: startKlikk.y });
+				if (p != null) view.dispatch({ selection: EditorSelection.cursor(Math.max(0, Math.min(p, view.state.doc.length))) });
+			}
+		} catch {}
 		const klokke = setInterval(() => {
 			if (!view || view.isDestroyed) return;
 			const v = vimTilstand(view);
