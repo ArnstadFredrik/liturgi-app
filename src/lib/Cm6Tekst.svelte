@@ -10,7 +10,7 @@
 import { fly } from 'svelte/transition';
 	import { litHtml } from '$lib/lit.js';
 	import { app, markDirty } from '$lib/store.svelte.js';
-	import { rolleMarkering, litHybridMerker, ryddMerketeKst } from '$lib/lit-widgets.js';
+	import { rolleMarkering, litHybridMerker, ryddMerketeKst, ROLLE_RE } from '$lib/lit-widgets.js';
 	import LitCm from './LitCm.svelte';
 	import Cm6Verktoy from './Cm6Verktoy.svelte';
 	import { mdi } from './mdi.js';
@@ -43,7 +43,7 @@ import { fly } from 'svelte/transition';
 			const l0 = v.indexOf('\n', ev); const linjeSlutt = l0 === -1 ? v.length : l0;
 			const linje = v.slice(linjeStart, linjeSlutt);
 			for (const k of knapper) {
-				if (k.id === 'rolle') k.on = linje.startsWith('{{r}}') || /^(Prek|L\/ML|ML\/L|L\/M|KA\/L|ML|KA|L|K|M|A|P)\s*\|/.test(linje);
+				if (k.id === 'rolle') k.on = linje.startsWith('{{r}}') || ROLLE_RE.test(linje);
 				else if (k.id === 'fett') k.on = v.slice(s - 2, s) === '**' && v.slice(ev, ev + 2) === '**';
 				else if (k.id === 'kursiv') k.on = !(v.slice(s - 2, s) === '**' && v.slice(ev, ev + 2) === '**') && v.slice(s - 1, s) === '*' && v.slice(ev, ev + 1) === '*';
 				else if (k.id === 'hevet') k.on = v.slice(s - 2, s) === '^{' && v.slice(ev, ev + 1) === '}';

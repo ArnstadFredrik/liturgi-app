@@ -33,8 +33,17 @@ test('@COPYRIGHT-prefikset skjules i WYSIWYG, verdien beholder fargen', () => {
 test('sammensatt rolle L/ML | f\u00e5r lit-rolle over hele prefikset', () => {
 	const r = litMerker('L/ML | Bar dem til Jesus');
 	assert.deepEqual(r, [{ from: 0, to: 6, klasse: 'lit-rolle' }]);
-	const k = litMerker('KA/L | Velsignelsen');
+	const k = litMerker('ML/L | Velsignelsen');
 	assert.deepEqual(k, [{ from: 0, to: 6, klasse: 'lit-rolle' }]);
+});
+
+test('lange roller fra ROLLER-listen (Klokker/Alle/Prest) parses som rollemerke', () => {
+	const klokker = litMerker('Klokker | Ring med kirkene');
+	assert.ok(klokker.some((m) => m.klasse === 'lit-rolle' && m.from === 0 && m.to === 9), JSON.stringify(klokker));
+	const alle = litMerker('Alle | Synger refrengen');
+	assert.ok(alle.some((m) => m.klasse === 'lit-rolle' && m.from === 0 && m.to === 6), JSON.stringify(alle));
+	const prest = litMerker('Prest | Velsignelsen');
+	assert.ok(prest.some((m) => m.klasse === 'lit-rolle' && m.from === 0 && m.to === 7), JSON.stringify(prest));
 });
 
 test('sammensatt rolleprefiks skjules i WYSIWYG', () => {
@@ -95,7 +104,17 @@ test('rolleMal plasserer caret-bakse og lukker merket (apply m\u00e5 v\u00e6re s
 const ROLLE_LINJE = '{{r}}L/ML |{{/r}} Gode Gud,';
 const SKJUL = (tekst) => litHybridMerker(tekst, -1, true).filter((m) => m.klasse === 'lit-skjul').map((m) => ({ from: m.from, to: m.to }));
 
-test('beskyttelse: Enter ved verdistart flyttes FØR åpningsmarkøren', () => {
+test('fullf\u00f8ring: rolle-menyen kjenner lange roller (Klokker) hele veien', () => {
+	const r = litFulfor(ctx('Klokke'));
+	assert.ok(r && r.options.some((o) => o.label === 'Klokker |'), JSON.stringify(r && r.options));
+	const hel = litFulfor(ctx('Klokker'));
+	assert.ok(hel && hel.options.length === 1 && hel.options[0].label === 'Klokker |');
+	// duplikat-ML i listen gir ikke dobbelt forslag
+	const ml = litFulfor(ctx('ML'));
+	assert.equal(ml.options.filter((o) => o.label === 'ML |').length, 1);
+});
+
+test('beskyttelse: Enter ved verdistart flyttes F\u00d8R \u00e5pningsmark\u00f8ren', () => {
 	const skjul = SKJUL(ROLLE_LINJE); // [0,5) '{{r}}' og [11,17) '{{/r}}'
 	const r = justerMotSkjul(ROLLE_LINJE, [{ from: 5, to: 5, insert: '\n' }], skjul);
 	assert.ok(r.endret);

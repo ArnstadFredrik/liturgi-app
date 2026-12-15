@@ -15,7 +15,17 @@
  *   lit-refreng (linjer i {{refreng}}...{{/refreng}}, kursiv blokk)
  */
 
-const ROLLE = /^((?:Prek|L\/ML|ML\/L|L\/M|KA\/L|ML|KA|L|K|M|A|P)(\s*\|))/;
+const ROLLER = ['L', 'ML', 'L/ML', 'ML/L', 'L/M', 'ML', 'Klokker', 'M', 'A', 'Alle', 'Prest', 'P'];
+// KRAV 14.12: liste kan redigeres — her (og bare her). Dedupliser og bygg
+// regex (lengste alternativ f\u00f8rst, '/{...}'-tegn escaper).
+export const ROLLER_UNIKE = [...new Set(ROLLER)];
+const ROLLE_ALT = [...ROLLER_UNIKE]
+	.sort((a, b) => b.length - a.length)
+	.map((r) => r.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'))
+	.join('|');
+const ROLLE = new RegExp('^((?:' + ROLLE_ALT + ')(\\s*\\|))');
+/** Samme regex eksportert (verkt\u00f8ylinje-tilstand i Cm6Tekst). */
+export const ROLLE_RE = ROLLE;
 const BIBEL = /BIBELREF \| (\S.*)/;
 const FOTNOTE = /FOTNOTE \| (\S.*)/;
 
@@ -159,7 +169,7 @@ export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false, reveal 
 			if (nm) skjul(off, off + nm[0].length, off, slutt);
 			const cm = linje.match(/^\s*@(?:COPYRIGHT|copyright|c)\b ?\|? ?/);
 			if (cm) skjul(off, off + cm[0].length, off, slutt);
-			const rm = linje.match(/^\s*(?:Prek|L\/ML|ML\/L|L\/M|KA\/L|ML|KA|L|K|M|A|P)(\s*\|\s?)/);
+			const rm = linje.match(new RegExp('^\\s*(?:' + ROLLE_ALT + ')(\\s*\\|\\s?)'));
 			if (rm) skjul(off, off + rm[0].length, off, slutt);
 			const lm = linje.match(/^\s{0,4}(?:-|–|\*|\d+[.)])\s/);
 			if (lm) skjul(off, off + lm[0].length, off, slutt);

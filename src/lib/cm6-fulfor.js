@@ -15,7 +15,10 @@
 
 import { snippet } from '@codemirror/autocomplete';
 
-const ROLLER = ['L', 'ML', 'L/ML', 'ML/L', 'L/M', 'ML','Klokker', 'M', 'A', 'Alle', 'Prest', 'P'];
+// KRAV 14.12: roller kommer fra lit-widgets (én kilde — samme liste driver
+// parsing, verktøylinje og denne menyen). Dedupliser (ML sto dobbelt).
+import { ROLLER_UNIKE } from './lit-widgets.js';
+const ROLLER = ROLLER_UNIKE;
 
 /** Lage ett CompletionResult med from/to + options (null hvis tomt). */
 function fra(context, from, options) {
@@ -67,8 +70,9 @@ export function litFulfor(context) {
 			: [{ label: 'FOTNOTE |', apply: snippet('FOTNOTE | ${}'), detail: 'Tekstnotis (liten linje)' }]);
 	}
 
-	// Stor-bokstav-prefiks på linjestart → rolle-prefiks
-	if (/^[A-Z][A-Za-z\/]{0,5}$/.test(foran) && !/\S/.test(linje.text.slice(foran.length))) {
+	// Stor-bokstav-prefiks på linjestart → rolle-prefiks ({0,8}: 'Klokker'
+	// er 7 tegn og må rekke å trigge menyen hele veien)
+	if (/^[A-Z][A-Za-z\/]{0,8}$/.test(foran) && !/\S/.test(linje.text.slice(foran.length))) {
 		const treff = ROLLER.filter((r) => r.startsWith(foran));
 		if (treff.length) {
 			return fra(context, linje.from, treff.map((r) => ({
