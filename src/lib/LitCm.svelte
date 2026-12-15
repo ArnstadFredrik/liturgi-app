@@ -79,9 +79,9 @@
 				.filter((m) => m.klasse === 'lit-skjul').map((m) => ({ from: m.from, to: m.to }));
 			if (!skjul.length) return tr;
 			// markør inne i skjult område → ut til kanten i bevegelsesretningen
-			const loeftUt = (pos, gammel) => {
+			const loeftUt = (skj, pos, gammel) => {
 				for (let vokt = 0; vokt < 8; vokt++) {
-					const inne = skjul.find((r2) => pos > r2.from && pos < r2.to);
+					const inne = skj.find((r2) => pos > r2.from && pos < r2.to);
 					if (!inne) return pos;
 					const frem = pos > gammel ? 1 : pos < gammel ? -1 : (pos - inne.from < inne.to - pos ? -1 : 1);
 					pos = frem < 0 ? inne.from : inne.to;
@@ -94,15 +94,29 @@
 			// virket ikke). Tomme ranges forblir tomme (anchor = head).
 			let nyeRanges = null;
 			if (tr.selection) {
+				// NB (14.12): ved docChanged er tr.selection i NY-doc-koordinater —
+				// skjul-områdene må da beregnes mot NY doc, ellers løftes markøren
+				// ut på grunnlag av gamle koordinater (brukerrapport: rolle-
+				// fullføring på tom linje over en rollelinje flyttet markøren til
+				// rollemerket på neste linje og mistet endringen).
+				const selSkjul = tr.docChanged
+					? litHybridMerker(tr.newDoc.toString(), -1, true)
+						.filter((m) => m.klasse === 'lit-skjul').map((m) => ({ from: m.from, to: m.to }))
+					: skjul;
 				const gammel = tr.startState.selection.main.head;
 				let endret = false;
 				nyeRanges = tr.selection.ranges.map((r) => {
-					const h = loeftUt(r.head, gammel);
-					const a = r.anchor === r.head ? h : loeftUt(r.anchor, r.anchor);
+					const h = loeftUt(selSkjul, r.head, gammel);
+					const a = r.anchor === r.head ? h : loeftUt(selSkjul, r.anchor, r.anchor);
 					if (h !== r.head || a !== r.anchor) { endret = true; return { anchor: a, head: h }; }
 					return { anchor: r.anchor, head: r.head };
 				});
-				if (endret) return { selection: EditorSelection.create(nyeRanges.map((x) => x.anchor === x.head ? EditorSelection.cursor(x.head) : EditorSelection.range(x.anchor, x.head)), tr.selection.mainIndex) };
+				// BEHOLD changes! Tidligere returneres kun seleksjon her, og
+				// doc-endringen fra f.eks. rolle-fullføringen ble mistet.
+				if (endret) return {
+					changes: tr.changes,
+					selection: EditorSelection.create(nyeRanges.map((x) => x.anchor === x.head ? EditorSelection.cursor(x.head) : EditorSelection.range(x.anchor, x.head)), tr.selection.mainIndex),
+				};
 			}
 			if (!tr.docChanged) return tr;
 			const endringer = [];
@@ -446,13 +460,13 @@
 		background: transparent;
 		padding: 0;
 	}
-	/* KRAV 14.12 pkt 4: markøren — fet (uten puls) i normal/visual, smal og
-	   synlig i insert. CM6s egen blink (cursorLayer-animation) er av for
-	   begge: puls oppleves som støy, og halve blinken er usynlig. */
+	/* KRAV 14.12 pkt 4: mark\u00f8ren — fet (uten puls) i normal/visual, smal og
+	   synlig i insert. Fargen f\u00f8lger temaet (var(--text)) — fast m\u00f8rk brun
+	   var usynlig i m\u00f8rk modus. */
 	.lit-cm :global(.cm-cursor) {
 		border-left-width: 2.5px;
 		margin-left: -1.2px;
-		border-left-color: #3a2e22;
+		border-left-color: var(--text, #3a2e22);
 	}
 	.lit-cm.lit-cm-insert :global(.cm-cursor) {
 		border-left-width: 1.5px;

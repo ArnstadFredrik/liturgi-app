@@ -2,18 +2,19 @@
 // Bruker @codemirror/autocomplete (CompletionSource) og er REN logikk:
 // context trenger bare { pos, state.doc.lineAt(pos) } — node-testbar.
 //
-// VIKTIG (13.12): apply-strenger med snippet-syntaks (${…}) tolkes IKKE når
-// de settes inn som vanlig tekst — insertCompletionText setter bokstavelig
-// «${}» inn i dokumentet. Alle maler med caret-plassering må pakkes inn i
-// snippet() fra @codemirror/autocomplete.
+// VIKTIG (14.12): bruk ALDRI snippet-maler med liturgi-klammene `{{r}}` —
+// CM6s snippet-parser tolker { } som placeholder-syntaks og spiser klammene
+// ({{r}} ble {{r}, og endringen landet på feil linje når replace-slutt falt
+// sammen med markøren). Maler med klammer er derfor FUNKSJON-applyer som
+// setter inn ren tekst selv og plasserer markøren.
 //
 // Triggere:
 //   '@'                → @NOTAT / @n / @COPYRIGHT / @c
-//   '{{'               → refreng-blokk / rolle-wrapper (snippets)
+//   '{{'               → refreng-blokk / rolle-wrapper
 //   'BIB…' / 'FOT…'    → BIBELREF |  / FOTNOTE |
+//   '#'                → # Overskrift / ## Underoverskrift
+//   '-' (linjestart)   → '- ' listepunkt
 //   stor bokstav m/k-  → rolle-prefiks ({{r}}R |{{/r}} …), kun på linjestart
-
-import { snippet } from '@codemirror/autocomplete';
 
 // KRAV 14.12: roller kommer fra lit-widgets (én kilde — samme liste driver
 // parsing, verktøylinje og denne menyen). Dedupliser (ML sto dobbelt).
@@ -26,14 +27,29 @@ function fra(context, from, options) {
 	return { from, to: context.pos, options, validFor: null };
 }
 
-/** Snippet-mal (node-testbar): ${} = caret-bakse; lukketaggen er {{/r}}. */
-export function rolleMal(rolle) {
-	return '{{r}}' + rolle + ' |{{/r}} ${}';
+/**
+ * Lag en apply-funksjon som erstatter [from, to) med `insert` og plasserer
+ * markøren `caret` tegn inn i den innsatte teksten (-1 = slutten).
+ * Funksjon-apply: ingen snippet-parsing av klammene.
+ */
+function settInn(insert, caret = -1) {
+	return (view, _completion, from, to) => {
+		const til = to == view.state.selection.main.from ? view.state.selection.main.to : to;
+		view.dispatch({
+			changes: { from, to: til, insert },
+			selection: { anchor: from + (caret < 0 ? insert.length : caret) },
+			scrollIntoView: true,
+			userEvent: 'input.complete',
+		});
+	};
 }
 
-/** apply som faktisk tolker malen (insertCompletionText setter ellers rå ${}). */
+/** Tekst og caret-bakse for rolle-prefikset (node-testbar). */
+export function rolleMal(rolle) {
+	return '{{r}}' + rolle + ' |{{/r}} ';
+}
 export function rolleSnippet(rolle) {
-	return snippet(rolleMal(rolle));
+	return settInn(rolleMal(rolle));
 }
 
 export function litFulfor(context) {
@@ -56,8 +72,12 @@ export function litFulfor(context) {
 	m = foran.match(/\{\{(\w*)$/);
 	if (m) {
 		return fra(context, m.index, [
-			{ label: 'refreng', apply: snippet('{{refreng}}\n${}\n{{/refreng}}\n'), detail: 'Refrengblokk (kursiv)' },
-			{ label: 'r', apply: snippet('{{r}} |{{/r}} ${}'), detail: 'Rollemarke rundt linjen' },
+			{
+				label: 'refreng',
+				apply: settInn('{{refreng}}\n\n{{/refreng}}\n', '{{refreng}}\n'.length),
+				detail: 'Refrengblokk (kursiv)',
+			},
+			{ label: 'r', apply: rolleSnippet(''), detail: 'Rollemarke rundt linjen' },
 		]);
 	}
 
@@ -66,8 +86,24 @@ export function litFulfor(context) {
 	if (m) {
 		const f = m.index;
 		return fra(context, f, m[1].startsWith('BIB')
-			? [{ label: 'BIBELREF |', apply: snippet('BIBELREF | ${}'), detail: 'Bibelreferanse (liten linje)' }]
-			: [{ label: 'FOTNOTE |', apply: snippet('FOTNOTE | ${}'), detail: 'Tekstnotis (liten linje)' }]);
+			? [{ label: 'BIBELREF |', apply: 'BIBELREF | ', detail: 'Bibelreferanse (liten linje)' }]
+			: [{ label: 'FOTNOTE |', apply: 'FOTNOTE | ', detail: 'Tekstnotis (liten linje)' }]);
+	}
+
+	// '#' → overskrifter (KRAV 14.12: flere merker i menyen)
+	m = foran.match(/^#{1,2}$/);
+	if (m) {
+		return fra(context, context.pos - foran.length, [
+			{ label: '# Overskrift', apply: settInn('# '), detail: 'Overskrift (stor linje)' },
+			{ label: '## Underoverskrift', apply: settInn('## '), detail: 'Underoverskrift' },
+		]);
+	}
+
+	// '-' (kun på linjestart) → listepunkt
+	if (/^-$/.test(foran)) {
+		return fra(context, context.pos - 1, [
+			{ label: '- listepunkt', apply: settInn('- '), detail: 'Listepunkt' },
+		]);
 	}
 
 	// Stor-bokstav-prefiks på linjestart → rolle-prefiks ({0,8}: 'Klokker'

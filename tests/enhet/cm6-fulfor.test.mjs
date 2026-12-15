@@ -95,8 +95,11 @@ test('fullf\u00f8ring: BIB/FOT gir linjeprefiks, stor bokstav gir rolle', () => 
 });
 
 test('rolleMal plasserer caret-bakse og lukker merket (apply m\u00e5 v\u00e6re snippet)', () => {
-	assert.equal(rolleMal('L'), '{{r}}L |{{/r}} ${}');
-	assert.equal(typeof rolleSnippet('L'), 'function', 'apply m\u00e5 v\u00e6re snippet-funksjon, ikke r\u00e5 tekst');
+	// KRAV 14.12 pkt 4: ingen snippet-syntaks i malen — {{r}}-klammene spises
+	// av CM6s snippet-parser; apply er en funksjon som setter inn ren tekst
+	assert.equal(rolleMal('L'), '{{r}}L |{{/r}} ');
+	assert.ok(!rolleMal('L').includes('$'), 'malen m\u00e5 ikke inneholde snippet-syntaks');
+	assert.equal(typeof rolleSnippet('L'), 'function', 'apply m\u00e5 v\u00e6re funksjon-apply');
 });
 
 // —— merkebeskyttelse: skjulte markører er atommessige (fase 9.8) ——
