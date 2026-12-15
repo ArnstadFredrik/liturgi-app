@@ -547,6 +547,9 @@ import { fly } from 'svelte/transition';
 	   base-mål (18,2 px) overskriver ellers arven fra tema-roten */
 	.cmt-boks :global(.cm-content) { line-height: 1.6; }
 	.cmt-boks :global(.cm-line) { line-height: 1.6; }
+	/* KRAV 14.12: visningsinnholdet samme linjeH\u00d8YDE som .cm-line — ellers
+	   hopper flerlinjede instr-felt (visning arvet normal ~1,2) */
+	.cmt-visinnhold { line-height: 1.6; }
 	.cmt-rydd {
 		border: 1px solid var(--border);
 		border-radius: 8px;
