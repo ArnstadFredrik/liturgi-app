@@ -250,6 +250,7 @@
 				aktiv: app.innFane ?? 'generelt',
 				faner: [
 					{ id: 'generelt', navn: 'Generelt', velg: () => { app.innFane = 'generelt'; } },
+					{ id: 'redigering', navn: 'Redigering', velg: () => { app.innFane = 'redigering'; } },
 					{ id: 'prekenforberedelse', navn: 'Prekenforberedelse', velg: () => { app.innFane = 'prekenforberedelse'; } }
 				]
 			};

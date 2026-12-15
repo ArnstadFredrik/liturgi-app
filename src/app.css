@@ -545,6 +545,9 @@ button.wide { width: 100%; }
 .inn-bryter-klump { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: left 0.18s ease; }
 .inn-bryter[aria-checked="true"] .inn-bryter-spore { background: var(--accent); }
 .inn-bryter[aria-checked="true"] .inn-bryter-klump { left: 16px; }
+/* under-alternativer som styres av en hovedbryter (CM6) dimmes når den er av */
+.inn-rad.dimmet { opacity: 0.45; }
+.inn-rad.dimmet .inn-rad-tittel, .inn-rad.dimmet .inn-rad-beskriv { pointer-events: none; }
 .inn-rad-felt { align-items: flex-start; }
 /* hjemskjerm: bønn som ren tekst (avsnitt per linje), referanse under bibeltekst */
 .w-bønn p { margin: 0 0 6px; }

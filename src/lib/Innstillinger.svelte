@@ -407,43 +407,13 @@ let cm6VerktoyFlytende = $state(false);
 		</div>
 		<div class="inn-kort">
 			{#if isElectron}
-{#if app.devModus}
-				<div style="padding-top: 8px;"></div>
+			{#if app.devModus}
 				<div class="inn-rad">
 					<div class="inn-rad-tekst">
 						<div class="inn-rad-tittel">CM6 (ny redigeringsmotor) <span class="inn-eks-merke">Eksperimentell</span></div>
-						<div class="inn-rad-beskriv">Ny redigeringsmotor for alle tekstfelter. Under-alternativene (Vim-modus, Hybrid) gjelder bare når CM6 er på — Av = gammel redigeringsmodul, uansett vim/hybrid.</div>
+						<div class="inn-rad-beskriv">Alternativene for redigeringsmotoren ligger på «Redigering»-fanen.</div>
 					</div>
-					<button class="inn-handling" class:av={!cm6Modus} onclick={() => settCm6Modus(!cm6Modus)}>
-						{cm6Modus ? 'På' : 'Av'}
-					</button>
-				</div>
-				<div class="inn-rad">
-						<div class="inn-rad-tekst">
-							<div class="inn-rad-tittel">Vim-modus</div>
-							<div class="inn-rad-beskriv">Vim-bindinger (hjkl, :w/:q/...) i CM6-editorene. Krever CM6.</div>
-						</div>
-						<button class="inn-handling" class:av={!vimModus || !cm6Modus} disabled={!cm6Modus} onclick={() => settVim(!vimModus)}>
-							{vimModus ? 'På' : 'Av'}
-						</button>
-					</div>
-				<div class="inn-rad">
-					<div class="inn-rad-tekst">
-						<div class="inn-rad-tittel">Hybrid (Obsidian-modell)</div>
-						<div class="inn-rad-beskriv">Rendret visning, men markørlinjen viser markdown-kilden (Obsidian). Av = WYSIWYG: syntaksen er alltid skjult og teksten redigeres med verktøylinjen.</div>
-					</div>
-					<button class="inn-handling" class:av={!cm6Hybrid || !cm6Modus} disabled={!cm6Modus} onclick={() => settCm6Hybrid(!cm6Hybrid)}>
-						{cm6Hybrid ? 'På' : 'Av'}
-					</button>
-				</div>
-				<div class="inn-rad">
-					<div class="inn-rad-tekst">
-						<div class="inn-rad-tittel">Flytende verktøylinje</div>
-						<div class="inn-rad-beskriv">Fast: verktøylinjen ligger i toppen av redigeringsboksen og kleber der (forsvinner aldri ut av vinduet). Flytende: ingen verktøylinje i toppen — den dukker opp ved siden av markert tekst. Krever CM6.</div>
-					</div>
-					<button class="inn-handling" class:av={!cm6Modus} disabled={!cm6Modus} onclick={() => settCm6VerktoyFlytende(!cm6VerktoyFlytende)}>
-						{cm6VerktoyFlytende ? 'Flytende' : 'Fast'}
-					</button>
+					<button class="inn-knapp" onclick={() => { app.innFane = 'redigering'; }}>Åpne Redigering</button>
 				</div>
 			{/if}
 
@@ -487,6 +457,59 @@ let cm6VerktoyFlytende = $state(false);
 			{/if}
 		</div>
 	</div>
+
+	{#if app.innFane === 'redigering'}
+	<div class="inn-seksjon">
+		<div class="inn-seksjon-tittel">Redigering <span class="inn-eks-merke">CM6-eksperiment</span></div>
+		<div class="inn-kort">
+			{#if isElectron && app.devModus}
+				<div class="inn-rad">
+					<div class="inn-rad-tekst">
+						<div class="inn-rad-tittel">CM6 (ny redigeringsmotor)</div>
+						<div class="inn-rad-beskriv">Ny redigeringsmotor for alle tekstfelter. Dette er hovedbryteren — alternativene under gjelder bare når CM6 er på. Av = gammel redigeringsmodul, uansett vim/hybrid.</div>
+					</div>
+					<button class="inn-bryter" role="switch" aria-checked={cm6Modus} onclick={() => settCm6Modus(!cm6Modus)} aria-label={cm6Modus ? 'CM6 er på' : 'CM6 er av'}>
+						<span class="inn-bryter-spore"><span class="inn-bryter-klump"></span></span>
+					</button>
+				</div>
+				<div class="inn-rad" class:dimmet={!cm6Modus}>
+					<div class="inn-rad-tekst">
+						<div class="inn-rad-tittel">Vim-modus</div>
+						<div class="inn-rad-beskriv">Vim-bindinger (hjkl, :w/:q/...) i CM6-editorene.</div>
+					</div>
+					<button class="inn-bryter" role="switch" aria-checked={vimModus} disabled={!cm6Modus} onclick={() => settVim(!vimModus)} aria-label={vimModus ? 'Vim er på' : 'Vim er av'}>
+						<span class="inn-bryter-spore"><span class="inn-bryter-klump"></span></span>
+					</button>
+				</div>
+				<div class="inn-rad" class:dimmet={!cm6Modus}>
+					<div class="inn-rad-tekst">
+						<div class="inn-rad-tittel">Hybrid (Obsidian-modell)</div>
+						<div class="inn-rad-beskriv">Rendret visning, men markørlinjen viser markdown-kilden (Obsidian). Av = WYSIWYG: syntaksen er alltid skjult og teksten redigeres med verktøylinjen.</div>
+					</div>
+					<button class="inn-bryter" role="switch" aria-checked={cm6Hybrid} disabled={!cm6Modus} onclick={() => settCm6Hybrid(!cm6Hybrid)} aria-label={cm6Hybrid ? 'Hybrid er på' : 'Hybrid er av'}>
+						<span class="inn-bryter-spore"><span class="inn-bryter-klump"></span></span>
+					</button>
+				</div>
+				<div class="inn-rad" class:dimmet={!cm6Modus}>
+					<div class="inn-rad-tekst">
+						<div class="inn-rad-tittel">Flytende verktøylinje</div>
+						<div class="inn-rad-beskriv">Av: verktøylinjen ligger i toppen av redigeringsboksen og kleber der (forsvinner aldri ut av vinduet). På: ingen verktøylinje i toppen — den dukker opp ved siden av markert tekst.</div>
+					</div>
+					<button class="inn-bryter" role="switch" aria-checked={cm6VerktoyFlytende} disabled={!cm6Modus} onclick={() => settCm6VerktoyFlytende(!cm6VerktoyFlytende)} aria-label={cm6VerktoyFlytende ? 'Verktøylinjen er flytende' : 'Verktøylinjen er fast i toppen'}>
+						<span class="inn-bryter-spore"><span class="inn-bryter-klump"></span></span>
+					</button>
+				</div>
+			{:else}
+				<div class="inn-rad">
+					<div class="inn-rad-tekst">
+						<div class="inn-rad-tittel">Kun i Mac-appen (dev)</div>
+						<div class="inn-rad-beskriv">Redigeringsmotor-alternativene (CM6-eksperimentet) er tilgjengelige i Mac-appen med utviklermodus på.</div>
+					</div>
+				</div>
+			{/if}
+		</div>
+	</div>
+	{/if}
 
 	<div class="inn-seksjon">
 		<div class="inn-seksjon-tittel">Salmedatabasen (gudstjeneste.no)</div>
