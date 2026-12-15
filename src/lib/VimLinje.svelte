@@ -36,7 +36,10 @@
 			try {
 			const el = document.querySelector('.cm-vim-message');
 			const burn = window.__cmVimMelding;
-			domMelding = burn && (Date.now() - burn.tid) < 2600 ? burn.tekst : (el ? el.textContent : '');
+			const opptak = window.__cmVimOpptak;
+			// KRAV 20.12: 'recording @e' står vedvarende mens opptaket pågår
+			// (__cmVimOpptak slettes når vims lukker kalles)
+			domMelding = opptak ? opptak.tekst : (burn && (Date.now() - burn.tid) < 2600 ? burn.tekst : (el ? el.textContent : ''));
 		} catch { domMelding = ''; }
 		}, 160);
 		return () => clearInterval(k);
