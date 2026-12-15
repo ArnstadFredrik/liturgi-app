@@ -385,7 +385,7 @@
 			// meldinger ('4 lines yanked') rendres av replit som .cm-vim-message
 			// (notification) — hentes fra DOM-en til vim-linjen
 			let domMsg = '';
-			try { const el = vert && vert.querySelector('.cm-vim-message') || document.querySelector('.cm-vim-message'); const opptak = window.__cmVimOpptak; domMsg = opptak ? opptak.tekst : (el ? el.textContent : ''); } catch {}
+			try { const el = vert && vert.querySelector('.cm-vim-message') || document.querySelector('.cm-vim-message'); domMsg = el ? el.textContent : ''; } catch {}
 			melding = v.melding || domMsg;
 			if (domMsg) console.log('[klokke] melding="' + domMsg + '" vertHar=' + !!vert);		}, 200);
 		return () => clearInterval(klokke);

@@ -548,6 +548,12 @@ button.wide { width: 100%; }
 .inn-bryter-klump { position: absolute; top: 1px; left: 1px; width: 20px; height: 20px; border-radius: 9999px; background: var(--panel, #fff); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: left 0.18s ease; }
 .inn-bryter[aria-checked="true"] .inn-bryter-spore { background: var(--accent); }
 .inn-bryter[aria-checked="true"] .inn-bryter-klump { left: 21px; }
+/* KRAV 20.12: replit vims dialogpanel for macro-opptak ('recording @e' —
+ * uten input-felt) skal ikke synes inne i redigeringsboksen — appens
+ * vim-bar viser tilstanden. Panelet flyttes offscreen i stedet for å
+ * fjernes (fjernes det bryter ikke noe, men søkepanelet HAR input og må
+ * være rendered for fokus/tastatur — dermed :not(:has(input))). */
+.cm-vim-panel:not(:has(input)) { position: fixed !important; left: -9999px !important; top: 0 !important; }
 /* under-alternativer som styres av en hovedbryter (CM6) dimmes når den er av */
 .inn-rad.dimmet { opacity: 0.45; }
 .inn-rad.dimmet .inn-rad-tittel, .inn-rad.dimmet .inn-rad-beskriv { pointer-events: none; }

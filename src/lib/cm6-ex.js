@@ -101,50 +101,30 @@ function etablier() {
 }
 
 /** Undertrykker replit vims standardmeldingspanel: openNotification
- *  fås om til å melde teksten via window.__cmVimMelding, som VimLinje
- *  viser i vim-linjen (panel-DOM kommer aldri synlig frem). */
-/** Undertrykker replit vims paneler: openNotification og openDialog
- *  omsettes til meldinger via window.__cmVimMelding (kortlevde) og
- *  window.__cmVimOpptak (vedvarende 'recording @e' til opptaket stopper),
- *  som VimLinje viser i vim-linjen. KRAV 20.12: recording-meldingen skal
- *  KUN i appens vim-bar — ikke i cm6-panelet inne i redigeringsboksen
- *  (replit sin enterMacroRecordMode bruker openDialog, ikke notification). */
+ *  omsettes til meldinger via window.__cmVimMelding, som VimLinje viser
+ *  i vim-linjen (panel-DOM kommer aldri synlig frem).
+ *  NB KRAV 20.12: openDialog skal IKKE overstyres — replit-vim bruker den
+ *  til søket ('/'/'?') og ex-prompt med eget input og onKeyDown/onKeyUp;
+ *  en no-op bryter søket (brukerrapport 21.12). Panelet (.cm-vim-panel)
+ *  skjules heller med CSS (app.css: offscreen) — input-en forblir
+ *  funksjonell, og 'recording @e' leses fra DOM-en av VimLinje. */
 export function fangMeldinger(view) {
 	if (fangEtablert) return;
 	try {
 		if (!CodeMirror || !CodeMirror.prototype || !CodeMirror.prototype.openNotification) return;
-		const fangTekst = (template) => {
+		CodeMirror.prototype.openNotification = function (template) {
 			try {
 				let el = null;
 				if (template) {
 					if (template.classList && template.classList.contains('cm-vim-message')) el = template;
 					else if (template.querySelector) el = template.querySelector('.cm-vim-message');
 				}
-				return el ? el.textContent : '';
-			} catch { return ''; }
-		};
-		CodeMirror.prototype.openNotification = function (template) {
-			try {
-				const tekst = fangTekst(template);
-				if (tekst) window.__cmVimMelding = { tekst, tid: Date.now() };
+				if (el) window.__cmVimMelding = { tekst: el.textContent, tid: Date.now() };
 			} catch {}
 			return () => {};
 		};
-		// KRAV 20.12: dialogpanelet (recording @e m.m.) undertrykkes helt —
-		// teksten fanges til vim-linjen; 'recording …' står vedvarende til
-		// vims lukker kalles (da slettes opptaksflagget).
-		CodeMirror.prototype.openDialog = function (template, callback, opts) {
-			try {
-				const tekst = fangTekst(template);
-				if (tekst) {
-					window.__cmVimMelding = { tekst, tid: Date.now() };
-					if (/^recording/.test(tekst)) window.__cmVimOpptak = { tekst, tid: Date.now() };
-				}
-			} catch {}
-			return () => { try { delete window.__cmVimOpptak; } catch {} };
-		};
 		fangEtablert = true;
-		console.log('[fangmin] Notification/dialog-override aktiv');
+		console.log('[fangmin] Notification-override aktiv');
 	} catch {}
 }
 
