@@ -158,10 +158,13 @@ test('vedlegg: KRAV 16.12 — fler-sides pdf gir \u00e9n plan-entry per side (st
 	assert.deepEqual(ved.map((p) => p.side), [1, 2, 3]);
 	assert.deepEqual(ved.map((p) => p.nr), [3, 4, 5]);
 	// Andre leddet f\u00e5r slide 6 (ikke 4 som f\u00f8r — forskyvningen er borte)
-	const tall = lysbildeTallFor(plan, structuredClone(svc));
+	const tall = lysbildeTallFor(plan, structuredClone(svc), { storrelse: 38, visLeddtitler: false });
 	assert.deepEqual(tall['0:1'].map((t) => t.n), [6]);
 	// vedleggs-listen: per vedlegg, per side
 	assert.deepEqual(tall.vedleggs['0:0'], [[3, 4, 5]]);
+	// KRAV 16.12-regresjon: konsumentene leser lysPpt.vedleggs (ikke roten) —
+	// kartet m\u00e5 ligge p\u00e5 lysPpt-objektet ogs\u00e5 n\u00e5r ppt-param er sendt
+	assert.deepEqual(tall.lysPpt.vedleggs['0:0'], [[3, 4, 5]]);
 });
 
 test('vedlegg: kun-vedlegg-ledd (ingen tittel/tekst) f\u00e5r side-numre i manuset', () => {

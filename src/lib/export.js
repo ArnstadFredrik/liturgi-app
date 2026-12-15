@@ -1222,7 +1222,12 @@ export function lysbildeTallFor(plan, manuscript, ppt = null) {
 	if (plan?.vedleggSlides) Object.defineProperty(tall, 'vedleggs', { value: plan.vedleggSlides, enumerable: false });
 	// pptx-delingsparametere følger med kartet (non-enumerable: påvirker ikke
 	// nøkkeltellingen eller JSON-persistering)
-	if (ppt) Object.defineProperty(tall, 'lysPpt', { value: ppt, enumerable: false });
+	if (ppt) {
+		Object.defineProperty(tall, 'lysPpt', { value: ppt, enumerable: false });
+		// KRAV 16.12: konsumentene (buildOutline/tegnVedlegg) leser
+		// lysPpt.vedleggs — vedleggs-kartet må ligge DER, ikke bare på roten
+		if (plan?.vedleggSlides) Object.defineProperty(ppt, 'vedleggs', { value: plan.vedleggSlides, enumerable: false });
+	}
 	const pos = plan.posisjoner;
 	const sects = manuscript.sections ?? [];
 	// tjenesterekkefølgen av leddnøkler (samme posisjoner i begge kopiene)
