@@ -599,34 +599,38 @@ let cm6VerktoyFlytende = $state(false);
 					</div>
 				</div>
 			{:else}
-		<div class="inn-seksjon">
-			<div class="inn-seksjon-tittel">Prekenforberedelse</div>
-			<div class="inn-kort">
-				<div class="inn-rad">
-					<div class="inn-rad-tekst">
-						<div class="inn-rad-tittel">Prekenforberedelse-modulen</div>
-						<div class="inn-rad-beskriv">
-							Gjør modulen tilgjengelig: knappen «Prekenforberedelse» i
-							Kirkeårsoversikten kan generere mapper og filer til
-							kirkeårsdagen. Filene dine røres ikke.
-						</div>
+	<div class="inn-seksjon">
+		<div class="inn-seksjon-tittel">Prekenforberedelse</div>
+		<div class="inn-kort">
+			<div class="inn-rad">
+				<div class="inn-rad-tekst">
+					<div class="inn-rad-tittel">Prekenforberedelse-modulen</div>
+					<div class="inn-rad-beskriv">
+						Gjør modulen tilgjengelig: knappen «Prekenforberedelse» i
+						Kirkeårsoversikten kan generere mapper og filer til
+						kirkeårsdagen. Filene dine røres ikke.
 					</div>
-					<button class="inn-handling" class:av={!forbModul} onclick={() => settForbModul(!forbModul)}>
-						{forbModul ? 'På' : 'Av'}
-					</button>
 				</div>
-				<div class="inn-rad" class:skjult={!app.devModus}>
-					<div class="inn-rad-tekst">
-						<div class="inn-rad-tittel">Redigeringsmodulen <span class="inn-eks-merke">Eksperimentell</span></div>
-						<div class="inn-rad-beskriv">
-							Viser «Prekenforberedelse» i sidemenyen, med redigering av
-							notat, preken og tekster. Krever at modulen er på.
-						</div>
+				<button class="inn-bryter" role="switch" aria-checked={forbModul} onclick={() => settForbModul(!forbModul)} aria-label={forbModul ? 'Prekenforberedelse er på' : 'Prekenforberedelse er av'}>
+					<span class="inn-bryter-spore"><span class="inn-bryter-klump"></span></span>
+				</button>
+			</div>
+			<div class="inn-rad" class:dimmet={!forbModul} class:skjult={!app.devModus}>
+				<div class="inn-rad-tekst">
+					<div class="inn-rad-tittel">Redigeringsmodulen <span class="inn-eks-merke">Eksperimentell</span></div>
+					<div class="inn-rad-beskriv">
+						Viser «Prekenforberedelse» i sidemenyen, med redigering av
+						notat, preken og tekster.
 					</div>
-					<button class="inn-handling" class:av={!forbRediger} disabled={!forbModul} onclick={() => settForbRediger(!forbRediger)}>
-						{forbRediger ? 'På' : 'Av'}
-					</button>
 				</div>
+				<button class="inn-bryter" role="switch" aria-checked={forbRediger} disabled={!forbModul} onclick={() => settForbRediger(!forbRediger)} aria-label={forbRediger ? 'Redigeringsmodulen er på' : 'Redigeringsmodulen er av'}>
+					<span class="inn-bryter-spore"><span class="inn-bryter-klump"></span></span>
+				</button>
+			</div>
+		</div>
+
+		<div class="inn-seksjon-tittel">Filer og lagring</div>
+		<div class="inn-kort">
 			{#if !isElectron}
 				<div class="inn-rad">
 					<div class="inn-rad-tekst">
@@ -665,7 +669,7 @@ let cm6VerktoyFlytende = $state(false);
 				<div class="inn-rad inn-rad-kolonne forb-maler-rad">
 					<div class="inn-rad-tekst">
 						<div class="inn-rad-tittel">Filer som genereres</div>
-						<div class="inn-rad-beskriv">Liste over filene som opprettes i dagens mappe. Endelsen flger filformatet du velger over (.md/.docx). Nye egendefinerte filer startes tomme.</div>
+						<div class="inn-rad-beskriv">Liste over filene som opprettes i dagens mappe. Endelsen følger filformatet du velger over (.md/.docx). Nye egendefinerte filer startes tomme.</div>
 					</div>
 					<div class="forb-filer">
 						{#each forbFilListe as navn, ix}
@@ -677,7 +681,7 @@ let cm6VerktoyFlytende = $state(false);
 									<span class="forb-fil-navn">{forbEkstern(navn, forbFmt)}</span>
 								{/if}
 								<button class="inn-liten inn-liten-hall" title="Endre malen for denne filen" onclick={() => apneForbMal(navn)}>Endre</button>
-							<button class="inn-liten" title="Endre filnavn" onclick={() => (forbFilRedigerer === ix ? ferdigForbFilRediger() : startForbFilRediger(ix))}>{forbFilRedigerer === ix ? 'Lagre' : 'Navn'}</button>
+								<button class="inn-liten" title="Endre filnavn" onclick={() => (forbFilRedigerer === ix ? ferdigForbFilRediger() : startForbFilRediger(ix))}>{forbFilRedigerer === ix ? 'Lagre' : 'Navn'}</button>
 								<button class="inn-liten inn-liten-fare" title="Slett filen fra listen" onclick={() => slettForbFil(ix)}>Slett</button>
 							</div>
 						{/each}
@@ -688,9 +692,9 @@ let cm6VerktoyFlytende = $state(false);
 						</div>
 					</div>
 				</div>
-				{/if}
-			</div>
+			{/if}
 		</div>
+	</div>
 			{/if}
 	{/if}
 
