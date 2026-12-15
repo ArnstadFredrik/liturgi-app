@@ -39,7 +39,7 @@ export const app = $state({
 	forbModul: false, // prekenforberedelse-modulen (Kirkeåret kan generere mapper/filer) — standard AV
 	forbRediger: false, // prekenforberedelse-modulen i sidemenyen (redigeringsmodulen) — standard AV
 	vimModus: true, // vim i CM6-editorer (appinnstilling, kan skrus av)
-	cm6Modus: true, // CM6-tekstredigering standard (A/B via Innstillinger)
+	cm6Modus: false, // KRAV 21.12: CM6 i produksjon, men EKSPERIMENTELL og må aktiveres manuelt (Innstillinger → Redigering)
 	cm6Hybrid: false, // WYSIWYG/live preview: syntaks og prefikser skjult
 	cm6VerktoyFlytende: false, // CM6-verktøylinje: false = fast i toppen av boksen, true = flytende ved markert tekst
  // CM6-riktekst (LitCm) i instr-feltet — fase 3: A/B, dev-modus, standard AV
@@ -292,7 +292,8 @@ export function loadStore() {
 		app.vimModus = (r?.value ?? '1') === '1';
 	});
 		window.liturgi?.dbGet?.('cm6Modus')?.then?.((r) => {
-			app.cm6Modus = (r?.value ?? '1') === '1';
+			// eksplisitt valg vinner; ny installasjon = av (manuell aktivering)
+			app.cm6Modus = (r?.value ?? '0') === '1';
 		});
 		window.liturgi?.dbGet?.('cm6Hybrid')?.then?.((r) => {
 			app.cm6Hybrid = (r?.value ?? '0') === '1';

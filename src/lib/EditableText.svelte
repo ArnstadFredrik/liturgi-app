@@ -12,7 +12,7 @@
 	let { value = $bindable(''), kind = 'lit', plassholder = '[Klikk for å skrive]', startRedigering = false, visFerdig = true, dirty = true, hybrid = false, mdModus = false } = $props();
 </script>
 
-{#if app.devModus && app.cm6Modus}
+{#if app.cm6Modus}
 	<Cm6Tekst bind:value={value} {kind} {plassholder} {startRedigering} {visFerdig} hybrid={app.cm6Hybrid} />
 {:else}
 	<TekstGammel bind:value={value} {kind} {plassholder} {startRedigering} {visFerdig} {dirty} {hybrid} {mdModus} />
