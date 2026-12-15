@@ -554,6 +554,25 @@ button.wide { width: 100%; }
  * fjernes (fjernes det bryter ikke noe, men søkepanelet HAR input og må
  * være rendered for fokus/tastatur — dermed :not(:has(input))). */
 .cm-vim-panel:not(:has(input)) { position: fixed !important; left: -9999px !important; top: 0 !important; }
+/* søkedialogen ('/'/'?') — samme uttrykk som appens vim-linje (creme,
+ * border-top, muted hint, monospace input) i stedet for replit-grå */
+.cm-vim-panel {
+	padding: 4px 14px !important;
+	font-family: inherit !important;
+	font-size: 12px !important;
+	color: var(--muted, #6b5f52) !important;
+	background: var(--panel2, #f6f1e7) !important;
+	border-top: 1px solid var(--border, #d8d0c2);
+	align-items: center;
+	gap: 8px;
+}
+.cm-vim-panel input {
+	font-family: ui-monospace, monospace !important;
+	font-size: 12px !important;
+	color: var(--text, #3a332c) !important;
+	background: transparent !important;
+	flex: 1;
+}
 /* under-alternativer som styres av en hovedbryter (CM6) dimmes når den er av */
 .inn-rad.dimmet { opacity: 0.45; }
 .inn-rad.dimmet .inn-rad-tittel, .inn-rad.dimmet .inn-rad-beskriv { pointer-events: none; }
