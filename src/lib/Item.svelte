@@ -8,6 +8,7 @@
 	import { mdi } from '$lib/mdi.js';
 	import { formaterSalme, salmeAlts, oppdaterSkriftlesningInnledning } from '$lib/lit.js';
 	import EditableText from './EditableText.svelte';
+
 	import { saveCurrent, lagreMalSomKopi, erOriginalMal } from '$lib/fileio.svelte.js';
 
 	let { it, si, ii, bokstav = null } = $props();

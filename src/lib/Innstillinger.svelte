@@ -100,10 +100,48 @@ const fm = await window.liturgi.dbGet('forbModul');
 		if (!isElectron) return;
 		const r = await window.liturgi.dbGet('prekenforberedelseMappe');
 		forbMappe = r?.ok ? (r.value ?? '') : '';
+				const vm = await window.liturgi.dbGet('vimModus');
+			vimModus = app.vimModus = (vm?.value ?? '1') === '1';
+			const c6 = await window.liturgi.dbGet('cm6Modus');
+			cm6Modus = app.cm6Modus = (c6?.value ?? '1') === '1';
+			const c6h = await window.liturgi.dbGet('cm6Hybrid');
+			cm6Hybrid = app.cm6Hybrid = (c6h?.value ?? '1') === '1';
+			const vft = await window.liturgi.dbGet('cm6VerktoyFlytende');
+			cm6VerktoyFlytende = app.cm6VerktoyFlytende = (vft?.value ?? '0') === '1';
 	});
 
 
-function settForbModul(v) {
+let cm6Modus = $state(true);
+let cm6Hybrid = $state(false);
+let vimModus = $state(true);
+let cm6VerktoyFlytende = $state(false);
+
+	function settVim(v) {
+		vimModus = v;
+		app.vimModus = v;
+		window.liturgi.dbSet('vimModus', v ? '1' : '0').catch(() => {});
+	}
+
+	function settCm6Modus(v) {
+		cm6Modus = v;
+		app.cm6Modus = v;
+		window.liturgi.dbSet('cm6Modus', v ? '1' : '0').catch(() => {});
+		if (!v && cm6Hybrid) settCm6Hybrid(false);
+	}
+
+	function settCm6Hybrid(v) {
+		cm6Hybrid = v;
+		app.cm6Hybrid = v;
+		window.liturgi.dbSet('cm6Hybrid', v ? '1' : '0').catch(() => {});
+	}
+
+	function settCm6VerktoyFlytende(v) {
+		cm6VerktoyFlytende = v;
+		app.cm6VerktoyFlytende = v;
+		window.liturgi.dbSet('cm6VerktoyFlytende', v ? '1' : '0').catch(() => {});
+	}
+
+	function settForbModul(v) {
 		forbModul = v;
 		app.forbModul = v;
 		window.liturgi.dbSet('forbModul', v ? '1' : '0').catch(() => {});
@@ -369,6 +407,7 @@ function settForbModul(v) {
 		</div>
 		<div class="inn-kort">
 			{#if isElectron}
+
 				<div class="inn-rad">
 					<div class="inn-rad-tekst">
 						<div class="inn-rad-tittel">Datamappe</div>
@@ -409,6 +448,7 @@ function settForbModul(v) {
 			{/if}
 		</div>
 	</div>
+
 
 	<div class="inn-seksjon">
 		<div class="inn-seksjon-tittel">Salmedatabasen (gudstjeneste.no)</div>
@@ -464,7 +504,62 @@ function settForbModul(v) {
 		</div>
 	</div>
 
-	{:else}
+	{/if}
+
+	{#if app.innFane === 'redigering'}
+	<div class="inn-seksjon">
+		<div class="inn-seksjon-tittel">Redigering <span class="inn-eks-merke">CM6-eksperiment</span></div>
+		<div class="inn-kort">
+			{#if isElectron && app.devModus}
+				<div class="inn-rad">
+					<div class="inn-rad-tekst">
+						<div class="inn-rad-tittel">CM6 (ny redigeringsmotor)</div>
+						<div class="inn-rad-beskriv">Ny redigeringsmotor for alle tekstfelter. Dette er hovedbryteren — alternativene under gjelder bare når CM6 er på. Av = gammel redigeringsmodul, uansett vim/hybrid.</div>
+					</div>
+					<button class="inn-bryter" role="switch" aria-checked={cm6Modus} onclick={() => settCm6Modus(!cm6Modus)} aria-label={cm6Modus ? 'CM6 er på' : 'CM6 er av'}>
+						<span class="inn-bryter-spore"><span class="inn-bryter-klump"></span></span>
+					</button>
+				</div>
+				<div class="inn-rad" class:dimmet={!cm6Modus}>
+					<div class="inn-rad-tekst">
+						<div class="inn-rad-tittel">Vim-modus</div>
+						<div class="inn-rad-beskriv">Vim-bindinger (hjkl, :w/:q/...) i CM6-editorene.</div>
+					</div>
+					<button class="inn-bryter" role="switch" aria-checked={vimModus} disabled={!cm6Modus} onclick={() => settVim(!vimModus)} aria-label={vimModus ? 'Vim er på' : 'Vim er av'}>
+						<span class="inn-bryter-spore"><span class="inn-bryter-klump"></span></span>
+					</button>
+				</div>
+				<div class="inn-rad" class:dimmet={!cm6Modus}>
+					<div class="inn-rad-tekst">
+						<div class="inn-rad-tittel">Hybrid (Obsidian-modell)</div>
+						<div class="inn-rad-beskriv">Rendret visning, men markørlinjen viser markdown-kilden (Obsidian). Av = WYSIWYG: syntaksen er alltid skjult og teksten redigeres med verktøylinjen.</div>
+					</div>
+					<button class="inn-bryter" role="switch" aria-checked={cm6Hybrid} disabled={!cm6Modus} onclick={() => settCm6Hybrid(!cm6Hybrid)} aria-label={cm6Hybrid ? 'Hybrid er på' : 'Hybrid er av'}>
+						<span class="inn-bryter-spore"><span class="inn-bryter-klump"></span></span>
+					</button>
+				</div>
+				<div class="inn-rad" class:dimmet={!cm6Modus}>
+					<div class="inn-rad-tekst">
+						<div class="inn-rad-tittel">Flytende verktøylinje</div>
+						<div class="inn-rad-beskriv">Av: verktøylinjen ligger i toppen av redigeringsboksen og kleber der (forsvinner aldri ut av vinduet). På: ingen verktøylinje i toppen — den dukker opp ved siden av markert tekst.</div>
+					</div>
+					<button class="inn-bryter" role="switch" aria-checked={cm6VerktoyFlytende} disabled={!cm6Modus} onclick={() => settCm6VerktoyFlytende(!cm6VerktoyFlytende)} aria-label={cm6VerktoyFlytende ? 'Verktøylinjen er flytende' : 'Verktøylinjen er fast i toppen'}>
+						<span class="inn-bryter-spore"><span class="inn-bryter-klump"></span></span>
+					</button>
+				</div>
+			{:else}
+				<div class="inn-rad">
+					<div class="inn-rad-tekst">
+						<div class="inn-rad-tittel">Kun i Mac-appen (dev)</div>
+						<div class="inn-rad-beskriv">Redigeringsmotor-alternativene (CM6-eksperimentet) er tilgjengelige i Mac-appen med utviklermodus på.</div>
+					</div>
+				</div>
+			{/if}
+		</div>
+	</div>
+	{/if}
+
+	{#if app.innFane === 'prekenforberedelse'}
 			{#if forbMalRedigerer}
 				<div class="inn-seksjon">
 					<div class="inn-seksjon-topp">
@@ -504,34 +599,38 @@ function settForbModul(v) {
 					</div>
 				</div>
 			{:else}
-		<div class="inn-seksjon">
-			<div class="inn-seksjon-tittel">Prekenforberedelse</div>
-			<div class="inn-kort">
-				<div class="inn-rad">
-					<div class="inn-rad-tekst">
-						<div class="inn-rad-tittel">Prekenforberedelse-modulen</div>
-						<div class="inn-rad-beskriv">
-							Gjør modulen tilgjengelig: knappen «Prekenforberedelse» i
-							Kirkeårsoversikten kan generere mapper og filer til
-							kirkeårsdagen. Filene dine røres ikke.
-						</div>
+	<div class="inn-seksjon">
+		<div class="inn-seksjon-tittel">Prekenforberedelse</div>
+		<div class="inn-kort">
+			<div class="inn-rad">
+				<div class="inn-rad-tekst">
+					<div class="inn-rad-tittel">Prekenforberedelse-modulen</div>
+					<div class="inn-rad-beskriv">
+						Gjør modulen tilgjengelig: knappen «Prekenforberedelse» i
+						Kirkeårsoversikten kan generere mapper og filer til
+						kirkeårsdagen. Filene dine røres ikke.
 					</div>
-					<button class="inn-handling" class:av={!forbModul} onclick={() => settForbModul(!forbModul)}>
-						{forbModul ? 'På' : 'Av'}
-					</button>
 				</div>
-				<div class="inn-rad" class:skjult={!app.devModus}>
-					<div class="inn-rad-tekst">
-						<div class="inn-rad-tittel">Redigeringsmodulen <span class="inn-eks-merke">Eksperimentell</span></div>
-						<div class="inn-rad-beskriv">
-							Viser «Prekenforberedelse» i sidemenyen, med redigering av
-							notat, preken og tekster. Krever at modulen er på.
-						</div>
+				<button class="inn-bryter" role="switch" aria-checked={forbModul} onclick={() => settForbModul(!forbModul)} aria-label={forbModul ? 'Prekenforberedelse er på' : 'Prekenforberedelse er av'}>
+					<span class="inn-bryter-spore"><span class="inn-bryter-klump"></span></span>
+				</button>
+			</div>
+			<div class="inn-rad" class:dimmet={!forbModul} class:skjult={!app.devModus}>
+				<div class="inn-rad-tekst">
+					<div class="inn-rad-tittel">Redigeringsmodulen <span class="inn-eks-merke">Eksperimentell</span></div>
+					<div class="inn-rad-beskriv">
+						Viser «Prekenforberedelse» i sidemenyen, med redigering av
+						notat, preken og tekster.
 					</div>
-					<button class="inn-handling" class:av={!forbRediger} disabled={!forbModul} onclick={() => settForbRediger(!forbRediger)}>
-						{forbRediger ? 'På' : 'Av'}
-					</button>
 				</div>
+				<button class="inn-bryter" role="switch" aria-checked={forbRediger} disabled={!forbModul} onclick={() => settForbRediger(!forbRediger)} aria-label={forbRediger ? 'Redigeringsmodulen er på' : 'Redigeringsmodulen er av'}>
+					<span class="inn-bryter-spore"><span class="inn-bryter-klump"></span></span>
+				</button>
+			</div>
+		</div>
+
+		<div class="inn-seksjon-tittel">Filer og lagring</div>
+		<div class="inn-kort">
 			{#if !isElectron}
 				<div class="inn-rad">
 					<div class="inn-rad-tekst">
@@ -570,7 +669,7 @@ function settForbModul(v) {
 				<div class="inn-rad inn-rad-kolonne forb-maler-rad">
 					<div class="inn-rad-tekst">
 						<div class="inn-rad-tittel">Filer som genereres</div>
-						<div class="inn-rad-beskriv">Liste over filene som opprettes i dagens mappe. Endelsen flger filformatet du velger over (.md/.docx). Nye egendefinerte filer startes tomme.</div>
+						<div class="inn-rad-beskriv">Liste over filene som opprettes i dagens mappe. Endelsen følger filformatet du velger over (.md/.docx). Nye egendefinerte filer startes tomme.</div>
 					</div>
 					<div class="forb-filer">
 						{#each forbFilListe as navn, ix}
@@ -582,7 +681,7 @@ function settForbModul(v) {
 									<span class="forb-fil-navn">{forbEkstern(navn, forbFmt)}</span>
 								{/if}
 								<button class="inn-liten inn-liten-hall" title="Endre malen for denne filen" onclick={() => apneForbMal(navn)}>Endre</button>
-							<button class="inn-liten" title="Endre filnavn" onclick={() => (forbFilRedigerer === ix ? ferdigForbFilRediger() : startForbFilRediger(ix))}>{forbFilRedigerer === ix ? 'Lagre' : 'Navn'}</button>
+								<button class="inn-liten" title="Endre filnavn" onclick={() => (forbFilRedigerer === ix ? ferdigForbFilRediger() : startForbFilRediger(ix))}>{forbFilRedigerer === ix ? 'Lagre' : 'Navn'}</button>
 								<button class="inn-liten inn-liten-fare" title="Slett filen fra listen" onclick={() => slettForbFil(ix)}>Slett</button>
 							</div>
 						{/each}
@@ -593,11 +692,11 @@ function settForbModul(v) {
 						</div>
 					</div>
 				</div>
-				{/if}
-			</div>
-		</div>
 			{/if}
-		{/if}
+		</div>
+	</div>
+			{/if}
+	{/if}
 
 	{#if malDokVis}
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->

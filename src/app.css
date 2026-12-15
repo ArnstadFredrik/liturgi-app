@@ -540,11 +540,42 @@ button.wide { width: 100%; }
 #innstillinger code { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; font-size: 0.9em; }
 .inn-handling { flex-shrink: 0; }
 /* ekte av/på-bryter (samme uttrykk som .avpaa-bryter i radene) */
+/* toggle switch — shadcn/ui Switch: spor 44×24 rounded-full, klump 20,
+ * off = muted spor, on = accent; liten skygge og myk overgang */
 .inn-bryter { flex-shrink: 0; border: none; background: none; padding: 4px; cursor: pointer; }
-.inn-bryter-spore { display: block; width: 34px; height: 20px; border-radius: 10px; background: rgba(128, 128, 128, 0.35); position: relative; transition: background 0.18s ease; }
-.inn-bryter-klump { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: left 0.18s ease; }
+.inn-bryter:disabled { cursor: default; opacity: 0.6; }
+.inn-bryter-spore { display: block; width: 44px; height: 24px; border-radius: 9999px; background: var(--border, rgba(128, 128, 128, 0.35)); border: 1px solid var(--border, transparent); position: relative; transition: background 0.18s ease; }
+.inn-bryter-klump { position: absolute; top: 1px; left: 1px; width: 20px; height: 20px; border-radius: 9999px; background: var(--panel, #fff); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: left 0.18s ease; }
 .inn-bryter[aria-checked="true"] .inn-bryter-spore { background: var(--accent); }
-.inn-bryter[aria-checked="true"] .inn-bryter-klump { left: 16px; }
+.inn-bryter[aria-checked="true"] .inn-bryter-klump { left: 21px; }
+/* KRAV 20.12: replit vims dialogpanel for macro-opptak ('recording @e' —
+ * uten input-felt) skal ikke synes inne i redigeringsboksen — appens
+ * vim-bar viser tilstanden. Panelet flyttes offscreen i stedet for å
+ * fjernes (fjernes det bryter ikke noe, men søkepanelet HAR input og må
+ * være rendered for fokus/tastatur — dermed :not(:has(input))). */
+.cm-vim-panel:not(:has(input)) { position: fixed !important; left: -9999px !important; top: 0 !important; }
+/* søkedialogen ('/'/'?') — samme uttrykk som appens vim-linje (creme,
+ * border-top, muted hint, monospace input) i stedet for replit-grå */
+.cm-vim-panel {
+	padding: 4px 14px !important;
+	font-family: inherit !important;
+	font-size: 12px !important;
+	color: var(--muted, #6b5f52) !important;
+	background: var(--panel2, #f6f1e7) !important;
+	border-top: 1px solid var(--border, #d8d0c2);
+	align-items: center;
+	gap: 8px;
+}
+.cm-vim-panel input {
+	font-family: ui-monospace, monospace !important;
+	font-size: 12px !important;
+	color: var(--text, #3a332c) !important;
+	background: transparent !important;
+	flex: 1;
+}
+/* under-alternativer som styres av en hovedbryter (CM6) dimmes når den er av */
+.inn-rad.dimmet { opacity: 0.45; }
+.inn-rad.dimmet .inn-rad-tittel, .inn-rad.dimmet .inn-rad-beskriv { pointer-events: none; }
 .inn-rad-felt { align-items: flex-start; }
 /* hjemskjerm: bønn som ren tekst (avsnitt per linje), referanse under bibeltekst */
 .w-bønn p { margin: 0 0 6px; }
@@ -1013,7 +1044,7 @@ input[type='date'] { background: var(--panel2); color: var(--text); border: 1px 
 .item-tools button { border: none; background: none; color: var(--muted); cursor: pointer; padding: 2px 5px; font-size: 13px; border-radius: 4px; }
 .item-tools button:hover { color: var(--text); background: var(--panel2); }
 .item-body { margin-top: 6px; }
-.instr { color: var(--role); font-style: italic; font-size: 13px; margin-bottom: 6px; cursor: text; }
+.instr { color: var(--role); font-style: italic; font-size: 13px; line-height: 1.6; margin-bottom: 6px; cursor: text; }
 .etikett { font-weight: 700; color: var(--role); font-size: 13px; cursor: text; min-width: 60px; }
 .etikett .et-empty { font-weight: 400; }
 .lit-text { white-space: pre-wrap; line-height: 1.6; font-size: 14.5px; cursor: text; }
@@ -1027,6 +1058,59 @@ body.hide-roles .lit-text .role, .lit-text.plain .role { color: inherit; font-we
 .alt-col { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .alt-label { color: var(--muted); font-size: 12px; }
 .instr-wrap { margin-bottom: 8px; }
+
+/* instr-visning nar CM6-prototype er i bruk (click-to-edit) */
+.instr-lit-vis {
+	display: block;
+	color: var(--role);
+	font-style: italic;
+	font-size: 13px;
+	line-height: 1.6;
+	margin-bottom: 6px;
+	cursor: text;
+	border-radius: 6px;
+}
+.instr-lit-vis:hover { background: var(--panel2); }
+
+/* kompakte vim-modus-badges: [N] normal (blågrå) [I] insert (grønn) [V] visual (oransje) */
+/* KRAV 13.12: vim-bar ligger i BUNNEN AV VINDUET (fast statuslinje, vim-modell)
+   — ikke i cm6-editor-rammen; kun én redigering er åpen om gangen (auto-ferdig) */
+.vim-linje {
+	position: fixed;
+	bottom: 0;
+	/* left/width settes fra #main-måling i VimLinje (disse er fallback) */
+	left: 0;
+	right: 0;
+	z-index: 60;
+	display: flex;
+	align-items: center;
+	/* KRAV 13.12: info/modus midt i den tilgjengelige bredden */
+	justify-content: center;
+	gap: 8px;
+	padding: 4px 14px;
+	font-size: 12px;
+	color: var(--muted);
+	background: var(--panel2, #f6f1e7);
+	border-top: 1px solid var(--border);
+}
+/* hybrid i CM6 (fase 7.3): md-syntaks (*/,*,^{} # tokener) skjules */
+.lit-skjul { display: none !important; }
+
+.vim-badge {
+	display: inline-block;
+	min-width: 30px;
+	text-align: center;
+	padding: 1px 6px;
+	border-radius: 6px;
+	font-family: ui-monospace, monospace;
+	font-size: 11.5px;
+	font-weight: 700;
+	color: #f6f1e7;
+	background: #5b7285; /* N — normal */
+}
+.vim-badge.ins { background: #3f7d3f; }  /* I — insert */
+.vim-badge.vis { background: #b96a1f; }  /* V — visual */
+.vim-hint { user-select: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .instr-wrap .item-eyebrow { display: block; margin-bottom: 2px; }
 
 /* Eksternt innhold (vedlegg) i leddet */
@@ -2578,6 +2662,8 @@ sub { font-size: 0.75em; }
 	.eks-baand-rad { overflow-x: auto; }
 }
 
+/* CM6 i EditableText kilde-mode (fase 2): fyller duties av editor-boksen */
+.et-cm6-hylle { flex: 1 1 auto; min-width: 0; min-height: 180px; display: flex; flex-direction: column; }
 /* Eksportoversikt (#eksoversikt) — alle ledd i én matrise: rader = ledd, kolonner = profiler */
 /* modulen fyller og ruller internt — eo-hodets sticky ligger da i eo-body,
    under fanenavigasjonen (tidligere limte begge seg til #main-topp) */

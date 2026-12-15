@@ -1285,6 +1285,11 @@ function byggMeny(win, st = {}) {
 				{ label: 'Sidemeny', accelerator: 'CmdOrCtrl+\\', click: () => send('veksle-sidebar') },
 				{ label: 'Dokumentpanel (⌥⌘@)', click: () => send('veksle-toc') },
 				{ type: 'separator' },
+				// Chrome DevTools: egne acceleratorer (⌥⌘I / F12) — standardmenyen
+				// med role: 'toggleDevTools' ble borte da menyen ble bygget selv
+				{ label: 'Utviklerverktøy', accelerator: 'Alt+CmdOrCtrl+I', click: () => { const w = BrowserWindow.getFocusedWindow(); if (w) w.webContents.toggleDevTools(); } },
+				{ label: 'Utviklerverktøy (F12)', accelerator: 'F12', visible: process.platform !== 'darwin', click: () => { const w = BrowserWindow.getFocusedWindow(); if (w) w.webContents.toggleDevTools(); } },
+				{ type: 'separator' },
 				{ label: 'Prekenforberedelse', enabled: !!st.forbModul, click: () => send('forb-modul') },
 				{ type: 'separator' },
 				{ label: 'Vis navn (eksport)', enabled: st.visning === 'eksport' && st.kind === 'service', click: () => send('eks-tittel') },

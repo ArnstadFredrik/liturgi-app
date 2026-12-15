@@ -38,6 +38,11 @@ export const app = $state({
 	portalToc: false, // en modul (Forberedelse) viser innhold i høyre sidemeny
 	forbModul: false, // prekenforberedelse-modulen (Kirkeåret kan generere mapper/filer) — standard AV
 	forbRediger: false, // prekenforberedelse-modulen i sidemenyen (redigeringsmodulen) — standard AV
+	vimModus: true, // vim i CM6-editorer (appinnstilling, kan skrus av)
+	cm6Modus: true, // CM6-tekstredigering standard (A/B via Innstillinger)
+	cm6Hybrid: false, // WYSIWYG/live preview: syntaks og prefikser skjult
+	cm6VerktoyFlytende: false, // CM6-verktøylinje: false = fast i toppen av boksen, true = flytende ved markert tekst
+ // CM6-riktekst (LitCm) i instr-feltet — fase 3: A/B, dev-modus, standard AV
 	forbFiler: null, // fil-listen som genereres per dag (null = standard) — leses fra db ved oppstart
 	forbFmt: 'md', // filformat for genereringen: 'md' eller 'docx'
 	forbMaler: null, // innholdsmaler per filnavn (mustache) — null = standardmaler
@@ -282,6 +287,18 @@ export function loadStore() {
 	// prekenforberedelse på/av (innstillinger)
 	window.liturgi?.dbGet?.('forbModul')?.then?.((r) => {
 		app.forbModul = (r?.value ?? '0') === '1';
+	});
+	window.liturgi?.dbGet?.('vimModus')?.then?.((r) => {
+		app.vimModus = (r?.value ?? '1') === '1';
+	});
+		window.liturgi?.dbGet?.('cm6Modus')?.then?.((r) => {
+			app.cm6Modus = (r?.value ?? '1') === '1';
+		});
+		window.liturgi?.dbGet?.('cm6Hybrid')?.then?.((r) => {
+			app.cm6Hybrid = (r?.value ?? '0') === '1';
+		});
+	window.liturgi?.dbGet?.('cm6VerktoyFlytende')?.then?.((r) => {
+		app.cm6VerktoyFlytende = (r?.value ?? '0') === '1';
 	});
 	window.liturgi?.dbGet?.('forbRediger')?.then?.((r) => {
 		app.forbRediger = (r?.value ?? '0') === '1';
