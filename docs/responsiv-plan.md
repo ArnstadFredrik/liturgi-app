@@ -104,13 +104,25 @@ Levert og verifisert (4 commits, playwright-audit paa 390 + 620 hver fase):
 | C | Delene-tabellene - flex-wrapp-kort < 640 med Valgfri/Standard-etiketter; malbiblioteket kortlayout med data-etiketter | 0 elementer utenfor viewport |
 | D | Eksport-zoom starter 0,7 (i stedet for 1,5) < 700; inner + verktoylinje full bredde | 0 utenfor, slides 283 av 390 |
 
-## Fase E - vurdering (dokumentert, ikke implementert)
+## Fase E - Editor-mobil (levert 16.12.2026, sammen med mobil-planen M4)
 
-Editor-mobil: klikk-til-rediger kan paa mobil gjerne aapne et fullscreen-
-redigeringsfelt (med tastatur-oppfoersel og inline-hode med Ferdig-knapp).
-Dette er en interaksjonsendring i EditableText (som ogsaa er CM6-kandidat).
-Venter: (1) om brukeren vil ha det, (2) CM6-styringen (CM6 eksperimentet
-kan endre flate fundamentalt). Ikke noe implementert i denne runden.
+Levert: klikk-til-rediger på mobil (≤ 640 px, `mobil.er` fra
+`src/lib/mobil.svelte.js`) åpner et fullscreen-redigeringsfelt i Cm6Tekst:
+boksen fastsettes `position: fixed; inset: 0` (z 70, over FAB og drawers),
+med sticky inline-hode («Redigerer ledd/instruks/etikett») og Ferdig-knapp
+(44 px trykkflate). Flytende verktøylinje tvinges av (fast sticky under
+hodet, min-top 72 px), `app.fullskjermRedigering` skjuler FAB og låser
+bakgrunnsscrollen, Escape lukker. startKlikk nullstilles i fullscreen
+(inline-koordinater treffer ikke fullscreen-layout) — cursoren lander ved
+tekstens start. Ferdig + auto-lagring følger Cm6Tekst som ellers.
+
+Verifisert i Chromium (CDP-mobil-emulering 390x844 + touch): fullscreen
+åpnes/lukkes (Ferdig og Escape), hode + Ferdig 77x44, CM6-mount og fokus
+(-> tastaturet løfter på reell enhet), FAB skjules og kommer tilbake,
+body-overflow låses/frigjøres, skriving i feltet lander i leddet og vises
+i visningen etter Ferdig.
+Desktop (1440) uendret: inline redigering, fast sone, ingen fullscreen.
+Gjenstår: reell enhetsprøving på mac/iOS-tastatur (mobil-planen M4).
 
 ## Uavklart / til brukeren
 - minWidth 620 -> 560 i main.cjs: krever realvisning av drawers paa 560;

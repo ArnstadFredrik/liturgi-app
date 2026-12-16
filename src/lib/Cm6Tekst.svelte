@@ -14,6 +14,7 @@ import { fly } from 'svelte/transition';
 	import LitCm from './LitCm.svelte';
 	import Cm6Verktoy from './Cm6Verktoy.svelte';
 	import { mdi } from './mdi.js';
+	import { mobil } from './mobil.svelte.js';
 
 	let { value = $bindable(''), kind = 'lit', plassholder = '[Klikk for å skrive]', startRedigering = false, visFerdig = true, hybrid = false } = $props();
 	// KRAV 14.12: klikk-koordinatene fra åpningen skal styre der cursoren
@@ -351,11 +352,30 @@ import { fly } from 'svelte/transition';
 	}
 	api.done = done;
 
+	// Mobil-plan M4: signaliser fullscreen-tilstanden (FAB på +page skjules)
+	// og lås bakgrunnsscrollen mens feltet er åpent.
+	$effect(() => {
+		if (!fullskjerm) return;
+		app.fullskjermRedigering = true;
+		const prev = document.body.style.overflow;
+		document.body.style.overflow = 'hidden';
+		return () => {
+			app.fullskjermRedigering = false;
+			document.body.style.overflow = prev;
+		};
+	});
+
 	// KRAV 13.12 (nr 2): fast eller flytende verktøylinje (appinnstilling).
 	// Fast: verktøylinjen i toppen av boksen, sticky (aldri ut av vinduet).
 	// Flytende: ingen topp-linje — verktøylinjen dukker opp ved siden av
 	// markert tekst (posisjon fra cmApi().koord(), relativ til boksen).
 	const flytende = $derived(app.cm6VerktoyFlytende);
+	// Mobil-plan M4 (fase E): på mobil åpner klikk-til-rediger et
+	// FULLSCREEN-felt (boksen fixed over alt) med inline-hode og Ferdig.
+	// Flytende verktøylinje tvinges av → fast (sticky under hodet), siden
+	// flyt-koordinatene og Ferdig-floaten forutsetter inline-layout.
+	const fullskjerm = $derived(rediger && mobil.er);
+	const flytendeVis = $derived(flytende && !fullskjerm);
 	let vert = $state(null);
 	let flytPos = $state(null);
 	let flytSide = $state('over'); // 'over' | 'under' — snus hvis kortet treffer utvalget
@@ -365,26 +385,29 @@ import { fly } from 'svelte/transition';
 	// boksen scroller opp. Teksten står stille (ingen reflow) hele veien.
 	let fastPos = $state(null);
 	function oppdaterFastPos() {
-		if (flytende || !rediger || !vert) { fastPos = null; return; }
+		if (flytendeVis || !rediger || !vert) { fastPos = null; return; }
 		try {
 			const boks = vert.getBoundingClientRect();
 			// tett luft: mål kortets faktiske høyde når det finnes (8 px luft),
 			// ellers 58 px estimat før første måling
 			const kort = vert.querySelector('.cmt-fastsone');
 			const luft = kort ? kort.offsetHeight + 8 : 58;
-			const top = Math.max(boks.top - luft, 56); // aldri over modul-headeren
+			// M4: i fullscreen kleber verktøylinjen under inline-hodet (hode
+			// ≈ 63 px med 44 px Ferdig-knapp) i stedet for modul-headerens 56
+			const minTop = fullskjerm ? 72 : 56;
+			const top = Math.max(boks.top - luft, minTop); // aldri over modul-headeren/hodet
 			fastPos = { top, left: boks.left, width: boks.width };
 		} catch { fastPos = null; }
 	}
 	function korrigerFastPos() {
 		// etter første render: kortet finnes nå — mål og stram til
 		try {
-			if (flytende || !rediger || !vert || !vert.querySelector('.cmt-fastsone')) return;
+			if (flytendeVis || !rediger || !vert || !vert.querySelector('.cmt-fastsone')) return;
 			oppdaterFastPos();
 		} catch {}
 	}
 	$effect(() => {
-		if (!rediger || flytende) return;
+		if (!rediger || flytendeVis) return;
 		oppdaterFastPos();
 		requestAnimationFrame(korrigerFastPos);
 		const main = document.getElementById('main');
@@ -441,11 +464,13 @@ import { fly } from 'svelte/transition';
 <!-- KRAV 13.12 (nr 3): SAMME element gjenbrukes for visning OG redigering —
      ingen ny ramme/ny padding ved aktiv/deaktiv, teksten står helt stille -->
 	<!-- svelte-ignore a11y_no_static_element_interactions --><!-- klikk-vert for HELE leddet (starter redigering); tastaturbrukere kommer inn via Tab-innholdet og redigeringsfeltets egen fokus-håndtering -->
-<div class="{cls} cmt-boks" class:redigerer={rediger}
+<div class="{cls} cmt-boks" class:redigerer={rediger} class:fullskjerm={fullskjerm}
 	bind:this={vert}
 	onclick={(e) => { if (!rediger) { klikkPos = { x: e.clientX, y: e.clientY }; start(); } }}
 	onkeydown={(e) => {
 		if (!rediger) return;
+		// Mobil-plan M4: Escape lukker fullscreen-feltet (samme effekt som Ferdig)
+		if (fullskjerm && e.key === 'Escape') { e.preventDefault(); done(); return; }
 		// snarveier (fase 9.3): mod+B / mod+I
 		if ((e.metaKey || e.ctrlKey) && !e.shiftKey && (e.key === 'b' || e.key === 'i')) {
 			e.preventDefault();
@@ -453,8 +478,18 @@ import { fly } from 'svelte/transition';
 		}
 	}}
 >
+	{#if fullskjerm}
+		<!-- Inline-hode med Ferdig (M4): alltid synlig øverst i feltet —
+		     verktøylinjens faste sone kleber under det (min-top 56 px). -->
+		<div class="cmt-fs-hode">
+			<span class="cmt-fs-tittel">Redigerer {kind === 'instr' ? 'instruks' : kind === 'etikett' ? 'etikett' : 'ledd'}</span>
+			{#if visFerdig}
+				<button class="cmt-fs-ferdig" title="Ferdig (lukk redigering)" onclick={(e) => { e.stopPropagation(); done(); }}>Ferdig</button>
+			{/if}
+		</div>
+	{/if}
 	{#if rediger}
-		{#if !hybrid && !flytende}
+		{#if !hybrid && !flytendeVis}
 			<!-- FAST (krav 5): verktøylinjen ligger OVER/UTENFOR teksten som
 			     redigeres (absolutt overlay over boksen) og glir inn/ut —
 			     teksten står på nøyaktig samme sted, ingen reflow -->
@@ -462,7 +497,7 @@ import { fly } from 'svelte/transition';
 				<Cm6Verktoy knapper={visKnapper} ferdig={visFerdig ? done : null} />
 			</div>
 		{/if}
-		{#if !hybrid && flytende}
+		{#if !hybrid && flytendeVis}
 			<!-- KRAV 13.12 (nr 3): Ferdig må være tilgjengelig også når verktøylinjen
 			     er flytende og ikke vises (ingen utvalg) — fast pil opp i hjørnet -->
 			{#if visFerdig}
@@ -501,7 +536,7 @@ import { fly } from 'svelte/transition';
 		hybrid={hybrid}
 		vimAktiv={app.vimModus}
 		type={hybrid ? 'hybrid' : 'wysiwyg'}
-		startKlikk={klikkPos}
+		startKlikk={fullskjerm ? null : klikkPos}
 		onAvslutt={done}
 		onSel={taImotSel}
 		onVerktoy={(cmd) => cmd === 'rydd' ? aapneRydd() : verktoy(cmd)}
@@ -589,6 +624,51 @@ import { fly } from 'svelte/transition';
 	   base-mål (18,2 px) overskriver ellers arven fra tema-roten */
 	.cmt-boks :global(.cm-content) { line-height: 1.6; }
 	.cmt-boks :global(.cm-line) { line-height: 1.6; }
+	/* Mobil-plan M4 (fase E): fullscreen-redigeringsfeltet på mobil — boksen
+	   fastsettes over alt innhold (over FAB 58 og drawer-skrim 55/60/65),
+	   med inline-hode (sticky) og Ferdig. Bakgrunnsscrollen låses i effecten. */
+	.cmt-boks.fullskjerm {
+		position: fixed;
+		inset: 0;
+		z-index: 70;
+		border: none;
+		border-radius: 0;
+		background: var(--panel, #fff);
+		padding: 0 14px calc(18px + env(safe-area-inset-bottom));
+		overflow-y: auto;
+		-webkit-overflow-scrolling: touch;
+	}
+	.cmt-fs-hode {
+		position: sticky;
+		top: 0;
+		z-index: 5;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		margin: 0 -14px;
+		padding: 10px 14px 8px;
+		background: var(--panel, #fff);
+		border-bottom: 1px solid var(--border);
+	}
+	.cmt-fs-tittel {
+		font-size: 13px;
+		font-weight: 700;
+		color: var(--muted-foreground, var(--muted));
+	}
+	.cmt-fs-ferdig {
+		min-width: 64px;
+		min-height: 44px; /* min trykkflate (mobil-plan) */
+		border: 1px solid #c0392b;
+		background: #c0392b;
+		color: #fff;
+		border-radius: 8px;
+		padding: 6px 14px;
+		font-size: 13px;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.cmt-fs-ferdig:active { background: #a93226; }
 	/* KRAV 14.12: visningsinnholdet samme linjeH\u00d8YDE som .cm-line — ellers
 	   hopper flerlinjede instr-felt (visning arvet normal ~1,2) */
 	.cmt-visinnhold { line-height: 1.6; }

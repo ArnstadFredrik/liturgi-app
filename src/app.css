@@ -2704,3 +2704,49 @@ sub { font-size: 0.75em; }
 	#eksoversikt .eo-profil { display: none; }
 	#eksoversikt .eo-celle { display: inline-flex; width: auto; min-width: 34px; margin: 2px 2px 0 0; }
 }
+
+/* ---- Mobil-plan M1 (docs/mobil-plan.md): FAB + Item-samleknapp ---- */
+.fab-palett { display: none; }
+.item-fler { display: none; }
+@media (max-width: 640px) {
+	/* Flytende handlingsknapp nede til høyre — åpner kommandopaletten
+		(mobil-hovedkontrollen). Under drawers (60/65) og skrim (55) så den
+		ikke dekker menyene; over vanlig innhold. */
+	.fab-palett {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		position: fixed;
+		right: 14px;
+		bottom: 14px;
+		width: 52px;
+		height: 52px;
+		border-radius: 50%;
+		border: 1px solid var(--border);
+		background: var(--accent);
+		color: var(--accent-foreground, #fff);
+		box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+		z-index: 58;
+		cursor: pointer;
+		padding: 0;
+	}
+	.fab-palett:active { transform: scale(0.94); }
+	/* Samleknapp (···) i leddhodet — samme meny som høyreklikk. 44 px
+		(min trykkflate), dempet så den ikke konkurrerer med tittelen. */
+	.item-fler {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		margin-left: auto;
+		min-width: 44px;
+		min-height: 44px;
+		border: 1px solid var(--border);
+		border-radius: 8px;
+		background: var(--panel2);
+		color: var(--muted-foreground, var(--muted));
+		cursor: pointer;
+		padding: 0;
+		flex: 0 0 auto;
+	}
+	.item-fler:hover { background: var(--hoyre, var(--hover)); color: var(--text); }
+}

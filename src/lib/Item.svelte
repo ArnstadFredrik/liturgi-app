@@ -8,6 +8,7 @@
 	import { mdi } from '$lib/mdi.js';
 	import { formaterSalme, salmeAlts, oppdaterSkriftlesningInnledning } from '$lib/lit.js';
 	import EditableText from './EditableText.svelte';
+	import { mobil } from './mobil.svelte.js';
 
 	import { saveCurrent, lagreMalSomKopi, erOriginalMal } from '$lib/fileio.svelte.js';
 
@@ -393,8 +394,25 @@
 
 	function context(e) {
 		e.preventDefault();
+		openContextMenu(e.clientX, e.clientY, menyItems());
+	}
+
+	/** Mobil-plan M1: samleknappen (···) på leddkortet åpner SAMME meny
+	 *  (ingen knapperad dupliseres) ankre ved knappen — ui-sdk Menyen har
+	 *  kollisjonshåndtering (collisionPadding 8), så den holdes i viewport.
+	 *  «Ferdig»-sekundaerknappene (bytt alternativ, salme-hent) står fortsatt
+	 *  synlige på kortet; alt annet samles her. */
+	function flerMeny(e) {
+		const r = e.currentTarget.getBoundingClientRect();
+		const x = Math.max(8, Math.min(r.left, window.innerWidth - 270));
+		const y = Math.min(r.bottom + 6, window.innerHeight - 8);
+		openContextMenu(x, y, menyItems());
+	}
+
+	/** Kontekstmenyens punkter — delt av høyreklikk (desktop) og ···-knappen (mobil). */
+	function menyItems() {
 		const o = app.current;
-		openContextMenu(e.clientX, e.clientY, [
+		return [
 			// lager-handlinger for maler (dokumentnivå):
 			//  • brukermal → Lagre  • originalmal → Lagre som kopi  • dev-original → Lagre til prosjektet
 			...(erMal && o?.__devMal ? [
@@ -441,7 +459,7 @@
 			]},
 			'sep',
 			{ label: 'Slett leddet', danger: true, action: slettBekreft }
-		]);
+		];
 	}
 
 	/** Hent fra hovedgudstjenesten (sqlite-biblioteket).
@@ -519,6 +537,14 @@
 		{/if}
 		{#if it.__lenket}
 			<span class="lenket-info" title="Dette leddet hentes automatisk fra malen «Dåp i hovedgudstjenesten» — innholdet redigeres i den malen, ikke her. Åpne «Dåp i hovedgudstjenesten» i Maler-listen for å redigere dåpsdelen.">{@html mdi('information-outline', 14)}</span>
+		{/if}
+		{#if mobil.er}
+			<!-- Mobil-plan M1: samleknapp for sekundaerhandlingene (flytt,
+				dupliser, type, bibliotek, vedlegg …) — samme meny som
+				høyreklikk, ankre nederst. Primærhandlingene (rediger ved
+				klikk, bytt alternativ) står fortsatt direkte på kortet. -->
+			<button class="item-fler" title="Flere handlinger" aria-label="Flere handlinger"
+				onclick={flerMeny}>{@html mdi('dots-horizontal', 20)}</button>
 		{/if}
 		{#if app.kind === 'template'}
 			<label class="ta-med" title="Skal leddet være med når en gudstjeneste opprettes fra malen?">
