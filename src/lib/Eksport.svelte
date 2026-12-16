@@ -1676,8 +1676,8 @@ function lagreMeny(e) {
 			{/if}
 		</div>
 		<div class="eksport-kolonner">
-			<div class="eksport-liste" use:lenket
-			style={mobil.er ? (app.mobilArk === 'eksoversikt' ? 'transform:translateY(0)' : 'transform:translateY(105%)') : ''}>
+			<div class="eksport-liste" use:lenket use:portal={mobil.er ? 'body' : null}
+				style={mobil.er ? (app.mobilArk === 'eksoversikt' ? 'transform:translateY(0)' : 'transform:translateY(105%)') : ''}>
 									{#each ekstraEtter('') as ee (ee.i)}
 						<div class="eksport-rad eksport-egen" role="button" tabindex="0" data-slot={'e' + ee.i}
 						onkeydown={(e) => { if (e.key === 'Enter') visSlide('e' + ee.i); }}

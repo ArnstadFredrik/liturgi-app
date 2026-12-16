@@ -6,6 +6,7 @@
 	import { openServiceFile, refreshRecentServices } from '$lib/fileio.svelte.js';
 	import MobilArk from '$lib/MobilArk.svelte';
 	import { haptikk } from '$lib/haptikk.js';
+	import { portal } from '$lib/portal.js';
 	import { toast } from 'svelte-sonner';
 	import { app, veksleSidebar, veksleToc, loadStore, huskFane, dokNoekkel, markDirty } from '$lib/store.svelte.js';
 	import NotatSkjerm from '$lib/NotatSkjerm.svelte';
@@ -388,7 +389,8 @@
 			{@html mdi(app.tocSkjult ? 'menu-open' : 'page-layout-sidebar-right', 18)}
 		</button>
 	{/if}
-	<aside id="toc-side" style={tocDragY ? `transform: translateY(${tocDragY}px); transition: none;` : ''}>
+	<aside id="toc-side" use:portal={mobil.er ? 'body' : null}
+		style={mobil.er ? (tocDragY ? `transform: translateY(${tocDragY}px); transition: none;` : (app.tocSkjult ? 'transform: translateY(105%);' : 'transform: translateY(0);')) : (tocDragY ? `transform: translateY(${tocDragY}px); transition: none;` : '')}>
 		{#if mobil.er}
 			<!-- punkt 2 (21.12): dra ned for å lukke dokumentpanelet på mobil -->
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -551,13 +553,13 @@
 
 {#if mobil.er && app.mobilArk === 'eksoversikt'}
 	<!-- skrim + lukking for eksportens leddoversikt-ark (punkt 6: klikk
-		utenfor lukker) -->
-	<button class="mobil-ark-bak" aria-label="Lukk" onclick={() => { app.mobilArk = null; }}></button>
+		utenfor lukker) — portalert til body slik at den alltid dekker skjermen -->
+	<button class="mobil-ark-bak" aria-label="Lukk" onclick={() => { app.mobilArk = null; }} use:portal={'body'}></button>
 {/if}
 
 {#if mobil.er && !app.tocSkjult && (app.current || app.portalToc)}
 	<!-- punkt 6 (21.12): klikk utenfor dokumentpanelet lukker det -->
-	<button class="mobil-ark-bak" aria-label="Lukk" onclick={() => { app.tocSkjult = true; }}></button>
+	<button class="mobil-ark-bak" aria-label="Lukk" onclick={() => { app.tocSkjult = true; }} use:portal={'body'}></button>
 {/if}
 
 <svelte:window onbeforeunload={(e) => { if (app.dirty && !notatModus) e.preventDefault(); }} onkeydown={globalTaster} />

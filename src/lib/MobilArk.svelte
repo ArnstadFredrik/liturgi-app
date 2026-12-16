@@ -4,6 +4,7 @@
 	 *  Brukes for sidemeny-innhold som på mobil ikke får plass ved siden av:
 	 *  dokumentliste, dokumentpanelet (TOC), eksportens leddoversikt osv. */
 	import { mdi } from '$lib/mdi.js';
+	import { portal } from '$lib/portal.js';
 
 	let { tittel = '', onclose = () => {}, children } = $props();
 
@@ -26,7 +27,7 @@
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div class="mobil-ark" role="dialog" aria-label={tittel}>
+<div class="mobil-ark" role="dialog" aria-label={tittel} use:portal={'body'}>
 	<button class="mobil-ark-bak" aria-label="Lukk" onclick={onclose}></button>
 	<div class="mobil-ark-panel" style={dragY ? `transform: translateY(${dragY}px); transition: none;` : ''}>
 		<!-- svelte-ignore a11y_no_static_element_interactions -->

@@ -2791,6 +2791,24 @@ sub { font-size: 0.75em; }
 		under valg-listen (avgrenset høyde) */
 	.m-velg-to-kolonner { grid-template-columns: 1fr !important; }
 	.m-velg-visning { max-height: 34vh; overflow: auto; border-top: 1px solid var(--border); padding-top: 8px; }
+	/* punkt 1 (21.12, runde 5): velg-alternativ-dropdownen på mobil */
+	.m-velg-drop-knapp {
+		display: flex; align-items: center; justify-content: space-between; gap: 8px;
+		width: 100%; min-height: 44px; padding: 10px 12px;
+		background: var(--panel2); border: 1px solid var(--border); border-radius: 8px;
+		color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer;
+	}
+	.m-velg-drop-panel {
+		position: relative; z-index: 5; margin-top: 6px;
+		background: var(--panel2); border: 1px solid var(--border); border-radius: 10px;
+		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); padding: 6px;
+		max-height: 44vh; overflow-y: auto;
+	}
+	.m-velg-sok {
+		width: 100%; margin-bottom: 6px; padding: 9px 12px;
+		background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+	}
+	.m-velg-drop-panel .m-velg-rad { width: 100%; text-align: left; }
 	/* punkt 5 (21.12): type-ikonet i eyebrowen */
 	.item-eyebrow .type-ikon { display: inline-flex; color: var(--muted); vertical-align: middle; }
 	/* punkt 6 (21.12): underside-navigasjonen i headeren er borte på mobil
