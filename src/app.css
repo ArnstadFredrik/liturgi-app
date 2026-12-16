@@ -2783,7 +2783,8 @@ sub { font-size: 0.75em; }
 	.modul-topp.klebet .modul-tittel { font-size: 13.5px; }
 	#main .modul-topp.klebet { box-shadow: none; }
 	/* innholdet starter alltid under headeren, uansett hvor høy den blir */
-	#main { padding-top: var(--nav-h, 84px); touch-action: pan-y; }
+	/* hjem har ingen header — liten standard; modulene setter --nav-h selv */
+	#main { padding-top: var(--nav-h, 10px); touch-action: pan-y; }
 	/* runde 6 punkt 6: mindre luft utenfor gudstjenesteredigeringen */
 	#editor { padding: 0 8px 40px; }
 	.section { padding: 10px 10px 8px; margin-top: 14px; }

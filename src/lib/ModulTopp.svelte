@@ -23,7 +23,9 @@
 		sett();
 		const ro = new ResizeObserver(sett);
 		ro.observe(toppEl);
-		return () => ro.disconnect();
+		ro.disconnect();
+		// fjern hoeyden nar headeren forsvinner (hjem har ingen header)
+		document.documentElement.style.removeProperty('--nav-h');
 	});
 </script>
 
