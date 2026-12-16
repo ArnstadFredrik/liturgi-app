@@ -31,6 +31,7 @@
 	import { målformLabel, malFormFor } from '$lib/maltyper.js';
 	import { toast } from 'svelte-sonner';
 	import { estimerTid } from '$lib/tidsestimat.js';
+	import RollTall from '$lib/RollTall.svelte';
 
 	const o = $derived(app.current);
 	// Estimert varighet: innholdsbasert (strofer, ordtelling, tomme ledd) — kalibrert
@@ -206,7 +207,7 @@
 	</div>
 	{#if app.kind === 'service' && tidEst}
 		<div class="insp-tid">
-			<span class="insp-tid-tall">{@html mdi('clock-outline', 15)} ≈ {tidEst.min} min</span>
+			<span class="insp-tid-tall">{@html mdi('clock-outline', 15)} ≈ <RollTall verdi={tidEst.min} /> min</span>
 			<span class="insp-tid-etikett">estimert varighet</span>
 			{#each tidEst.advarsler as a (a)}
 				<span class="insp-tid-advar">{@html mdi('alert-outline', 12)} {a}</span>
