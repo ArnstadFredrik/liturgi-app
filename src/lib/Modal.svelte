@@ -10,7 +10,7 @@
 	import { målformLabel, malFormFor, oversettelsesGruppe, MÅLFORMER } from '$lib/maltyper.js';
 	import { erOriginalMal } from '$lib/fileio.svelte.js';
 	import EditableText from '$lib/EditableText.svelte';
-	import { litHtml } from '$lib/lit.js';
+	import { litHtml, datoTekst } from '$lib/lit.js';
 	import { mdi } from '$lib/mdi.js';
 	import { toast } from 'svelte-sonner';
 	import { vedleggProfilSett, vedleggSetProfil, VED_PROFILER } from '$lib/vedlegg.js';
@@ -892,6 +892,7 @@
 				<label>
 					Dato
 					<input type="date" bind:value={kopiDato} onkeydown={onKey} />
+					{#if datoTekst(kopiDato)}<span class="dato-tekst">{datoTekst(kopiDato)}</span>{/if}
 				</label>
 				<label>
 					Navn
@@ -946,6 +947,7 @@
 				<label>
 					Dato
 					<input type="date" value={date} onchange={(e) => { date = e.currentTarget.value; manuellK = null; }} />
+					{#if datoTekst(date)}<span class="dato-tekst">{datoTekst(date)}</span>{/if}
 				</label>
 				{#key remountTeller}
 				{#if nyType === 'gudstjeneste'}
@@ -1208,6 +1210,7 @@
 				<label>
 					Dato
 					<input type="date" value={m.dato} onchange={(e) => endreDato(e.currentTarget.value)} />
+					{#if datoTekst(m.dato)}<span class="dato-tekst">{datoTekst(m.dato)}</span>{/if}
 				</label>
 				<input bind:value={kFilter} placeholder='Søk, f.eks. «advent», «påske», «24-12» …' spellcheck="false" />
 				<div class="m-bib-list m-kirkeaar-liste">

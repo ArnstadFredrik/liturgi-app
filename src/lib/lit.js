@@ -447,3 +447,13 @@ export function oppdaterSkriftlesningInnledning(it) {
 	it.selIntro = it.introAlts.indexOf(dyn);
 	return 1;
 }
+
+/** Formattert dato (nb-NO, ukedag + lang dato) for visning ved dato-feltene.
+ *  Chromiums date-input følger OS/ nettleser-locale (mm/dd på engelsk);
+ *  T12:00:00 unngå tidssone-forskyvning (samme mønster som Kirkeaar.svelte). */
+export function datoTekst(iso) {
+	if (!iso) return '';
+	try {
+		return new Date(iso + 'T12:00:00').toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+	} catch { return ''; }
+}
