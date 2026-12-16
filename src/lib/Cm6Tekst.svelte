@@ -483,8 +483,14 @@ import { fly } from 'svelte/transition';
 		     verktøylinjens faste sone kleber under det (min-top 56 px). -->
 		<div class="cmt-fs-hode">
 			<span class="cmt-fs-tittel">Redigerer {kind === 'instr' ? 'instruks' : kind === 'etikett' ? 'etikett' : 'ledd'}</span>
+			<!-- Lukkekontroll ALLTID når fullscreen — også for visFerdig={false}-felt
+			     (Forberedelse-notat, Bibliotek-skjema, Modal): startRedigering-feltene
+			     går umiddelbart i fullscreen på mobil, og uten en knapp her er Escape
+			     eneste vei ut — utilgjengelig på soft-tastatur. -->
 			{#if visFerdig}
 				<button class="cmt-fs-ferdig" title="Ferdig (lukk redigering)" onclick={(e) => { e.stopPropagation(); done(); }}>Ferdig</button>
+			{:else}
+				<button class="cmt-fs-ferdig" title="Lukk redigering" aria-label="Lukk redigering" onclick={(e) => { e.stopPropagation(); done(); }}>{@html mdi('close', 15)}</button>
 			{/if}
 		</div>
 	{/if}
@@ -669,7 +675,7 @@ import { fly } from 'svelte/transition';
 		cursor: pointer;
 	}
 	.cmt-fs-ferdig:active { background: #a93226; }
-	/* KRAV 14.12: visningsinnholdet samme linjeH\u00d8YDE som .cm-line — ellers
+	/* KRAV 14.12: visningsinnholdet samme linjehøyde som .cm-line — ellers
 	   hopper flerlinjede instr-felt (visning arvet normal ~1,2) */
 	.cmt-visinnhold { line-height: 1.6; }
 	.cmt-rydd {
