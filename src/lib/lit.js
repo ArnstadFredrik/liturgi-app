@@ -383,7 +383,6 @@ export function referanseIInnledning(t, ref) {
 			: t.replace(/:\s*$/, '') + ' ' + ref + ':');
 	// ett mellomrom mellom «...» og referansen («i...» → «i Jes …»)
 	return t.replace(new RegExp('([a-zA-Z\u00e6\u00f8\u00e5\u00c6\u00d8\u00c5])(' + refRe + ':)'), '$1 $2');
-	return t;
 }
 
 /** Fyll en lesning med referanse og (hvis hentet) selve teksten fra bibel.no.
