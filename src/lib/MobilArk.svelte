@@ -15,6 +15,14 @@
 	let startY = null;
 	let startTid = 0;
 	let glir = $state(false); // utslipps-animasjon (snap hjem / lukk)
+	let lukker = $state(false); // ut-animasjon før panelet fjernes
+
+	/** Alle lukkeveier går hit: spiller ut-animasjonen før onclose. */
+	function lukk() {
+		if (lukker) return;
+		lukker = true;
+		setTimeout(() => onclose(), 220);
+	}
 
 	function ned(e) {
 		if (glir) return;
@@ -30,14 +38,14 @@
 		if (startY == null) return;
 		const varighet = Math.max(1, performance.now() - startTid);
 		const fart = dragY / varighet; // px per ms
-		const lukk = dragY > 96 || fart > 0.55;
+		const skalLukke = dragY > 96 || fart > 0.55;
 		glir = true;
-		if (lukk) {
+		if (skalLukke) {
 			dragY = window.innerHeight;
 			setTimeout(() => {
 				glir = false;
 				dragY = 0;
-				onclose();
+				lukk();
 			}, 230);
 		} else {
 			// snap hjem med myk overgang
@@ -51,8 +59,8 @@
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div class="mobil-ark" role="dialog" aria-label={tittel}>
-	<button class="mobil-ark-bak" aria-label="Lukk" onclick={onclose}></button>
+<div class="mobil-ark" class:mobil-ark-lukker={lukker} role="dialog" aria-label={tittel}>
+	<button class="mobil-ark-bak" aria-label="Lukk" onclick={lukk}></button>
 	<div
 		class="mobil-ark-panel"
 		class:mobil-ark-glir={glir}
@@ -65,7 +73,7 @@
 		</div>
 		<div class="mobil-ark-hode">
 			<span class="mobil-ark-tittel">{tittel}</span>
-			<button class="mobil-ark-lukk" onclick={onclose} aria-label="Lukk">{@html mdi('close', 16)}</button>
+			<button class="mobil-ark-lukk" onclick={lukk} aria-label="Lukk">{@html mdi('close', 16)}</button>
 		</div>
 		<div class="mobil-ark-kropp">
 			{@render children()}

@@ -140,18 +140,25 @@
 		}
 		return [...liste, ...app.recentServices.slice(0, 8)];
 	});
-	// Runde 6 punkt 4: swipe høyre/venstre mellom modulens undersider.
-	// Streng terskel så en litt skrå scroll aldri utløser swipen:
-	// |dx| >= 90 px, |dy| <= 60 px, |dx| >= 1,5 x |dy|, under 700 ms —
-	// og aldri når fingeren starter i redigeringsfelt/skjemafelt.
+	// Runde 6 punkt 4 + oppfølging (21.12): touch-følgende swipe mellom
+	// modulens undersider. Horisontal intent avgjøres tidlig (|dx| > 14 og
+	// |dx| > |dy|); da følger innholdet fingeren (rubber band i endene),
+	// vertikal scroll vinner aldri midt i en horisontal drag. Ved slipp:
+	// bytt underside ved > 22 % av bredden (eller rask fling), ellers snapp
+	// hjem fra der fingeren slapp. Aldri når fingeren starter i
+	// redigeringsfelt/skjemafelt eller i drawer/pill-navigasjon.
 	let swipeStart = null;
+	let foelger = $state(false);
+	let swipeFulg = $state(0);
+	let snapFra = $state(null);
 	let glideRetning = $state('');
 	function mainTouchStart(e) {
 		const t = e.touches[0];
 		swipeStart = {
 			x: t.clientX, y: t.clientY, tid: Date.now(),
-			felt: !!e.target.closest('input, textarea, select, .cm-editor, [contenteditable], .mobil-ark, #toc-side')
+			felt: !!e.target.closest('input, textarea, select, .cm-editor, [contenteditable], .mobil-ark, #toc-side, .pill-nav')
 		};
+		snapFra = null;
 	}
 	// glide-animasjon også ved pill-velg (retning = faneindeks-forskjell)
 	function fanerMedGlide(faner) {
@@ -167,22 +174,56 @@
 			}
 		}));
 	}
-	function mainTouchEnd(e) {
+	function mainTouchMove(e) {
 		const st = swipeStart;
-		swipeStart = null;
 		if (!st || st.felt || !mobil.er || !modul?.faner?.length) return;
-		const t = e.changedTouches[0];
-		const dx = t.clientX - st.x, dy = t.clientY - st.y, dt = Date.now() - st.tid;
-		if (dt > 700 || Math.abs(dx) < 90 || Math.abs(dy) > 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+		const t = e.touches[0];
+		const dx = t.clientX - st.x, dy = t.clientY - st.y;
 		const idx = modul.faner.findIndex((f) => f.id === modul.aktiv);
 		if (idx < 0) return;
-		const neste = dx < 0 ? idx + 1 : idx - 1;
-		if (neste < 0 || neste >= modul.faner.length) return;
-		haptikk('light');
-		glideRetning = dx < 0 ? 'neste' : 'forrige';
-		setTimeout(() => (glideRetning = ''), 240);
-		modul.faner[neste].velg();
+		if (!foelger) {
+			// vertikal scroll har forrang så lenge den er tydeligst
+			if (Math.abs(dy) > 14 && Math.abs(dy) >= Math.abs(dx)) { swipeStart = null; return; }
+			// horisontal intent: følg fingeren (kun hvis det finnes en nabo)
+			if (Math.abs(dx) < 14 || Math.abs(dx) <= Math.abs(dy)) return;
+			if ((idx === 0 && dx > 0) || (idx === modul.faner.length - 1 && dx < 0)) { swipeStart = null; return; }
+			foelger = true;
+			haptikk('light');
+		}
+		e.preventDefault(); // lås scroll mens innholdet følger fingeren
+		const maks = Math.min(96, window.innerWidth * 0.3);
+		let d = dx;
+		if (d > maks) d = maks + (d - maks) * 0.25;
+		if (d < -maks) d = -maks + (d + maks) * 0.25;
+		swipeFulg = d;
 	}
+	function mainTouchEnd() {
+		const st = swipeStart;
+		swipeStart = null;
+		if (!foelger) return;
+		foelger = false;
+		const dx = swipeFulg;
+		swipeFulg = 0;
+		if (!modul?.faner?.length) return;
+		const idx = modul.faner.findIndex((f) => f.id === modul.aktiv);
+		if (idx < 0) return;
+		const w = window.innerWidth;
+		const dt = Math.max(1, Date.now() - st.tid);
+		const fling = Math.abs(dx) / dt > 0.45 && Math.abs(dx) > 24;
+		const bytt = Math.abs(dx) > w * 0.22 || fling;
+		if (bytt && dx < 0 && idx < modul.faner.length - 1) {
+			haptikk('medium');
+			modul.faner[idx + 1].velg();
+		} else if (bytt && dx > 0 && idx > 0) {
+			haptikk('medium');
+			modul.faner[idx - 1].velg();
+		} else if (Math.abs(dx) > 2) {
+			// snapp hjem fra der fingeren slapp
+			snapFra = dx;
+			setTimeout(() => (snapFra = null), 300);
+		}
+	}
+
 	// punkt 2 (21.12): dra-ned-for-å-lukke dokumentpanelet på mobil
 	let tocDragY = $state(0);
 	let tocDragStart = null;
@@ -237,6 +278,14 @@
 	/** Kompakt modul-heading ved rulling: fanestripen forblir synlig (sticky),
 	 *  og tittelen krymper når innholdet ruller under den. */
 	let mainEl = $state(null);
+	// touchmove må være ikke-passiv for at preventDefault skal stoppe scroll
+	// midt i en horisontal swipe (Svelte 5 registrerer touchmove passivt)
+	$effect(() => {
+		const el = mainEl;
+		if (!el) return;
+		el.addEventListener('touchmove', mainTouchMove, { passive: false });
+		return () => el.removeEventListener('touchmove', mainTouchMove);
+	});
 
 	/* Rullminne per dokument + fane: hver fane husker sin egen rulleposisjon,
 	   så bytte frem og tilbake ikke flytter stedet mellom fanene. */
@@ -399,7 +448,11 @@
 		<button class="drawer-skrim" tabindex="-1" aria-label="Lukk panelene"
 			onclick={() => { app.sidebarSkjult = true; app.tocSkjult = true; }}></button>
 	{/if}
-	<main id="main" bind:this={mainEl} class:main-glide-neste={glideRetning === "neste"} class:main-glide-forrige={glideRetning === "forrige"} ontouchstart={mainTouchStart} ontouchend={mainTouchEnd}>
+	<main id="main" bind:this={mainEl}
+			class:main-glide-neste={glideRetning === "neste"} class:main-glide-forrige={glideRetning === "forrige"}
+			class:main-foelger={foelger} class:main-snap={snapFra !== null}
+			style={`--fulg: ${swipeFulg}px; --snap-fra: ${snapFra ?? 0}px`}
+			ontouchstart={mainTouchStart} ontouchmove={mainTouchMove} ontouchend={mainTouchEnd} ontouchcancel={mainTouchEnd}>
 		{#if modul}
 			<ModulTopp tittel={modul.tittel} faner={fanerMedGlide(modul.faner)} aktiv={modul.aktiv} />
 		{/if}

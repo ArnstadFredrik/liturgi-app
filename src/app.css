@@ -2737,6 +2737,17 @@ sub { font-size: 0.75em; }
 
 
 
+	/* pill-navigasjonen ligger FAST i toppen av skjermen (ikke på siden
+		som navigeres): permanent bakgrunn + blur så innholdet ruller under */
+	.modul-topp {
+		position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+		background: color-mix(in srgb, var(--panel) 92%, transparent);
+		backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+		padding: 6px 10px 8px; margin-bottom: 0;
+		border-bottom: 1px solid var(--border);
+	}
+	.modul-topp.under { position: fixed; }
+	#main { padding-top: 52px; touch-action: pan-y; }
 	/* runde 6 punkt 6: mindre luft utenfor gudstjenesteredigeringen */
 	#editor { padding: 0 8px 40px; }
 	.section { padding: 10px 10px 8px; margin-top: 14px; }
@@ -2785,8 +2796,13 @@ sub { font-size: 0.75em; }
 		innholdet byttes når swipen er utløst, ikke under bevegelsen */
 	@keyframes main-glide-neste { from { transform: translateX(46px); opacity: 0; } to { transform: none; opacity: 1; } }
 	@keyframes main-glide-forrige { from { transform: translateX(-46px); opacity: 0; } to { transform: none; opacity: 1; } }
-	#main.main-glide-neste > :first-child { animation: main-glide-neste 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
-	#main.main-glide-forrige > :first-child { animation: main-glide-forrige 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
+	/* modul-topp (pill-nav) er FAST i toppen — hverken gli, folge eller
+		snap: bare innholdet under beveger seg */
+	#main.main-glide-neste > :not(.modul-topp) { animation: main-glide-neste 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
+	#main.main-glide-forrige > :not(.modul-topp) { animation: main-glide-forrige 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
+	#main.main-foelger > :not(.modul-topp) { transform: translateX(var(--fulg, 0px)); }
+	#main.main-snap > :not(.modul-topp) { animation: main-snap-tilbake 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+	@keyframes main-snap-tilbake { from { transform: translateX(var(--snap-fra, 0px)); } to { transform: none; } }
 	/* runde 6 punkt 2: begge hjørne-knappene (venstre/ høyre sidemeny) er
 		borte på mobil — menyene åpnes fra bunnmenyen (Innhold/Dokumenter) */
 	#sidebar, .sidebar-toggle, .toc-toggle { display: none !important; }
@@ -2942,6 +2958,18 @@ sub { font-size: 0.75em; }
 		will-change: transform;
 	}
 	.mobil-ark-panel.mobil-ark-glir { transition: transform 0.23s cubic-bezier(0.32, 0.72, 0, 1); }
+	/* drawer-animasjoner: skrim fader inn, innholdet glir opp, ut-animasjon
+		før panelet fjernes */
+	.mobil-ark .mobil-ark-bak { animation: mobil-skrim-inn 0.26s ease-out; }
+	@keyframes mobil-skrim-inn { from { opacity: 0; } }
+	.mobil-ark-kropp { animation: mobil-ark-innhold 0.3s 0.06s cubic-bezier(0.22, 1, 0.36, 1) both; }
+	@keyframes mobil-ark-innhold { from { opacity: 0; transform: translateY(12px); } }
+	.mobil-ark-lukker .mobil-ark-bak { opacity: 0; transition: opacity 0.2s ease; }
+	.mobil-ark-lukker .mobil-ark-panel {
+		transform: translateY(calc(100% + 24px));
+		transition: transform 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+		animation: none;
+	}
 	@keyframes mobil-ark-opp { from { transform: translateY(calc(100% + 16px)); } to { transform: translateY(0); } }
 	.mobil-ark-hanke { padding: 10px 0 4px; display: flex; justify-content: center; touch-action: none; cursor: grab; }
 	.mobil-ark-hanke:active { cursor: grabbing; }
