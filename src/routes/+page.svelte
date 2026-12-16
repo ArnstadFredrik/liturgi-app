@@ -8,7 +8,7 @@
 	import { haptikk } from '$lib/haptikk.js';
 	import { portal } from '$lib/portal.js';
 	import { toast } from 'svelte-sonner';
-	import { app, veksleSidebar, veksleToc, loadStore, huskFane, dokNoekkel, markDirty, openService } from '$lib/store.svelte.js';
+	import { app, veksleSidebar, veksleToc, loadStore, huskFane, dokNoekkel, markDirty, openService, toggleTheme } from '$lib/store.svelte.js';
 	import NotatSkjerm from '$lib/NotatSkjerm.svelte';
 	import { mdi } from '$lib/mdi.js';
 	import Editor from '$lib/Editor.svelte';
@@ -608,6 +608,12 @@
 			<button class:aktiv={app.visning === 'innstillinger'}
 				onclick={() => { haptikk('light'); lukkMenyer(); app.visning = 'innstillinger'; }}>
 				{@html mdi('cog-outline', 20)}<span>Innst.</span>
+			</button>
+			<!-- runde 6-oppfolging: temaveksleren bodde bare i side menyen
+				(skjult på mobil og ikke i web-appen) — egen knapp her -->
+			<button onclick={() => { haptikk('light'); toggleTheme(); }}
+				title={app.theme === 'dark' ? 'Lyst utseende' : 'Mørkt utseende'}>
+				{@html mdi('theme-light-dark', 20)}<span>{app.theme === 'dark' ? 'Lyst' : 'Mørkt'}</span>
 			</button>
 		{:else}
 			<button class:aktiv={app.visning === 'hjem'}
