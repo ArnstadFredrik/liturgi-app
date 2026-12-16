@@ -6,6 +6,7 @@
 	import { nlDate } from '$lib/export.js';
 	import { saveCurrent } from '$lib/fileio.svelte.js';
 	import Item from './Item.svelte';
+	import { flipOver } from './flip.js';
 
 	const isElectron = typeof window !== 'undefined' && !!window.liturgi?.isElectron;
 
@@ -39,6 +40,9 @@
 				// innsettingsindeks: før = ii, etter = ii + 1
 				let target = mål.før ? ii : ii + 1;
 				if (from.si === mål.si && from.ii < target) target--;
+				// FLIP før splicene: leddene glir på plass (flip.js — keyed each
+				// med stabile id-er, men {#if}-wrappern utelukker animate:flip)
+				flipOver('.dnd-wrap');
 				const [moved] = o.sections[from.si].items.splice(from.ii, 1);
 				o.sections[mål.si].items.splice(target, 0, moved);
 				markDirty();
@@ -66,6 +70,7 @@
 	function flyttSeksjon(si, retning) {
 		const til = si + retning;
 		if (til < 0 || til >= o.sections.length) return;
+		flipOver('#editor .section');
 		const [sec] = o.sections.splice(si, 1);
 		o.sections.splice(til, 0, sec);
 		markDirty();
@@ -80,6 +85,7 @@
 
 	function delSection(si) {
 		confirmBox('Slett avsnitt', `Slette hele avsnittet «${o.sections[si].title}» med ${o.sections[si].items.length} ledd?`, () => {
+			flipOver('#editor .section');
 			o.sections.splice(si, 1);
 			markDirty();
 		});

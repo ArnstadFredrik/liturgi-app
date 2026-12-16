@@ -4,6 +4,7 @@
 	import { bibSokModal } from '$lib/modal.svelte.js';
 	import { toast } from 'svelte-sonner';
 	import { openContextMenu } from '$lib/contextmenu.svelte.js';
+	import { flipOver } from '$lib/flip.js';
 	import { sorterPrefasjoner, prefasjonSeksjoner, erPrefasjonLedd } from '$lib/prefasjon.js';
 	import { mdi } from '$lib/mdi.js';
 	import { formaterSalme, salmeAlts, oppdaterSkriftlesningInnledning } from '$lib/lit.js';
@@ -355,11 +356,15 @@
 			markDirty();
 			return;
 		}
+		// FLIP før splicen: resterende ledd glir opp i stedet for å hoppe
+		flipOver('.dnd-wrap');
 		items.splice(ii, 1);
 		markDirty();
 	}
 
 	function nyttLedd(offset) {
+		// FLIP: leddene under innsettingspunktet glir ned
+		flipOver('.dnd-wrap');
 		items.splice(ii + offset, 0, {
 			id: uid(), type: 'tekst', heading: 'Nytt ledd', text: '', instr: '',
 			alts: [], selAlt: null, enabled: true, optional: false, salmeNr: '', salmeTittel: ''

@@ -5,6 +5,8 @@
 	import { openFileToStore, openServiceFile, refreshRecentServices, loadTemplatesFromDisk, lukkRedigering } from '$lib/fileio.svelte.js';
 	import { mdi } from '$lib/mdi.js';
 	import { nlDate } from '$lib/export.js';
+	import { fly } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
 
 	const isElectron = typeof window !== 'undefined' && !!window.liturgi?.isElectron;
 	const MAX_RECENT = 5;
@@ -176,7 +178,7 @@
 		<ul class="list">
 			{#if isElectron}
 				{#each recent as s (s.path)}
-					<li>
+					<li out:fly={{ x: -16, duration: 120, easing: cubicOut }}>
 						<span class="nm" role="button" tabindex="0" onkeydown={(e) => { if (e.key === 'Enter') e.currentTarget.click(); }} onclick={() => openServiceFile(s.path)} title={s.path}>
 							<span class="nm-t">{s.name}</span>
 							{#each underLinjer(s) as linje}<span class="under">{linje}</span>{/each}
