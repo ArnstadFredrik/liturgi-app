@@ -1460,6 +1460,9 @@ textarea {
 	position: fixed; width: 1px; height: 1px; pointer-events: none; z-index: 199;
 }
 .ctx-item {
+	/* rå buttons (mobil-undermenyer) arver ellers systemfont fra den
+		globale button-regelen — alle menyknapper bruker appens font */
+	font: inherit;
 	text-align: left; border: none; background: none; color: var(--text);
 	padding: 7px 12px; border-radius: 6px; font-size: 13px; cursor: pointer;
 }
