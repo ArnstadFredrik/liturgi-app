@@ -1468,7 +1468,8 @@ textarea {
 .ctx-item.danger { color: var(--danger); }
 /* undermeny i kontekstmenyen (eksportvalg m.m.) */
 .ctx-item.ctx-sub { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.ctx-item.ctx-sub .ctx-pil { font-size: 11.5px; opacity: 0.6; }
+.ctx-item.ctx-sub .ctx-pil { font-size: 11.5px; opacity: 0.6; display: inline-block; transition: transform 0.16s ease; }
+.ctx-item.ctx-sub .ctx-pil.ctx-pil-apen { transform: rotate(90deg); }
 .ctx-submenu { margin: 2px 0 4px 14px; padding-left: 6px; border-left: 2px solid var(--border); display: flex; flex-direction: column; }
 .ctx-sep { height: 1px; background: var(--border); margin: 4px 6px; }
 

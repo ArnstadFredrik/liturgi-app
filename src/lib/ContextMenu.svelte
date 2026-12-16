@@ -12,6 +12,7 @@
 	import { untrack } from 'svelte';
 	import { app } from '$lib/store.svelte.js';
 	import { closeContextMenu } from '$lib/contextmenu.svelte.js';
+	import { mobil } from '$lib/mobil.svelte.js';
 
 	/** Kontekstmenyitt på ui-sdk Menu: piltaster, Escape, fokus og
 	 *  plasseringskollisjon kommer fra sdk-et. */
@@ -27,6 +28,14 @@
 		if (m) siste = m.items;
 	});
 
+	// runde 6-oppfølging: på mobil folder undermenyene ut INNE i hovedmenyen
+	// (trekkoppfolding) — fly-out-undermenyer gikk utenfor skjermen
+	let apenSub = $state(null);
+	$effect(() => {
+		m;
+		apenSub = null;
+	});
+
 	$effect(() => {
 		const men = m;
 		if (!men || !anker) return;
@@ -35,7 +44,7 @@
 		untrack(() =>
 			meny.open({ anchor: anker, payload: men.items }).then(() => {
 
-			// bare lukk hvis det fortsatt er denne menyen som gjelder (raskt høyre-klikk i rekke)
+				// bare lukk hvis det fortsatt er denne menyen som gjelder (raskt høyre-klikk i rekke)
 				// bare lukk hvis det fortsatt er denne menyen som gjelder (raskt høyre-klikk i rekke)
 				if (app.contextMenu === men) closeContextMenu();
 			})
@@ -56,6 +65,23 @@
 			{#each (m?.items ?? siste) as item, i (i)}
 					{#if item === 'sep'}
 						<MenuSeparator class="ctx-sep" />
+					{:else if item.submenu && mobil.er}
+						<!-- mobil: undermenyen folder ut inne i hovedmenyen
+							(fly-out-undermenyer gikk utenfor skjermen) -->
+						<button type="button" class="ctx-item ctx-sub" onclick={() => (apenSub = apenSub === i ? null : i)}>
+							{item.checked ? '✓ ' : ''}{item.label}
+							<span class="ctx-pil" class:ctx-pil-apen={apenSub === i}>›</span>
+						</button>
+						{#if apenSub === i}
+							<div class="ctx-submenu">
+								{#each item.submenu as sub, j (j)}
+									<button type="button" class="ctx-item" disabled={sub.disabled}
+										onclick={() => kjor(sub)}>
+										{sub.checked ? '✓ ' : ''}{sub.label}
+									</button>
+								{/each}
+							</div>
+						{/if}
 					{:else if item.submenu}
 						<MenuSub>
 							<MenuSubTrigger class="ctx-item ctx-sub" disabled={item.disabled}>
