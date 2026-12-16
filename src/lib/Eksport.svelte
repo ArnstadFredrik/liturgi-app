@@ -1699,6 +1699,10 @@ function lagreMeny(e) {
 		<div class="eksport-kolonner">
 			<div class="eksport-liste" use:lenket
 				style={mobil.er ? (app.mobilArk === 'eksoversikt' ? 'transform:translateY(0)' : 'transform:translateY(105%)') : ''}>
+				{#if mobil.er}
+					<!-- runde 6 punkt 5: smal fast header med profilnavnet i leddoversikten -->
+					<div class="eks-liste-hode">{@html mdi('eye-outline', 13)} Profil: {aktiv}</div>
+				{/if}
 									{#each ekstraEtter('') as ee (ee.i)}
 						<div class="eksport-rad eksport-egen" role="button" tabindex="0" data-slot={'e' + ee.i}
 						onkeydown={(e) => { if (e.key === 'Enter') visSlide('e' + ee.i); }}

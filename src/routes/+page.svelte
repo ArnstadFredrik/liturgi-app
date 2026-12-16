@@ -140,6 +140,35 @@
 		}
 		return [...liste, ...app.recentServices.slice(0, 8)];
 	});
+	// Runde 6 punkt 4: swipe høyre/venstre mellom modulens undersider.
+	// Streng terskel så en litt skrå scroll aldri utløser swipen:
+	// |dx| >= 90 px, |dy| <= 60 px, |dx| >= 1,5 x |dy|, under 700 ms —
+	// og aldri når fingeren starter i redigeringsfelt/skjemafelt.
+	let swipeStart = null;
+	let glideRetning = $state('');
+	function mainTouchStart(e) {
+		const t = e.touches[0];
+		swipeStart = {
+			x: t.clientX, y: t.clientY, tid: Date.now(),
+			felt: !!e.target.closest('input, textarea, select, .cm-editor, [contenteditable], .mobil-ark, #toc-side')
+		};
+	}
+	function mainTouchEnd(e) {
+		const st = swipeStart;
+		swipeStart = null;
+		if (!st || st.felt || !mobil.er || !modul?.faner?.length) return;
+		const t = e.changedTouches[0];
+		const dx = t.clientX - st.x, dy = t.clientY - st.y, dt = Date.now() - st.tid;
+		if (dt > 700 || Math.abs(dx) < 90 || Math.abs(dy) > 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+		const idx = modul.faner.findIndex((f) => f.id === modul.aktiv);
+		if (idx < 0) return;
+		const neste = dx < 0 ? idx + 1 : idx - 1;
+		if (neste < 0 || neste >= modul.faner.length) return;
+		haptikk('light');
+		glideRetning = dx < 0 ? 'neste' : 'forrige';
+		setTimeout(() => (glideRetning = ''), 240);
+		modul.faner[neste].velg();
+	}
 	// punkt 2 (21.12): dra-ned-for-å-lukke dokumentpanelet på mobil
 	let tocDragY = $state(0);
 	let tocDragStart = null;
@@ -356,7 +385,7 @@
 		<button class="drawer-skrim" tabindex="-1" aria-label="Lukk panelene"
 			onclick={() => { app.sidebarSkjult = true; app.tocSkjult = true; }}></button>
 	{/if}
-	<main id="main" bind:this={mainEl}>
+	<main id="main" bind:this={mainEl} class:main-glide-neste={glideRetning === "neste"} class:main-glide-forrige={glideRetning === "forrige"} ontouchstart={mainTouchStart} ontouchend={mainTouchEnd}>
 		{#if modul}
 			<ModulTopp tittel={modul.tittel} faner={modul.faner} aktiv={modul.aktiv} />
 		{/if}
@@ -501,8 +530,8 @@
 				onclick={() => { haptikk('light'); lukkMenyer(); app.visning = 'kirkeaar'; }}>
 				{@html mdi('church', 20)}<span>Kirkeåret</span>
 			</button>
-			<button class:aktiv={app.visning === 'bibliotek'}
-				onclick={() => { haptikk('light'); lukkMenyer(); app.visning = 'bibliotek'; }}>
+			<button class:aktiv={app.visning === 'bibliotek' || (!window.liturgi?.isElectron && app.visning === 'maler')}
+				onclick={() => { haptikk('light'); lukkMenyer(); app.visning = window.liturgi?.isElectron ? 'bibliotek' : 'maler'; }}>
 				{@html mdi('book-open-variant', 20)}<span>Bibliotek</span>
 			</button>
 			<button onclick={() => { haptikk('light'); lukkMenyer(); app.mobilArk = 'dokumenter'; }} title="Ny, åpne og siste gudstjenester">
@@ -521,8 +550,8 @@
 				onclick={() => { haptikk('light'); lukkMenyer(); app.visning = 'kirkeaar'; }}>
 				{@html mdi('church', 20)}<span>Kirkeåret</span>
 			</button>
-			<button class:aktiv={app.visning === 'bibliotek'}
-				onclick={() => { haptikk('light'); lukkMenyer(); app.visning = 'bibliotek'; }}>
+			<button class:aktiv={app.visning === 'bibliotek' || (!window.liturgi?.isElectron && app.visning === 'maler')}
+				onclick={() => { haptikk('light'); lukkMenyer(); app.visning = window.liturgi?.isElectron ? 'bibliotek' : 'maler'; }}>
 				{@html mdi('book-open-variant', 20)}<span>Bibliotek</span>
 			</button>
 		{/if}

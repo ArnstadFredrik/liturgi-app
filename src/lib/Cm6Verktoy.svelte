@@ -9,19 +9,32 @@
 	 *  ikke» lengre). */
 	let { knapper = [], flyt = false, ferdig = null } = $props();
 	import { mdi } from './mdi.js';
+	import { mobil } from './mobil.svelte.js';
+	import { haptikk } from './haptikk.js';
 	function stansBobling(e) { e.stopPropagation(); }
+	// Mobil-runde 6 punkt 1: fold — på mobil vises først kjerneknappene
+	// (rolle, fet, kursiv) + en fold-knapp; resten kommer frem ved åpning.
+	const KJERNE = ['rolle', 'fett', 'kursiv'];
+	let foldAapen = $state(false);
+	const viste = $derived(mobil.er && !foldAapen ? knapper.filter((k) => KJERNE.includes(k.id)) : knapper);
 </script>
 
 	<!-- svelte-ignore a11y_click_events_have_key_events --><!-- onclick/onmousedown stanser bare bobling ved dra/markering i boksen; knappene er selv tabbable -->
 <div class="cmt-verktoey" class:flyt role="toolbar" tabindex="-1" onclick={stansBobling} onmousedown={stansBobling}>
-	{#each knapper as k (k.id)}
+	{#each viste as k (k.id)}
 		<button
 			class="cmt-b {k.ettet ? 'cmt-b-ok' : 'cmt-b-b'}"
 			class:on={k.on}
 			title={k.tittel}
-			onclick={() => k.handling()}
+			onclick={() => { haptikk('selection'); k.handling(); }}
 		>{@html k.ikon || k.etikett}</button>
 	{/each}
+	{#if mobil.er}
+		<button class="cmt-b cmt-b-fold" title={foldAapen ? 'Fell sammen verktøylinjen' : 'Vis alle verktøyene'}
+			onclick={() => { haptikk('selection'); foldAapen = !foldAapen; }}>
+			{@html mdi(foldAapen ? 'chevron-down' : 'dots-horizontal', 15)}
+		</button>
+	{/if}
 	{#if ferdig}
 		<button class="cmt-b cmt-b-ferdig" title="Ferdig (lukk redigering)" onclick={ferdig}>{@html mdi('check', 15)}</button>
 	{/if}

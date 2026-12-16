@@ -384,10 +384,21 @@ export function loadStore() {
 			// innebygd mal er oppdatert – erstatt strukturen (navn og egne maler røres ikke)
 			stored.sections = JSON.parse(JSON.stringify(bt.sections));
 		}
+		if (!isElectron && (stored.name !== bt.name || stored.erOriginal !== bt.erOriginal)) {
+			// web (runde 6 punkt 11): gamle localStorage-kopier kan ha feil navn/
+			// innhold fra vanilla-versjonen — innebygde maler resettes fullt ut.
+			stored.name = bt.name;
+			stored.sections = JSON.parse(JSON.stringify(bt.sections));
+			stored.erOriginal = bt.erOriginal;
+		}
 	}
 	// migrer eksisterende brukerdata til eksplisitte rollemarkører
 	for (const t of app.templates) for (const sec of (t.sections ?? [])) for (const it of (sec?.items ?? [])) migrateItem(it);
 	for (const s of app.services) for (const sec of (s.sections ?? [])) for (const it of (sec?.items ?? [])) migrateItem(it);
+	// runde 6 punkt 13/14 (web): CM6-redigering PÅ (ingen tekniske hindringer);
+	// prekenforberedelse AV (modulen krever Mac-appens mapper/filer).
+	app.cm6Modus = true;
+	app.forbModul = false;
 	persist();
 }
 

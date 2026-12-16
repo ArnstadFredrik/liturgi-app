@@ -215,8 +215,11 @@ export async function saveCurrent() {
 	}
 }
 
-/** Er dette en originalmal (ligger i maler/originaler)? */
+/** Er dette en originalmal (ligger i maler/originaler)? På web finnes ingen
+ *  filsti — der teller erOriginal-flagget fra seed-malene (runde 6 punkt 11:
+ *  «Ordning for hovedgudstjeneste (2020)» ble listet som brukermal). */
 export function erOriginalMal(t) {
+	if (t?.erOriginal) return true;
 	return !!t?.filePath && t.filePath.includes('/originaler/');
 }
 

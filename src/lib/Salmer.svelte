@@ -23,6 +23,11 @@
 
 	const manglerTekst = (it) => !(it.text ?? '').trim();
 
+	// runde 6 punkt 8: Hent/Hent alle krever innlogget salmedatabase (Mac-appen)
+	let salmeKlar = $state(false);
+	$effect(() => {
+		window.liturgi?.salmeStatus?.().then((st) => { salmeKlar = !!st?.konfigurert; }).catch(() => {});
+	});
 	let henter = $state(false);
 	let henterRad = $state(''); // item-id for per-rad indikator (enkeltvis henting)
 	let ventende = $state([]);  // item-id-er under henting i «Hent alle»
@@ -190,10 +195,10 @@
 		</div>
 		<div class="sal-handlinger">
 			{#if ferdigMelding}<span class="sal-ferdig">{ferdigMelding}</span>{/if}
-			<button class="wide sal-hent-alle" onclick={hentAlle} disabled={henter}
+			{#if salmeKlar}<button class="wide sal-hent-alle" onclick={hentAlle} disabled={henter}
 				title="Søker og registrerer alle salmer som mangler tekst i én registrering hos gudstjeneste.no">
 				{#if henter}{@html mdi('loading', 15)} Henter …{:else}{@html mdi('cloud-download', 15)} Hent alle ({salmer.filter(({ it }) => manglerTekst(it) && (String(it.salmeNr ?? '').trim() || String(it.salmeTittel ?? '').trim())).length}){/if}
-			</button>
+			</button>{/if}
 		</div>
 	</header>
 
@@ -217,10 +222,10 @@
 					<div class="sal-rad-felt">
 						<input class="nr" placeholder="Nr" spellcheck="false" bind:value={it.salmeNr} onchange={markDirty} />
 						<input class="tittel" placeholder="Salmens tittel" spellcheck="false" bind:value={it.salmeTittel} onchange={markDirty} />
-						<button class="sal-hent-rad" class:venter={venterRad(it.id)} onclick={() => hentEn(it)} disabled={henter}
+						{#if salmeKlar}<button class="sal-hent-rad" class:venter={venterRad(it.id)} onclick={() => hentEn(it)} disabled={henter}
 							title="Søk opp og hent denne salmen (eget verksbruk registreres)">
 							{#if venterRad(it.id)}{@html mdi('loading', 14)} Henter …{:else}{@html mdi('cloud-download', 14)} Hent{/if}
-						</button>
+						</button>{/if}
 					</div>
 				</div>
 			{/each}

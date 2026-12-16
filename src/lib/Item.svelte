@@ -512,12 +512,9 @@
 	<div class="item-head" title="Dra i linjen over for å flytte leddet">
 		{#if bokstav}<span class="bokstav-badge" title="Bokstav i skriftlesningslista">{bokstav}</span>{/if}
 		<span class="item-eyebrow">
-			{#if mobil.er}
-				<!-- punkt 5 (21.12): typeindikasjonen blir et ikon på små skjermer -->
-				<span class="type-ikon" title={TYPE_LABEL[it.type] ?? 'Tekst'}>{@html mdi(TYPE_IKON[it.type] ?? 'text', 14)}</span>
-			{:else}
-				{TYPE_LABEL[it.type] ?? 'Tekst'}
-			{/if}
+			<!-- runde 6 punkt 7: ikonene erstatter teksten på alle skjermer
+				(ryddigere; navnet står i tooltip-en) -->
+			<span class="type-ikon" title={TYPE_LABEL[it.type] ?? 'Tekst'}>{@html mdi(TYPE_IKON[it.type] ?? 'text', 14)}</span>
 		</span>
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 		<span class="item-title" role="textbox" tabindex="0" class:tom={!it.heading}

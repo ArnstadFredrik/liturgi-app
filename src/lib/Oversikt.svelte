@@ -404,7 +404,14 @@ function leddTekst(it) {
 
 	{#if app.kind === 'service' && app.current}
 		<div class="ovr-notater">
-			<span class="ovr-notater-tittel">{@html mdi('notebook', 14)} Notater</span>
+			<span class="ovr-notater-tittel">
+				<!-- runde 6 punkt 9: skrivebok med penn (notebook+penn overlagret) -->
+				<span class="ovr-notat-ikon">
+					<span class="ovr-notat-bok">{@html mdi('notebook', 14)}</span>
+					<span class="ovr-notat-penn">{@html mdi('pencil', 9)}</span>
+				</span>
+				Notater
+			</span>
 			<EditableText bind:value={app.current.notater}
 				plassholder="Klikk for å skrive notater om gudstjenesten — info, linker, huskeliste …" />
 		</div>

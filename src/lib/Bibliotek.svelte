@@ -200,6 +200,11 @@ function grupperEtterLedd(rader) {
 		</div>
 	{:else}
 	<h2>Bibliotek</h2>
+		<!-- runde 6 punkt 12: bib-del (søk i originaler/egne ledd) er kun i
+			Mac-appen; på web vises malene — nådd via visning 'maler' -->
+		{#if !isElectron}
+		<p class="maler-ingress">Bibelbiblioteket er kun tilgjengelig i Mac-appen. Malene finner du i Maler-visningen.</p>
+		{:else}
 		<p class="maler-ingress">
 			Søk i originalene og dine egne ledd, og legg inn nytt innhold. Eget innhold
 			organiseres i mapper og tagger, og røres ikke av «Regenerer biblioteket».
@@ -380,5 +385,6 @@ function grupperEtterLedd(rader) {
 		</div>
 	</div>
 </div>
+{/if}
 {/if}
 </div>

@@ -863,6 +863,9 @@ input[type='date'] { background: var(--panel2); color: var(--text); border: 1px 
 .item.off { opacity: 0.45; }
 .item-head { display: flex; align-items: center; gap: 8px; }
 .item-eyebrow { font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
+/* runde 6 punkt 7: ledtype-ikoner overalt (erstatter teksten) */
+.item-eyebrow .type-ikon { display: inline-flex; color: var(--muted); vertical-align: middle; }
+.item-eyebrow .type-ikon svg { display: block; }
 .item-title { font-weight: 700; font-size: 15.5px; cursor: text; }
 /* tomt tittelfelt: klikkbart placeholder («Legg til tittel») */
 .item-title.tom {
@@ -2731,7 +2734,41 @@ sub { font-size: 0.75em; }
 	.fab-palett:active { transform: scale(0.94); }
 	/* Mobil-plan M2-runde: bunndok erstatter sidemenyen på mobil (Hjem/
 		Kirkeåret/Bibliotek/Visninger(Innstillinger), undersidene i uttrekk). */
-	#sidebar, .sidebar-toggle { display: none !important; }
+
+
+
+	/* runde 6 punkt 6: mindre luft utenfor gudstjenesteredigeringen */
+	#editor { padding: 0 8px 40px; }
+	.section { padding: 10px 10px 8px; margin-top: 14px; }
+	.item { padding: 8px 10px; }
+	#ed-head { padding: 8px 0; }
+
+	/* runde 6 punkt 9: gudstjenestenotater = skrivebok med penn */
+	/* runde 6 punkt 10: oversikten — verktoy-rad og tabell ryddig på mobil */
+	.ovr-verktoy { flex-wrap: wrap; row-gap: 6px; }
+	.ovr-hint { flex: 1 1 100%; order: 3; }
+	#oversikt-side { padding: 0 2px; }
+	.ovr-tabell-hode, .ovr-sec-rad, .ovr-led { padding-left: 6px; padding-right: 6px; }
+	.ovr-notat-ikon { position: relative; display: inline-flex; width: 15px; height: 15px; }
+	.ovr-notat-bok { display: inline-flex; }
+	.ovr-notat-penn { position: absolute; right: -3px; bottom: -2px; display: inline-flex; background: var(--panel, #17130e); border-radius: 2px; }
+	/* runde 6 punkt 5: smal fast profil-header i leddoversikten */
+	.eks-liste-hode {
+		position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 6px;
+		margin: 0 0 6px; padding: 8px 10px;
+		background: var(--panel2, #f6f1e7); border-bottom: 1px solid var(--border);
+		font-size: 11.5px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase;
+		color: var(--muted);
+	}
+	/* runde 6 punkt 4: swipe mellom undersider — kort gli-inn (snap-følelse),
+		innholdet byttes når swipen er utløst, ikke under bevegelsen */
+	@keyframes main-glide-neste { from { transform: translateX(26px); opacity: 0.4; } to { transform: none; opacity: 1; } }
+	@keyframes main-glide-forrige { from { transform: translateX(-26px); opacity: 0.4; } to { transform: none; opacity: 1; } }
+	#main.main-glide-neste > :first-child { animation: main-glide-neste 0.22s ease-out; }
+	#main.main-glide-forrige > :first-child { animation: main-glide-forrige 0.22s ease-out; }
+	/* runde 6 punkt 2: begge hjørne-knappene (venstre/ høyre sidemeny) er
+		borte på mobil — menyene åpnes fra bunnmenyen (Innhold/Dokumenter) */
+	#sidebar, .sidebar-toggle, .toc-toggle { display: none !important; }
 	.mobil-bunn {
 		position: fixed; bottom: 0; left: 0; right: 0; z-index: 64;
 		display: flex; justify-content: space-around; align-items: stretch;
@@ -2783,8 +2820,11 @@ sub { font-size: 0.75em; }
 	.cmt-verktoey, .et-tools { flex-wrap: wrap; row-gap: 4px; }
 	/* punkt 7 (21.12): modal med to kolonner blir én kolonne med forhåndsvisning
 		under valg-listen (avgrenset høyde) */
-	.m-velg-to-kolonner { grid-template-columns: 1fr !important; }
-	.m-velg-visning { max-height: 34vh; overflow: auto; border-top: 1px solid var(--border); padding-top: 8px; }
+	/* runde 6 punkt 15: innholdsdelen fyller resten av modalen og skalerer
+		med skjermen (45vh-minimum + flexfyll i stedet for fast 34vh-tak) */
+	.m-velg-to-kolonner { grid-template-columns: 1fr !important; display: flex; flex-direction: column; min-height: 45vh; }
+	.m-velg-liste { flex: 0 0 auto; }
+	.m-velg-visning { flex: 1 1 auto; max-height: none; overflow: auto; border-top: 1px solid var(--border); padding-top: 8px; }
 	/* punkt 1 (21.12, runde 5): velg-alternativ-dropdownen på mobil */
 	.m-velg-drop-knapp {
 		display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -2803,8 +2843,7 @@ sub { font-size: 0.75em; }
 		background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
 	}
 	.m-velg-drop-panel .m-velg-rad { width: 100%; text-align: left; }
-	/* punkt 5 (21.12): type-ikonet i eyebrowen */
-	.item-eyebrow .type-ikon { display: inline-flex; color: var(--muted); vertical-align: middle; }
+
 	/* punkt 6 (21.12): underside-navigasjonen i headeren er borte på mobil
 		(bunndokkens Visninger-uttrekk dekker den) */
 	.modul-topp .mod-faner { display: none; }
