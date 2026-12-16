@@ -1381,7 +1381,7 @@ textarea {
 	padding: 5px; display: flex; flex-direction: column; gap: 1px;
 	animation: deler-meny-in 120ms ease-out;
 }
-.m-deler-meny.opp { top: auto; bottom: calc(100% + 6px); animation-name: deler-meny-opp; }
+.m-deler-meny.opp, .m-deler-meny.opp-laast { top: auto; bottom: calc(100% + 6px); animation-name: deler-meny-opp; }
 @keyframes deler-meny-opp { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes deler-meny-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 .m-deler-sep { height: 1px; background: var(--border); margin: 4px 6px; }
@@ -2985,10 +2985,10 @@ sub { font-size: 0.75em; }
 		position: relative; width: 100%; max-height: 76vh; display: flex; flex-direction: column;
 		background: var(--panel2, #f6f1e7); border-radius: 20px;
 		border: 1px solid var(--border); box-shadow: 0 -6px 40px rgba(0, 0, 0, 0.45), 0 2px 10px rgba(0, 0, 0, 0.3);
-		animation: mobil-ark-opp 0.26s cubic-bezier(0.32, 0.72, 0, 1);
+		animation: mobil-ark-opp 0.26s var(--ease-sheet);
 		will-change: transform;
 	}
-	.mobil-ark-panel.mobil-ark-glir { transition: transform 0.23s cubic-bezier(0.32, 0.72, 0, 1); }
+	.mobil-ark-panel.mobil-ark-glir { transition: transform 0.23s var(--ease-sheet); }
 	/* drawer-animasjoner: skrim fader inn, innholdet glir opp, ut-animasjon
 		før panelet fjernes */
 	.mobil-ark .mobil-ark-bak { animation: mobil-skrim-inn 0.26s ease-out; }
@@ -2998,7 +2998,7 @@ sub { font-size: 0.75em; }
 	.mobil-ark-lukker .mobil-ark-bak { opacity: 0; transition: opacity 0.2s ease; }
 	.mobil-ark-lukker .mobil-ark-panel {
 		transform: translateY(calc(100% + 24px));
-		transition: transform 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+		transition: transform 0.22s var(--ease-sheet);
 		animation: none;
 	}
 	@keyframes mobil-ark-opp { from { transform: translateY(calc(100% + 16px)); } to { transform: translateY(0); } }
@@ -3034,6 +3034,41 @@ sub { font-size: 0.75em; }
 		flex: 0 0 auto;
 	}
 	.item-fler:hover { background: var(--hoyre, var(--hover)); color: var(--text); }
+}
+
+/* ---------- Fase 3 (docs/animasjoner-plan.md): entry/exit for ui-sdk-popups —
+   ut er raskere enn inn. data-starting-style/-ending-style holdes montert
+   gjennom ut-animasjonen av sdk-et. ---------- */
+[data-slot='dialog-content'] {
+	transition: opacity var(--dur-in) var(--ease-out), translate var(--dur-in) var(--ease-out), scale var(--dur-in) var(--ease-out);
+}
+[data-slot='dialog-content']:is([data-starting-style], [data-ending-style]) {
+	opacity: 0;
+	translate: 0 10px;
+	scale: 0.97;
+}
+[data-slot='dialog-content'][data-ending-style] {
+	transition-duration: var(--dur-out);
+}
+[data-slot='dialog-backdrop'] {
+	transition: opacity var(--dur-in) var(--ease-out);
+}
+[data-slot='dialog-backdrop']:is([data-starting-style], [data-ending-style]) {
+	opacity: 0;
+}
+[data-slot='dialog-backdrop'][data-ending-style] {
+	transition-duration: var(--dur-out);
+}
+[data-slot='menu-content'] {
+	transform-origin: var(--transform-origin, top center);
+	transition: opacity var(--dur-in) var(--ease-out), scale var(--dur-in) var(--ease-out);
+}
+[data-slot='menu-content']:is([data-starting-style], [data-ending-style]) {
+	opacity: 0;
+	scale: 0.97;
+}
+[data-slot='menu-content'][data-ending-style] {
+	transition-duration: var(--dur-out);
 }
 
 /* ================================================================

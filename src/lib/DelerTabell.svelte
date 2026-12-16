@@ -6,6 +6,19 @@
 import { app, markDirty, secAlternativer } from '$lib/store.svelte.js';
 import { erStyrt } from '$lib/deler-logikk.js';
 import { erOriginalMal } from '$lib/fileio.svelte.js';
+import { fly } from 'svelte/transition';
+import { cubicOut } from 'svelte/easing';
+
+	/** Fase 3 (animasjoner-planen): ut-animasjon for cellenemenyene.
+	 *  oppLaas låser åpneretningen på noden ved mount — class:opp flipper til
+	 *  false når apenCelle nullstilles under utgangen, og da må ikke boksen
+	 *  hoppe fra over- til underplassering midt i faden. */
+	const oppLaas = (node) => {
+		node.__opp = node.classList.contains('opp');
+		if (node.__opp) node.classList.add('opp-laast');
+		return {};
+	};
+	const menyUt = (node) => fly(node, { y: node.__opp ? 4 : -4, duration: 110, easing: cubicOut });
 
 	let { mal, visMalFelt = false } = $props();
 	import { mdi } from '$lib/mdi.js';
@@ -222,7 +235,7 @@ import { erOriginalMal } from '$lib/fileio.svelte.js';
 							<span>{secAlternativer(sec).length ? secAlternativer(sec).map((t) => t[0].toUpperCase() + t.slice(1)).join(', ') : '—'}</span>
 						</button>
 						{#if apenCelle?.si === si && apenCelle?.kol === 'alternativ'}
-							<div class="m-deler-meny" class:opp={apenCelle?.opp} role="menu">
+							<div class="m-deler-meny" class:opp={apenCelle?.opp} role="menu" use:oppLaas out:menyUt>
 								{#each alternativer as t (t)}
 									<button type="button" class="m-alt-rad" role="menuitemcheckbox" aria-checked={secAlternativer(sec).includes(t)}
 										onclick={() => veksleSecAlt(sec, t, !secAlternativer(sec).includes(t))}>
@@ -239,7 +252,7 @@ import { erOriginalMal } from '$lib/fileio.svelte.js';
 							<span>{sec.delGruppe ? sec.delGruppe[0].toUpperCase() + sec.delGruppe.slice(1) : '—'}</span>
 						</button>
 						{#if apenCelle?.si === si && apenCelle?.kol === 'variasjon'}
-							<div class="m-deler-meny" class:opp={apenCelle?.opp} role="menu">
+							<div class="m-deler-meny" class:opp={apenCelle?.opp} role="menu" use:oppLaas out:menyUt>
 								<button type="button" class="m-alt-rad" role="menuitemradio" aria-checked={!sec.delGruppe}
 									onclick={() => { sec.delGruppe = undefined; markDirty(); }}>
 									<span class="m-alt-ind">{#if !sec.delGruppe}{@html mdi('check', 14)}{/if}</span>
@@ -274,7 +287,7 @@ import { erOriginalMal } from '$lib/fileio.svelte.js';
 									<span>{secAlternativer(it).length ? secAlternativer(it).map((t) => t[0].toUpperCase() + t.slice(1)).join(', ') : '—'}</span>
 								</button>
 								{#if !styrt && apenCelle?.si === si && apenCelle?.li === li && apenCelle?.kol === 'alternativ'}
-									<div class="m-deler-meny" class:opp={apenCelle?.opp} role="menu">
+									<div class="m-deler-meny" class:opp={apenCelle?.opp} role="menu" use:oppLaas out:menyUt>
 										{#each alternativer as t (t)}
 											<button type="button" class="m-alt-rad" role="menuitemcheckbox" aria-checked={secAlternativer(it).includes(t)}
 												onclick={() => veksleSecAlt(it, t, !secAlternativer(it).includes(t))}>
@@ -291,7 +304,7 @@ import { erOriginalMal } from '$lib/fileio.svelte.js';
 									<span>{it.delGruppe ? it.delGruppe[0].toUpperCase() + it.delGruppe.slice(1) : '—'}</span>
 								</button>
 								{#if !styrt && apenCelle?.si === si && apenCelle?.li === li && apenCelle?.kol === 'variasjon'}
-									<div class="m-deler-meny" class:opp={apenCelle?.opp} role="menu">
+									<div class="m-deler-meny" class:opp={apenCelle?.opp} role="menu" use:oppLaas out:menyUt>
 										<button type="button" class="m-alt-rad" role="menuitemradio" aria-checked={!it.delGruppe}
 											onclick={() => { it.delGruppe = undefined; markDirty(); }}>
 											<span class="m-alt-ind">{#if !it.delGruppe}{@html mdi('check', 14)}{/if}</span>

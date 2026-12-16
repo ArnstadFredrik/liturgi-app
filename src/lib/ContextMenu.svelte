@@ -19,6 +19,13 @@
 	let anker; // usynlig 1×1-punkt som holder menyen ved museposisjonen
 
 	const m = $derived(app.contextMenu);
+	/** Fase 3: menyen animerer ut — app.contextMenu nullstilles ved
+	 *  lukkestart, så items fanges her for at innholdet ikke kollapser
+	 *  midt i ut-faden. */
+	let siste = $state([]);
+	$effect(() => {
+		if (m) siste = m.items;
+	});
 
 	$effect(() => {
 		const men = m;
@@ -46,8 +53,7 @@
 <Menu controller={meny} onOpenChange={(open) => { untrack(() => { if (!open && app.contextMenu) closeContextMenu(); }); }}>
 	<MenuContent class="ctx-menu" side="bottom" align="start" collisionPadding={8}>
 		{#snippet children()}
-			{#if m}
-				{#each m.items as item, i (i)}
+			{#each (m?.items ?? siste) as item, i (i)}
 					{#if item === 'sep'}
 						<MenuSeparator class="ctx-sep" />
 					{:else if item.submenu}
@@ -69,8 +75,7 @@
 							{item.checked ? '✓ ' : ''}{item.label}
 						</MenuItem>
 					{/if}
-				{/each}
-			{/if}
+			{/each}
 		{/snippet}
 	</MenuContent>
 </Menu>

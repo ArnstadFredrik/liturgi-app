@@ -8,6 +8,8 @@
 	import { showModal, kopiServiceModal } from './modal.svelte.js';
 	import { BUILTIN_TEMPLATES } from './data.js';
 	import { sokMedPos, sistEtikett, sistKategori, gaTilNeste, gaTilbake } from './kommandosenter.js';
+	import { fade, fly } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
 
 	let aapen = $state(false);
 	let q = $state('');
@@ -357,12 +359,14 @@
 <svelte:window onkeydown={tast} onapen-palett={(e) => apenMed(e.detail ?? '')} />
 
 {#if aapen}
-	<div class="kp-bakgrunn" role="presentation" tabindex="-1" onclick={lukk}>
+	<div class="kp-bakgrunn" role="presentation" tabindex="-1" onclick={lukk}
+		in:fade={{ duration: 120 }} out:fade={{ duration: 100 }}>
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-		<div class="kp-boks" role="dialog" tabindex="-1" onclick={(e) => e.stopPropagation()}>
+		<div class="kp-boks" role="dialog" tabindex="-1" onclick={(e) => e.stopPropagation()}
+			in:fly={{ y: -8, duration: 150, easing: cubicOut }} out:fly={{ y: -8, duration: 100, easing: cubicOut }}>
 			{#if stak.length}
 				<div class="kp-brod">
 					{#each stak as s, i (i)}
