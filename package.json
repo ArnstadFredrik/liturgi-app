@@ -120,7 +120,8 @@
     "pdfjs-dist": "^6.5.438",
     "pptxgenjs": "^4.0.1",
     "prismjs": "^1.30.0",
-    "svelte-sonner": "^1.2.3"
+    "svelte-sonner": "^1.2.3",
+    "web-haptics": "^0.0.6"
   },
   "allowScripts": {
     "esbuild@0.25.12": true

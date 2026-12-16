@@ -2575,8 +2575,12 @@ sub { font-size: 0.75em; }
 /* oppstart: inn-fade av hovedvinduet i cross-fade med splash-vinduet */
 #app { animation: oppstart-in 420ms ease-out both; }
 @keyframes oppstart-in {
-	from { opacity: 0; transform: translateY(5px); }
-	to   { opacity: 1; transform: none; }
+	/* KRAV 21.12: KUN opacity — en transform i keyframes med fill both
+		holder en transform på #app permanent, og #app blir da containing block
+		for alle position:fixed-elementer (bunnark/drawers havner på appens
+		bunn under skjermen i stedet for skjermens bunn). */
+	from { opacity: 0; }
+	to   { opacity: 1; }
 }
 
 /* ---- Responsiv fase A (docs/responsiv-plan.md): kantavstand, trykkflater ---- */
@@ -2824,6 +2828,20 @@ sub { font-size: 0.75em; }
 	}
 	#app.mobil-eks-oversikt .eksport-liste { transform: translateY(0) !important; }
 	#app.mobil-eks-profil #eksport-hoyre { transform: translateY(0) !important; }
+	/* punkt 10 (21.12): dokumentpanelet fylles bredden på mobil — også i
+		eksportmodulen der clamp-regelen ellers smaler det */
+	#app:has(#eksport-side) #toc-side { width: auto; min-width: 0; left: 0; right: 0; }
+	/* punkt 9 (21.12): seksjonshodet (+ ledd, flytt-knapper) wrapper i stedet
+		for å renne av skjermen */
+	.sec-head { flex-wrap: wrap; row-gap: 4px; }
+	.sec-head button { flex: 0 0 auto; }
+	/* punkt 13 (21.12): eksportoversikten — større rader, profil-etiketter
+		synlige, kolonner fylles bredden */
+	#eksoversikt .eo-hoved { display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--eo-k, 1), minmax(64px, 1fr)); }
+	#eksoversikt .eo-celle { min-height: 44px; width: 100%; }
+	#eksoversikt .eo-rad { padding: 6px 8px; }
+	#eksoversikt .eo-profil { display: flex; font-weight: 600; }
+	#eksoversikt .eo-navn { white-space: normal; }
 	.mobil-ark-bak { position: fixed; inset: 0; z-index: 66; background: rgba(0, 0, 0, 0.45); border: none; cursor: default; }
 	/* MobilArk: generisk bunnark (dokumentlisten m.m.) */
 	.mobil-ark { position: fixed; inset: 0; z-index: 70; display: flex; align-items: flex-end; }

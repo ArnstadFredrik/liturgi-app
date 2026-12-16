@@ -28,9 +28,9 @@
 	}
 
 	const TYPE_LABEL = { tekst: 'Tekst', instruks: 'Instruks', salme: 'Salme', lesning: 'Lesning', bønn: 'Bønn' };
-	// punkt 5 (21.12): type-ikoner på små skjermer (mdi.js: ingen musikk-ikon —
-	// salmen bruker 'notebook' som står for tekstheftet i salmeboka)
-	const TYPE_IKON = { tekst: 'text', instruks: 'information-outline', salme: 'notebook', lesning: 'book-open-variant', bønn: 'account-voice' };
+	// punkt 5 (21.12): type-ikoner på små skjermer (salmen = note, punkt 8 i
+	// mobil-runde 4)
+	const TYPE_IKON = { tekst: 'text', instruks: 'information-outline', salme: 'music-note', lesning: 'book-open-variant', bønn: 'account-voice' };
 
 	// dynamisk bibeltekst-kobling (Bibeltekster-fanen i mal-innstillingene)
 	const BIBEL_TITTEL = { L1: 'Første lesning', L2: 'Andre lesning', E: 'Evangelium' };

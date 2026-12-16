@@ -1,5 +1,6 @@
 <script>
 	import { app, applyKirkeaar, finnSkriftlesningSeksjon } from '$lib/store.svelte.js';
+	import { mobil } from '$lib/mobil.svelte.js';
 	import { untrack } from 'svelte';
 	import { erMalFavoritt, malAlternativer, secAlternativer } from '$lib/store.svelte.js';
 	import { closeModal, showModal, confirmBox, kirkeaarListeModal, adminAltsModal, bibSokModal, chooseOneModal, valgModal, vedleggModal, velgTeksterModal, skriftBokstav,	maalformModal, delerTabellModal, malType } from '$lib/modal.svelte.js';
@@ -1022,24 +1023,29 @@
 				<div class="m-velg-to-kolonner">
 					<div class="m-velg-liste">
 						<p class="muted m-velg-hint">Velg alternativ:</p>
-						{#if m.seksjoner?.length}
-							{#each m.seksjoner as seksjon (seksjon.tittel)}
-								<div class="m-velg-seksjon">{seksjon.tittel}</div>
-								{#each seksjon.idx as ai (ai)}
+						<!-- punkt 5 (21.12): alternativene samles i en dropdown p\u00e5 mobil
+							(skrivebord: <details> holdes \u00e5pent og summary skjules — \u00e9n kilde) -->
+						<details class="m-velg-drop" open={!mobil.er}>
+							<summary>{m.options[valgtAlt]?.label || 'Velg alternativ'} {@html mdi('chevron-down', 14)}</summary>
+							{#if m.seksjoner?.length}
+								{#each m.seksjoner as seksjon (seksjon.tittel)}
+									<div class="m-velg-seksjon">{seksjon.tittel}</div>
+									{#each seksjon.idx as ai (ai)}
+										<button type="button" class="m-velg-rad" class:sel={valgtAlt === ai}
+											onclick={(e) => { valgtAlt = ai; e.currentTarget.closest('details')?.removeAttribute('open'); }}>
+											{m.options[ai].label || 'Alternativ ' + String.fromCharCode(97 + ai)}
+										</button>
+									{/each}
+								{/each}
+							{:else}
+								{#each m.options as o, ai (ai)}
 									<button type="button" class="m-velg-rad" class:sel={valgtAlt === ai}
-										onclick={() => (valgtAlt = ai)}>
-										{m.options[ai].label || 'Alternativ ' + String.fromCharCode(97 + ai)}
+										onclick={(e) => { valgtAlt = ai; e.currentTarget.closest('details')?.removeAttribute('open'); }}>
+										{o.label || 'Alternativ ' + String.fromCharCode(97 + ai)}
 									</button>
 								{/each}
-							{/each}
-						{:else}
-							{#each m.options as o, ai (ai)}
-								<button type="button" class="m-velg-rad" class:sel={valgtAlt === ai}
-									onclick={() => (valgtAlt = ai)}>
-									{o.label || 'Alternativ ' + String.fromCharCode(97 + ai)}
-								</button>
-							{/each}
-						{/if}
+							{/if}
+						</details>
 					</div>
 					<div class="m-velg-visning lit-text">
 						{@html litHtml(m.options[valgtAlt]?.text || '')}

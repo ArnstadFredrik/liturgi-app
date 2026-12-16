@@ -3,8 +3,9 @@
 	import Modulfaner from '$lib/Modulfaner.svelte';
 	import ModulTopp from '$lib/ModulTopp.svelte';
 	import { onMount, untrack } from 'svelte';
-	import { openServiceFile } from '$lib/fileio.svelte.js';
+	import { openServiceFile, refreshRecentServices } from '$lib/fileio.svelte.js';
 	import MobilArk from '$lib/MobilArk.svelte';
+	import { haptikk } from '$lib/haptikk.js';
 	import { toast } from 'svelte-sonner';
 	import { app, veksleSidebar, veksleToc, loadStore, huskFane, dokNoekkel, markDirty } from '$lib/store.svelte.js';
 	import NotatSkjerm from '$lib/NotatSkjerm.svelte';
@@ -109,6 +110,24 @@
 	 *  og ledd-klikket navigerer direkte (redigering: scroll til leddet, eksport:
 	 *  rull leddoversikten/forhåndsvisningen). */
 	let tocAapen = $state({});
+	// punkt 12 (21.12): kun ETT menyvalg åpent — åpning av ett lukker de andre
+	function lukkMenyer() {
+		app.mobilArk = null;
+		app.tocSkjult = true;
+	}
+	// punkt 3 (21.12): «sist brukt» skal være fersk når dokumentarket åpnes
+	$effect(() => {
+		if (mobil.er && app.mobilArk === 'dokumenter') untrack(() => { refreshRecentServices(); });
+	});
+	// punkt 3 (21.12): dokumentlisten — aktiv gudstjeneste + åpne + sist brukte
+	// (app.current tas med selv om den ennå ikke er registrert i åpneTjenester)
+	const dokumenter = $derived.by(() => {
+		const liste = [...app.åpneTjenester];
+		if (app.current && !liste.some((x) => x.obj === app.current)) {
+			liste.unshift({ obj: app.current, name: app.current.name, path: null, åpenId: app.current.__åpenId, dirty: app.dirty });
+		}
+		return [...liste, ...app.recentServices.slice(0, 8)];
+	});
 	// punkt 2 (21.12): dra-ned-for-å-lukke dokumentpanelet på mobil
 	let tocDragY = $state(0);
 	let tocDragStart = null;
@@ -437,110 +456,77 @@
 {/if}
 
 {#if !notatModus && mobil.er && !app.fullskjermRedigering}
-	<!-- Mobil-plan runde 3: bunndokkens knapper følger konteksten — hjem
-		viser gudstjeneste-valg, modulen viser dokumenter/innhold/visninger,
-		eksporten viser leddoversikt/profilvalg. Sidemenyene åpnes som bunnark. -->
+	<!-- Mobil-plan runde 4: bunndokkens knapper følger konteksten — Hjem står
+		ALLTID først (punkt 2), Innst. bare på hjem (punkt 1), dokumentlisten
+		bare på hjem (punkt 4). Kun ETT menyvalg åpent av gangen (punkt 12):
+		åpning lukker de andre. Bunnark lukkes ved klikk utenfor (punkt 6). -->
 	<nav class="mobil-bunn" aria-label="Hovedmeny">
 		{#if app.current && modul.faner.length}
-			<button onclick={() => { app.mobilArk = 'dokumenter'; }}>
-				{@html mdi('file-document-outline', 20)}<span>Dokumenter</span>
+			<button class:aktiv={app.visning === 'hjem'}
+				onclick={() => { haptikk('light'); app.mobilArk = null; app.tocSkjult = true; app.current = null; app.kind = null; app.visning = 'hjem'; }}>
+				{@html mdi('home', 20)}<span>Hjem</span>
 			</button>
-			<button onclick={veksleToc} title="Dokumentpanelet (avsnitt og ledd)">
+			<button onclick={() => { haptikk('light'); app.mobilArk = 'visninger'; app.tocSkjult = true; }} title="Modulens undersider">
+				{@html mdi('tune', 20)}<span>Visninger</span>
+			</button>
+			<button onclick={() => { haptikk('light'); lukkMenyer(); veksleToc(); }} title="Dokumentpanelet (avsnitt og ledd)">
 				{@html mdi('table-of-contents', 20)}<span>Innhold</span>
 			</button>
 			{#if app.visning === 'eksport'}
-				<!-- punkt 7 (21.12): eksportens leddoversikt og profilvalg som bunnark
-					(forhåndsvisningen er hovedinnholdet på mobil) -->
-				<button onclick={() => { app.mobilArk = 'eksoversikt'; }}>
+				<!-- punkt 7 (21.12): eksportens leddoversikt som bunnark (forhåndsvisningen
+					er hovedinnholdet); profilvalgene ligger i dokumentpanelet -->
+				<button onclick={() => { haptikk('light'); lukkMenyer(); app.mobilArk = 'eksoversikt'; }}>
 					{@html mdi('format-list-numbered', 20)}<span>Ledd</span>
 				</button>
-				<button onclick={() => { app.tocSkjult = false; }} title="Eksportvalgene (profil, typografi)">
-					{@html mdi('tune', 20)}<span>Profil</span>
-				</button>
 			{/if}
-			<details class="mobil-under">
-				<summary>
-					{@html mdi('tune', 20)}<span>Visninger</span>
-				</summary>
-				<div class="mobil-under-liste">
-					{#each modul.faner as f (f.id)}
-						<button class:aktiv={modul.aktiv === f.id}
-							onclick={(e) => { app.mobilArk = null; f.velg(); e.currentTarget.closest('details')?.removeAttribute('open'); }}>
-							{f.navn}
-						</button>
-					{/each}
-				</div>
-			</details>
-			<button class:aktiv={app.visning === 'hjem'}
-				onclick={() => { app.current = null; app.kind = null; app.visning = 'hjem'; }}>
-				{@html mdi('home', 20)}<span>Hjem</span>
-			</button>
-			<button class:aktiv={app.visning === 'innstillinger'}
-				onclick={() => { app.visning = 'innstillinger'; }}>
-				{@html mdi('cog-outline', 20)}<span>Innst.</span>
-			</button>
 		{:else if app.visning === 'hjem'}
 			<button class:aktiv={app.visning === 'hjem'}
-				onclick={() => { app.current = null; app.kind = null; app.visning = 'hjem'; }}>
+				onclick={() => { haptikk('light'); lukkMenyer(); app.current = null; app.kind = null; app.visning = 'hjem'; }}>
 				{@html mdi('home', 20)}<span>Hjem</span>
 			</button>
 			<button class:aktiv={app.visning === 'kirkeaar'}
-				onclick={() => { app.visning = 'kirkeaar'; }}>
+				onclick={() => { haptikk('light'); lukkMenyer(); app.visning = 'kirkeaar'; }}>
 				{@html mdi('church', 20)}<span>Kirkeåret</span>
 			</button>
 			<button class:aktiv={app.visning === 'bibliotek'}
-				onclick={() => { app.visning = 'bibliotek'; }}>
+				onclick={() => { haptikk('light'); lukkMenyer(); app.visning = 'bibliotek'; }}>
 				{@html mdi('book-open-variant', 20)}<span>Bibliotek</span>
 			</button>
-			<details class="mobil-under">
-				<summary>
-					{@html mdi('church', 20)}<span>Gudstjenester</span>
-				</summary>
-				<div class="mobil-under-liste">
-					<button onclick={(e) => { e.currentTarget.closest('details')?.removeAttribute('open'); window.dispatchEvent(new CustomEvent('sidebar-ny-gudstjeneste')); }}>
-						{@html mdi('plus', 16)}&nbsp;Ny gudstjeneste
-					</button>
-					{#each [...app.åpneTjenester, ...app.recentServices.slice(0, 5)] as s (s.path)}
-						<button onclick={(e) => { e.currentTarget.closest('details')?.removeAttribute('open'); openServiceFile(s.path); }} title={s.path}>
-							{@html mdi('file-document-outline', 16)}&nbsp;{s.name}
-						</button>
-					{/each}
-				</div>
-			</details>
+			<button onclick={() => { haptikk('light'); lukkMenyer(); app.mobilArk = 'dokumenter'; }} title="Ny, åpne og siste gudstjenester">
+				{@html mdi('church', 20)}<span>Dokumenter</span>
+			</button>
 			<button class:aktiv={app.visning === 'innstillinger'}
-				onclick={() => { app.visning = 'innstillinger'; }}>
+				onclick={() => { haptikk('light'); lukkMenyer(); app.visning = 'innstillinger'; }}>
 				{@html mdi('cog-outline', 20)}<span>Innst.</span>
 			</button>
 		{:else}
 			<button class:aktiv={app.visning === 'hjem'}
-				onclick={() => { app.current = null; app.kind = null; app.visning = 'hjem'; }}>
+				onclick={() => { haptikk('light'); lukkMenyer(); app.current = null; app.kind = null; app.visning = 'hjem'; }}>
 				{@html mdi('home', 20)}<span>Hjem</span>
 			</button>
 			<button class:aktiv={app.visning === 'kirkeaar'}
-				onclick={() => { app.visning = 'kirkeaar'; }}>
+				onclick={() => { haptikk('light'); lukkMenyer(); app.visning = 'kirkeaar'; }}>
 				{@html mdi('church', 20)}<span>Kirkeåret</span>
 			</button>
 			<button class:aktiv={app.visning === 'bibliotek'}
-				onclick={() => { app.visning = 'bibliotek'; }}>
+				onclick={() => { haptikk('light'); lukkMenyer(); app.visning = 'bibliotek'; }}>
 				{@html mdi('book-open-variant', 20)}<span>Bibliotek</span>
-			</button>
-			<button class:aktiv={app.visning === 'innstillinger'}
-				onclick={() => { app.visning = 'innstillinger'; }}>
-				{@html mdi('cog-outline', 20)}<span>Innst.</span>
 			</button>
 		{/if}
 	</nav>
 {/if}
 
 {#if mobil.er && app.mobilArk === 'dokumenter'}
-	<!-- punkt 8 (21.12): dokumentlisten (venstre sidemenyens valg) som bunnark -->
+	<!-- punkt 3+4 (21.12): dokumentlisten — Ny + åpne + sist brukte — som
+		bunnark, kun tilgjengelig fra Hjem. refreshRecentServices sikrer at
+		«sist brukt» er fersk (punkt 3). -->
 	<MobilArk tittel="Gudstjenester" onclose={() => { app.mobilArk = null; }}>
 		<div class="mobil-ark-velger">
-			<button onclick={() => { app.mobilArk = null; window.dispatchEvent(new CustomEvent('sidebar-ny-gudstjeneste')); }}>
+			<button onclick={() => { haptikk('medium'); app.mobilArk = null; window.dispatchEvent(new CustomEvent('sidebar-ny-gudstjeneste')); }}>
 				{@html mdi('plus', 16)}&nbsp;Ny gudstjeneste
 			</button>
-			{#each [...app.åpneTjenester, ...app.recentServices.slice(0, 8)] as s (s.path)}
-				<button onclick={() => { app.mobilArk = null; openServiceFile(s.path); }} title={s.path}>
+			{#each dokumenter as s (s.åpenId ?? s.path ?? s.name)}
+				<button onclick={() => { haptikk('medium'); app.mobilArk = null; if (s.path) openServiceFile(s.path); }} title={s.path || s.name}>
 					{@html mdi('file-document-outline', 16)}&nbsp;{s.name}
 				</button>
 			{/each}
@@ -548,9 +534,30 @@
 	</MobilArk>
 {/if}
 
+{#if mobil.er && app.mobilArk === 'visninger'}
+	<!-- punkt 12 (21.12): Visninger som bunnark (samme lukkeatferd som de
+		andre menyene — klikk utenfor lukker) -->
+	<MobilArk tittel="Visninger" onclose={() => { app.mobilArk = null; }}>
+		<div class="mobil-ark-velger">
+			{#each modul.faner as f (f.id)}
+				<button class:aktiv={modul.aktiv === f.id}
+					onclick={() => { haptikk('medium'); app.mobilArk = null; f.velg(); }}>
+					{f.navn}
+				</button>
+			{/each}
+		</div>
+	</MobilArk>
+{/if}
+
 {#if mobil.er && app.mobilArk === 'eksoversikt'}
-	<!-- skrim + lukking for eksportens leddoversikt-ark -->
+	<!-- skrim + lukking for eksportens leddoversikt-ark (punkt 6: klikk
+		utenfor lukker) -->
 	<button class="mobil-ark-bak" aria-label="Lukk" onclick={() => { app.mobilArk = null; }}></button>
+{/if}
+
+{#if mobil.er && !app.tocSkjult && (app.current || app.portalToc)}
+	<!-- punkt 6 (21.12): klikk utenfor dokumentpanelet lukker det -->
+	<button class="mobil-ark-bak" aria-label="Lukk" onclick={() => { app.tocSkjult = true; }}></button>
 {/if}
 
 <svelte:window onbeforeunload={(e) => { if (app.dirty && !notatModus) e.preventDefault(); }} onkeydown={globalTaster} />
