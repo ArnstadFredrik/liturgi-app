@@ -160,22 +160,24 @@ export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false, reveal 
 			// overskrift: '#'-prefixet skjules, teksten beholder lit-overskrift
 			const om = linje.match(/^\s{0,3}#{1,6}\s/);
 			if (om) skjul(off, off + om[0].length, off, slutt);
-			// WYSIWYG: semantiske prefikser skjules — verdien beholder fargen
-		if (wysiwyg) {
-			const bm = linje.match(/^\s*BIBELREF \| /);
-			if (bm) skjul(off, off + bm[0].length, off, slutt);
-			const fm = linje.match(/^\s*FOTNOTE \| /);
-			if (fm) skjul(off, off + fm[0].length, off, slutt);
-			const nm = linje.match(/^\s*@(?:NOTAT|n)\b ?\|? ?/);
-			if (nm) skjul(off, off + nm[0].length, off, slutt);
-			const cm = linje.match(/^\s*@(?:COPYRIGHT|copyright|c)\b ?\|? ?/);
-			if (cm) skjul(off, off + cm[0].length, off, slutt);
-			const rm = linje.match(new RegExp('^\\s*(?:' + ROLLE_ALT + ')(\\s*\\|\\s?)'));
-			if (rm) skjul(off, off + rm[0].length, off, slutt);
-			const lm = linje.match(/^\s{0,4}(?:-|–|\*|\d+[.)])\s/);
-			if (lm) skjul(off, off + lm[0].length, off, slutt);
-		}
-		// refreng-tokens {{refreng}} / {{/refreng}} skjules helt
+			// WYSIWYG: semantiske prefikser skjules (chip erstatter) — verdien
+			// beholder fargen. KRAV 21.12: LISTEPREFIKSET skjules IKKE — tom
+			// skjul-range ga caret-foran-prefiks (Home/snap) og tekst som
+			// forsvant ut av listen ved Ferdig; merket st\u00e5r synlig (som
+			// Obsidians live-preview), lit-liste-linjestilen f\u00f8lger.
+			if (wysiwyg) {
+				const bm = linje.match(/^\s*BIBELREF \| /);
+				if (bm) skjul(off, off + bm[0].length, off, slutt);
+				const fm = linje.match(/^\s*FOTNOTE \| /);
+				if (fm) skjul(off, off + fm[0].length, off, slutt);
+				const nm = linje.match(/^\s*@(?:NOTAT|n)\b ?\|? ?/);
+				if (nm) skjul(off, off + nm[0].length, off, slutt);
+				const cm = linje.match(/^\s*@(?:COPYRIGHT|copyright|c)\b ?\|? ?/);
+				if (cm) skjul(off, off + cm[0].length, off, slutt);
+				const rm = linje.match(new RegExp('^\\s*(?:' + ROLLE_ALT + ')(\\s*\\|\\s?)'));
+				if (rm) skjul(off, off + rm[0].length, off, slutt);
+			}
+			// refreng-tokens {{refreng}} / {{/refreng}} skjules helt
 			const rm = linje.match(/^\s*\{\{\s*(\/?)\s*refreng\s*\}\}\s*$/);
 			if (rm) skjul(off, slutt, off, slutt);
 			// fet: skjul begge '**', stil innholdet lit-fet
