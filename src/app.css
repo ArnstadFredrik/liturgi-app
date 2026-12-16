@@ -2759,9 +2759,15 @@ sub { font-size: 0.75em; }
 		border-bottom: 1px solid var(--border);
 		flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 4px;
 	}
-	.modul-topp .modul-tittel { width: 100%; text-align: center; max-width: none; flex: none; }
+	.modul-topp .modul-tittel { width: 100%; text-align: center; max-width: none; flex: none; font-size: 13.5px; }
 	.modul-topp .mod-faner { width: 100%; justify-content: center; }
 	.modul-topp.under { position: fixed; }
+	/* kompakt størrelse er standard på mobil — ingen krymp ved scrolling */
+	.modul-topp.klebet,
+	#main.main-scrollt .modul-topp { padding: 6px 10px 6px; }
+	#main.main-scrollt .modul-topp .modul-tittel,
+	.modul-topp.klebet .modul-tittel { font-size: 13.5px; }
+	#main .modul-topp.klebet { box-shadow: none; }
 	/* innholdet starter alltid under headeren, uansett hvor høy den blir */
 	#main { padding-top: var(--nav-h, 84px); touch-action: pan-y; }
 	/* runde 6 punkt 6: mindre luft utenfor gudstjenesteredigeringen */

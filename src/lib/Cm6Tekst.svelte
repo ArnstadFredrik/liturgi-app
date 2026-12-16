@@ -600,8 +600,10 @@ import { fly } from 'svelte/transition';
 	/* runde 6-oppfolging: i fullscreen ligger verktøylinjen I FLYTEN under
 	   hodet (sticky i bokens scroll) — aldri som overlay over teksten */
 	.cmt-boks.fullskjerm .cmt-fastsone {
-		position: sticky;
-		top: 76px;
+		/* i flyten rett under hodet og ruller MED teksten (ikke sticky — da
+		   henger den over teksten ved scrolling) */
+		position: static;
+		margin-top: 6px;
 		left: 0;
 		width: auto;
 		z-index: 6;
