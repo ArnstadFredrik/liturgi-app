@@ -1425,8 +1425,12 @@ function createWindow(port) {
 	const win = new BrowserWindow({
 		width: 1280,
 		height: 900,
-		minWidth: 620,
-		minHeight: 600,
+		// KRAV 21.12: 620 ga aldri full mobil-tilgang (mobil breakpointen er
+		// 640, men mac stopper ofte resize-tidligere) — 560 gir rom for hele
+		// mobilmodusen (FAB, samleknapper, fullscreen-editor) som er
+		// CDP-verifisert p\u00e5 560/390 (responsiv-plan fase B + mobil-plan M1/M4)
+		minWidth: 560,
+		minHeight: 560,
 		show: false, // vises av splashLukk (cross-fade) når rendereren er klar
 		title: 'Liturgi',
 		...(process.platform === 'darwin' ? {
