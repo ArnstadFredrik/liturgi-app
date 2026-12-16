@@ -1450,6 +1450,11 @@ textarea {
 	padding: 6px; display: flex; flex-direction: column; gap: 1px;
 	outline: none; z-index: 200;
 	box-sizing: border-box; min-width: 200px; width: max-content;
+	/* runde 6-oppfolging: lange menyer og undermenyer må holdes i
+		viewporten på mobil — sdk-et setter --available-height per popup */
+	max-height: var(--available-height, 80dvh);
+	overflow-y: auto;
+	overscroll-behavior: contain;
 }
 .ctx-anker {
 	position: fixed; width: 1px; height: 1px; pointer-events: none; z-index: 199;

@@ -61,7 +61,7 @@
 							<MenuSubTrigger class="ctx-item ctx-sub" disabled={item.disabled}>
 								{item.checked ? '✓ ' : ''}{item.label}
 							</MenuSubTrigger>
-							<MenuSubContent class="ctx-menu">
+							<MenuSubContent class="ctx-menu" collisionPadding={8}>
 								{#each item.submenu as sub, j (j)}
 									<MenuItem class="ctx-item" onSelect={() => kjor(sub)}>
 										{sub.checked ? '✓ ' : ''}{sub.label}
