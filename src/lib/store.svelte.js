@@ -42,6 +42,7 @@ export const app = $state({
 	cm6Modus: false, // KRAV 21.12: CM6 i produksjon, men EKSPERIMENTELL og må aktiveres manuelt (Innstillinger → Redigering)
 	cm6Hybrid: false, // WYSIWYG/live preview: syntaks og prefikser skjult
 	cm6VerktoyFlytende: false, // CM6-verktøylinje: false = fast i toppen av boksen, true = flytende ved markert tekst
+	fullskjermRedigering: false, // mobil-plan M4: fullscreen-redigeringsfeltet (mobil) er åpent — skjuler FAB o.l.
  // CM6-riktekst (LitCm) i instr-feltet — fase 3: A/B, dev-modus, standard AV
 	forbFiler: null, // fil-listen som genereres per dag (null = standard) — leses fra db ved oppstart
 	forbFmt: 'md', // filformat for genereringen: 'md' eller 'docx'

@@ -54,6 +54,7 @@
 	import Modal from '$lib/Modal.svelte';
 	import Kommandopalett from '$lib/Kommandopalett.svelte';
 	import { saveCurrent, erOriginalMal } from '$lib/fileio.svelte.js';
+	import { mobil } from '$lib/mobil.svelte.js';
 
 	loadStore();
 
@@ -394,6 +395,17 @@
 {#if !notatModus}
 	<Kommandopalett />
 	<KirkeaarCache />
+{/if}
+
+{#if !notatModus && mobil.er && !app.fullskjermRedigering}
+	<!-- Mobil-plan M1: flytende handlingsknapp (FAB) — kommandopaletten er
+		mobil-hovedkontrollen for sjeldne handlinger (profilvalg, dupliser,
+		mal-henting osv.). Skjules mens fullscreen-redigeringen (M4) er åpen. -->
+	<!-- svelte-ignore a11y_click_events_have_key_events -->
+	<button class="fab-palett" title="Alle handlinger (kommandopaletten)"
+		onclick={() => window.dispatchEvent(new CustomEvent('apen-palett'))}>
+		{@html mdi('dots-horizontal', 22)}
+	</button>
 {/if}
 
 <svelte:window onbeforeunload={(e) => { if (app.dirty && !notatModus) e.preventDefault(); }} onkeydown={globalTaster} />

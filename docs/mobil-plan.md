@@ -46,6 +46,13 @@ mange funksjoner når de grupperes og rulles frem på behov.
 | M3 | Eksport-kontroller i uttrekk; modal-rader tilpasset | 0 elementer utenfor viewport ≤ 390 |
 | M4 | Editor fullscreen (fase E) med Cm6Tekst + Ferdig-hode | ekte mobil-sim: redigering, vim, Ferdig |
 
+Status 16.12.2026: **M1 levert** (FAB som åpner kommandopaletten via
+`apen-palett`; `···`-samleknapp per Item-kort som åpner SAMME kontekstmeny
+som høyreklikk — ingen knapperad dupliseres) og **M4 levert** (fullscreen-
+editor, se responsiv-planen fase E). M2/M3 gjenstår. Verifisert i
+CDP-mobil-sim (390x844 + touch); ekte enhetsprøving på mac gjenstår for
+tastatur/tastatur-løft.
+
 M1–M3 kan bygges og verifiseres i web-bygget (pointer:coarse); M4 trenger
 ekte enhetstesting på mac (tastatur/tastatur-løft) — CM6 er nå i prod.
 

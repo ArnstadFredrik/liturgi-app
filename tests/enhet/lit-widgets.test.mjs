@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { litMerker, litInline, litDekorasjoner, finnMerker } from '../../src/lib/lit-widgets.js';
+import { litMerker, litInline, litDekorasjoner, litHybridMerker, finnMerker } from '../../src/lib/lit-widgets.js';
 
 test('@NOTAT-linje blir lit-notat som dekker hele linjen', () => {
 	const r = litMerker('@NOTAT Klokkeslag');
@@ -65,4 +65,15 @@ test('litMerker: ## får md-h2-varianten (paritet med visningens 1.05em)', () =>
 	const h2 = m.filter((x) => x.klasse.includes('lit-overskrift') && x.from === 13);
 	assert.ok(h1.length && !h1[0].klasse.includes('md-h2'), 'h1 uten md-h2');
 	assert.ok(h2.length && h2[0].klasse.includes('md-h2'), 'h2 med md-h2');
+});
+
+test('litHybridMerker WYSIWYG: listeprefiks skjules IKKE (KRAV 21.12 — caret/forsvinningsfeilen)', () => {
+	for (const linje of ['- punkt linje', '* punkt', '1. punkt']) {
+		const m = litHybridMerker(linje, -1, true);
+		const skjul = m.filter((x) => x.klasse === 'lit-skjul' && litHybridMerker(linje, -1, true).some(() => true));
+		assert.equal(m.filter((x) => x.klasse === 'lit-skjul').length, 0, 'ingen skjuling for: ' + linje);
+	}
+	// semantiske prefikser skjules fortsatt (chips erstatter)
+	const n = litHybridMerker('@NOTAT klokkeslag', -1, true);
+	assert.ok(n.some((x) => x.klasse === 'lit-skjul'), '@NOTAT-prefiks fortsatt skjult');
 });
