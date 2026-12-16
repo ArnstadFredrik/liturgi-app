@@ -1,4 +1,5 @@
 <script>
+	import { datoTekst } from '$lib/lit.js';
 	import { app, markDirty, applyKirkeaar } from '$lib/store.svelte.js';
 	import { overforing } from '$lib/vedlegg-overforing.svelte.js';
 	import { kopiStatus } from '$lib/kopi-status.js';
@@ -163,6 +164,7 @@
 	{#if app.kind === 'service'}
 		<div class="insp-rad">
 			<input type="date" bind:value={o.date} onchange={onDatoEndret} />
+			{#if datoTekst(o.date)}<span class="dato-tekst">{datoTekst(o.date)}</span>{/if}
 		</div>
 	{/if}
 	{#if mangler.length}

@@ -57,7 +57,8 @@ export function litMerker(tekst) {
 			const fra = off + m.index + 'FOTNOTE | '.length;
 			ut.push({ from: fra, to: fra + m[1].length, klasse: 'lit-fotnote' });
 		}
-		if (linje.startsWith('#')) ut.push({ from: off, to: slutt, klasse: 'lit-overskrift' });
+		if (linje.startsWith('## ')) ut.push({ from: off, to: slutt, klasse: 'lit-overskrift md-h2' });
+		else if (linje.startsWith('#')) ut.push({ from: off, to: slutt, klasse: 'lit-overskrift' });
 		else if (/^\s*[-*+]\s/.test(linje) || /^\s*\d+[.)]\s/.test(linje)) ut.push({ from: off, to: slutt, klasse: 'lit-liste' });
 		off = slutt + 1;
 	}

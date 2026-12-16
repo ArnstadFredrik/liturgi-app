@@ -885,7 +885,9 @@ function lagreMeny(e) {
 			tekstSkala: getInnstP('Skjerm', 'tekstSkala', 1),
 			tittelSkala: getInnstP('Skjerm', 'tittelSkala', 1),
 			ekstra: getInnstP('Skjerm', 'ekstra', []),
-			visLeddtitler: getInnstP('Skjerm', 'leddtitler', false)
+			visLeddtitler: getInnstP('Skjerm', 'leddtitler', false),
+			// KRAV 16.12: vedleggenes sideantall inn i planen (én entry per side)
+			vedleggData: ppData
 		});
 		let forrNokkel = null; // forrige ledd med egne slides (vedlegg evt. «ledd-start»)
 		plan.forEach((s, idx) => {
@@ -905,6 +907,15 @@ function lagreMeny(e) {
 				// rasteriserte sider (pdf / pptx-via-soffice): én slide per side —
 				// likt med eksporten; uten data får vi plassholder med navn
 				const sider = d && typeof d === 'object' ? d.sider : null;
+				if (s.side != null && sider?.length) {
+					// KRAV 16.12: planen har allerede delt opp per side — én slide
+					// per entry, ellers dobbelt-ekspanderes vedlegget
+					push([], false, false, ved.notat ?? '', forstILeddet ? s.nokkel : '', forstILeddet);
+					const sl = slides[slides.length - 1];
+					sl.vedlegg = { ...ved, bildeUrl: sider[s.side - 1], side: s.side, siderTotal: s.siderTotal ?? sider.length };
+					forrNokkel = s.nokkel;
+					return;
+				}
 				if (sider?.length) {
 					sider.forEach((url, di) => {
 						push([], false, false, ved.notat ?? '', forstILeddet && di === 0 ? s.nokkel : '', forstILeddet && di === 0);
@@ -1491,13 +1502,8 @@ function lagreMeny(e) {
 					(planTekst[s.nokkel] ??= []).push({ n: s.nr, tekst: txt, del: s.del ?? 0 });
 				}
 				Object.defineProperty(tall.lysPpt, 'planTekst', { value: planTekst, enumerable: false });
-				// vedleggs-slidenes numre per ledd (manuset får 'Vedlegg: navn — slide N')
-				const vedTall = {};
-				for (const s of res.plan) {
-					if (!s.vedlegg || s.nokkel == null) continue;
-					(vedTall[s.nokkel] ??= []).push(s.nr);
-				}
-				Object.defineProperty(tall.lysPpt, 'vedleggs', { value: vedTall, enumerable: false });
+				// vedleggs-slidenes numre per ledd: kommer fra planen via
+				// lysbildeTallFor (tall.vedleggs = per vedlegg, per side)
 				// filnavnet: profilen (Medarbeider) byttes ut med «Lysbildemanus»
 				const base = safeName([o?.date ?? '', o?.name ?? '', 'Lysbildemanus'].filter(Boolean).join(' - '));
 				const innst = {

@@ -329,17 +329,18 @@
 					// ellers hopper teksten når redigeringen aktiveres
 					'&.lit-cm-instr .cm-content': { color: '#c0392b', fontStyle: 'italic', fontSize: '13px' },
 	
-					'.lit-notat': { color: '#c0392b', fontStyle: 'italic' },
+					'.lit-notat': { color: '#c0392b', fontStyle: 'italic', fontSize: '0.92em' },
 					// samme font som visningen (.lit-text .role = system-sans, app.css)
 				'.lit-rolle': { color: 'var(--role, #c0392b)', fontWeight: '700', fontFamily: "-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" },
 					'.lit-bibel': { color: '#2563eb' },
 					'.lit-fotnote': { color: '#7a6a58', fontStyle: 'italic' },
-					'.lit-overskrift': { fontWeight: '700', fontSize: '1.08em' },
+					'.lit-overskrift': { fontWeight: '700', fontSize: '1.15em' },
+					'.lit-overskrift.md-h2': { fontSize: '1.05em' },
 					'.lit-fet': { fontWeight: '700' },
 					'.lit-kursiv': { fontStyle: 'italic' },
-					'.lit-sup': { fontSize: '0.78em', verticalAlign: 'super' },
+					'.lit-sup': { fontSize: 'smaller', verticalAlign: 'super' },
 					'.lit-refreng': { fontStyle: 'italic' },
-					'.lit-copyright': { color: '#7a6a58', fontStyle: 'italic', fontSize: '0.9em' },
+					'.lit-copyright': { color: 'var(--muted, #7a6a58)', fontStyle: 'italic', fontSize: '0.8em' },
 					'.cm-md-revealed': { opacity: '0.45' },
 					'.cm-chip': { display: 'inline-block', margin: '0 0 0 6px', padding: '0 6px', borderRadius: '8px', fontSize: '10.5px', lineHeight: '1.5', background: 'rgba(122, 106, 88, 0.12)', color: '#7a6a58', verticalAlign: 'baseline', userSelect: 'none' },
 					'.cm-chip.lit-notat': { color: '#c0392b', background: 'rgba(192, 57, 43, 0.10)' },

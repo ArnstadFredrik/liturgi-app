@@ -144,9 +144,47 @@ test('vedlegg: print-session beholder sidens aspektforhold (pw/ph)', () => {
 	assert.ok(Math.abs(op.h / op.w - 1684 / 1190) < 0.01, 'aspekt ' + (op.h / op.w).toFixed(3));
 });
 
-// —— profil-modellen (v.profiler) + synk med eksportprofilene ——
+test('vedlegg: KRAV 16.12 — fler-sides pdf gir \u00e9n plan-entry per side (stabile tall)', () => {
+	const v = { id: 'v1', navn: 'Sangbok', fil: 'sang.pdf', type: 'pdf', maal: 'skjerm', notat: '' };
+	const svc = { name: 'T', date: '', sections: [{ title: 'I', items: [
+		{ id: 'x1', type: 'tekst', enabled: true, heading: 'A', text: 'F\u00f8rste.', alts: [], vedlegg: [v] },
+		{ id: 'x2', type: 'tekst', enabled: true, heading: 'B', text: 'Andre.', alts: [] },
+	] }] };
+	const data = { 'sang.pdf': { sider: ['data:image/jpeg;base64,AAAA', 'data:image/jpeg;base64,BBBB', 'data:image/jpeg;base64,CCCC'] } };
+	const plan = byggSlidePlan(structuredClone(svc), { tomSlideModus: 'av', tekstSkala: 1, vedleggData: data });
+	// 1: tittel, 2: F\u00f8rste, 3-5: pdf-sidene, 6: Andre
+	const ved = plan.filter((p) => p.vedlegg);
+	assert.equal(ved.length, 3, '\u00e9n entry per side');
+	assert.deepEqual(ved.map((p) => p.side), [1, 2, 3]);
+	assert.deepEqual(ved.map((p) => p.nr), [3, 4, 5]);
+	// Andre leddet f\u00e5r slide 6 (ikke 4 som f\u00f8r — forskyvningen er borte)
+	const tall = lysbildeTallFor(plan, structuredClone(svc), { storrelse: 38, visLeddtitler: false });
+	assert.deepEqual(tall['0:1'].map((t) => t.n), [6]);
+	// vedleggs-listen: per vedlegg, per side
+	assert.deepEqual(tall.vedleggs['0:0'], [[3, 4, 5]]);
+	// KRAV 16.12-regresjon: konsumentene leser lysPpt.vedleggs (ikke roten) —
+	// kartet m\u00e5 ligge p\u00e5 lysPpt-objektet ogs\u00e5 n\u00e5r ppt-param er sendt
+	assert.deepEqual(tall.lysPpt.vedleggs['0:0'], [[3, 4, 5]]);
+});
 
-test('vedlegg: profiler-array styrer — modalens valg gjelder både skjerm og print', () => {
+test('vedlegg: kun-vedlegg-ledd (ingen tittel/tekst) f\u00e5r side-numre i manuset', () => {
+	const v = { id: 'v1', navn: 'Sangbok', fil: 'sang.pdf', type: 'pdf', maal: 'skjerm', notat: '' };
+	const svc = { name: 'T', date: '', sections: [{ title: 'I', items: [
+		{ id: 'x1', type: 'tekst', enabled: true, heading: '', text: '', alts: [], vedlegg: [v] },
+		{ id: 'x2', type: 'tekst', enabled: true, heading: 'B', text: 'Andre.', alts: [] },
+	] }] };
+	const data = { 'sang.pdf': { sider: ['data:image/jpeg;base64,AAAA', 'data:image/jpeg;base64,BBBB'] } };
+	const plan = byggSlidePlan(structuredClone(svc), { tomSlideModus: 'av', tekstSkala: 1, vedleggData: data });
+	const ved = plan.filter((p) => p.vedlegg);
+	assert.deepEqual(ved.map((p) => p.nr), [2, 3]);
+	assert.deepEqual(ved.map((p) => p.side), [1, 2]);
+	const tall = lysbildeTallFor(plan, structuredClone(svc));
+	assert.deepEqual(tall.vedleggs['0:0'], [[2, 3]]);
+	// neste ledd f\u00e5r 4 (ikke forskj\u00f8vet)
+	assert.deepEqual(tall['0:1'].map((t) => t.n), [4]);
+});
+
+test('vedlegg: profil-modellen (v.profiler) + synk med eksportprofilene', () => {
 	const v1 = { id: 'v1', fil: 'a.png', type: 'bilde', profiler: ['Skjerm'] };
 	assert.ok(vedleggProfil(v1, 'Skjerm'));
 	assert.ok(!vedleggProfil(v1, 'Menighet'), 'ikke i Menighet');
