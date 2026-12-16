@@ -24,9 +24,9 @@ test('FOTNOTE-linje faar lit-fotnote over verdien', () => {
 	assert.deepEqual(r, [{ from: 10, to: 18, klasse: 'lit-fotnote' }]);
 });
 
-test('overskrift og punktliste helelinjer', () => {
+test('overskrift og punktliste helelinjer (## fr md-h2-varianten)', () => {
 	const r = litMerker('## Forberedelse\n- pkt');
-	assert.equal(r[0].klasse, 'lit-overskrift');
+	assert.equal(r[0].klasse, 'lit-overskrift md-h2');
 	assert.equal(r[1].klasse, 'lit-liste');
 });
 
@@ -57,4 +57,12 @@ test('linje-offsets summerer linjeskift', () => {
 
 test('finnMerker er aliasset til litDekorasjoner', () => {
 	assert.equal(finnMerker, litDekorasjoner);
+});
+
+test('litMerker: ## får md-h2-varianten (paritet med visningens 1.05em)', () => {
+	const m = litMerker('# Overskrift\n## Underoverskrift');
+	const h1 = m.filter((x) => x.klasse.includes('lit-overskrift') && x.from === 0);
+	const h2 = m.filter((x) => x.klasse.includes('lit-overskrift') && x.from === 13);
+	assert.ok(h1.length && !h1[0].klasse.includes('md-h2'), 'h1 uten md-h2');
+	assert.ok(h2.length && h2[0].klasse.includes('md-h2'), 'h2 med md-h2');
 });
