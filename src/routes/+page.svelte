@@ -53,7 +53,14 @@
 		const mq = window.matchMedia('(max-width: 840px)');
 		const synk = () => {
 			smalVindu = mq.matches;
-			if (mq.matches) untrack(() => { if (app.sidebarSkjult !== true) app.sidebarSkjult = true; });
+			if (mq.matches) untrack(() => {
+				if (app.sidebarSkjult !== true) app.sidebarSkjult = true;
+				// punkt 12/21.12-runde 5: gå inn i mobil med ALLE menyer lukket —
+				// ellers starter siden med dokumentpanelet åpent (tocSkjult er usann
+				// på skrivebordet, der panelet ligger fast i siden).
+				if (app.tocSkjult !== true) app.tocSkjult = true;
+				app.mobilArk = null;
+			});
 		};
 		synk();
 		mq.addEventListener('change', synk);
@@ -389,7 +396,7 @@
 			{@html mdi(app.tocSkjult ? 'menu-open' : 'page-layout-sidebar-right', 18)}
 		</button>
 	{/if}
-	<aside id="toc-side" use:portal={mobil.er ? 'body' : null}
+	<aside id="toc-side"
 		style={mobil.er ? (tocDragY ? `transform: translateY(${tocDragY}px); transition: none;` : (app.tocSkjult ? 'transform: translateY(105%);' : 'transform: translateY(0);')) : (tocDragY ? `transform: translateY(${tocDragY}px); transition: none;` : '')}>
 		{#if mobil.er}
 			<!-- punkt 2 (21.12): dra ned for å lukke dokumentpanelet på mobil -->
@@ -557,8 +564,10 @@
 	<button class="mobil-ark-bak" aria-label="Lukk" onclick={() => { app.mobilArk = null; }} use:portal={'body'}></button>
 {/if}
 
-{#if mobil.er && !app.tocSkjult && (app.current || app.portalToc)}
-	<!-- punkt 6 (21.12): klikk utenfor dokumentpanelet lukker det -->
+{#if mobil.er && !app.tocSkjult}
+	<!-- punkt 6 (21.12): klikk utenfor dokumentpanelet lukker det — skrimen
+		gjelder når arket kan være åpent (ikke bare med gudstjenester åpen;
+		feilrapport 21.12: tomt ark uten skrim lot seg ikke lukke) -->
 	<button class="mobil-ark-bak" aria-label="Lukk" onclick={() => { app.tocSkjult = true; }} use:portal={'body'}></button>
 {/if}
 

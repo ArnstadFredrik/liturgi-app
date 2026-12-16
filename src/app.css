@@ -548,8 +548,8 @@ button.wide { width: 100%; }
 .inn-bryter-klump { position: absolute; top: 1px; left: 1px; width: 20px; height: 20px; border-radius: 9999px; background: var(--panel, #fff); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: left 0.18s ease; }
 .inn-bryter[aria-checked="true"] .inn-bryter-spore { background: var(--accent); }
 .inn-bryter[aria-checked="true"] .inn-bryter-klump { left: 21px; }
-/* KRAV 21.12 (dato-locale): Chromiums date-input f\u00f8lger OS-locale (mm/dd
- * p\u00e5 engelsk) — formattert nb-NO-dato vises ved feltet s\u00e5 formatet alltid
+/* KRAV 21.12 (dato-locale): Chromiums date-input følger OS-locale (mm/dd
+ * på engelsk) — formattert nb-NO-dato vises ved feltet så formatet alltid
  * er tydelig */
 .dato-tekst { font-size: 12px; color: var(--muted); user-select: none; white-space: nowrap; }
 /* KRAV 20.12: replit vims dialogpanel for macro-opptak ('recording @e' —
@@ -2735,8 +2735,8 @@ sub { font-size: 0.75em; }
 		padding: 0;
 	}
 	.fab-palett:active { transform: scale(0.94); }
-	/* Mobil-plan M2-runde: bunndok erstatter sidemenyen p\u00e5 mobil (Hjem/
-		Kirke\u00e5ret/Bibliotek/Visninger(Innstillinger), undersidene i uttrekk). */
+	/* Mobil-plan M2-runde: bunndok erstatter sidemenyen på mobil (Hjem/
+		Kirkeåret/Bibliotek/Visninger(Innstillinger), undersidene i uttrekk). */
 	#sidebar, .sidebar-toggle { display: none !important; }
 	.mobil-bunn {
 		position: fixed; bottom: 0; left: 0; right: 0; z-index: 64;
@@ -2769,11 +2769,11 @@ sub { font-size: 0.75em; }
 		color: var(--text); min-height: 44px; border-radius: 8px;
 	}
 	.mobil-under-liste button:hover { background: var(--accent-dim); }
-	/* antioverflow: ingen horisontal rulling p\u00e5 mobil; plass til bunndokken */
+	/* antioverflow: ingen horisontal rulling på mobil; plass til bunndokken */
 	body { overflow-x: hidden; }
 	#main { padding-bottom: 68px; }
 	.fab-palett { bottom: 76px; }
-	/* litt mindre skrift p\u00e5 mobil */
+	/* litt mindre skrift på mobil */
 	.lit-text { font-size: 13.5px; }
 	.item-title { font-size: 14px; }
 	/* punkt 1 (21.12): header — tittelen på egen linje, fanene wrapper */
@@ -2860,6 +2860,17 @@ sub { font-size: 0.75em; }
 	#eksoversikt .eo-rad { padding: 6px 8px; }
 	#eksoversikt .eo-profil { display: flex; font-weight: 600; }
 	#eksoversikt .eo-navn { white-space: normal; }
+	/* KRAV 21.12 (runde 5): nøytraliser enhver transform/filter på forfedrene
+		til fixed-elementene på mobil — en transform på #app/#main gjør dem til
+		containing blocks, og bunnarkene lander på appens bunn i stedet for
+		skjermens (overlay-over-alt-feilen). */
+	#app, #main, #eksport-side, .eksport-kolonner {
+		transform: none !important;
+		filter: none !important;
+		backdrop-filter: none !important;
+		perspective: none !important;
+		will-change: auto !important;
+	}
 	.mobil-ark-bak { position: fixed; inset: 0; z-index: 66; background: rgba(0, 0, 0, 0.45); border: none; cursor: default; }
 	/* MobilArk: generisk bunnark (dokumentlisten m.m.) */
 	.mobil-ark { position: fixed; inset: 0; z-index: 70; display: flex; align-items: flex-end; }

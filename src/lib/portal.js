@@ -24,8 +24,10 @@ export function portal(node, target) {
 			else if (t) flytt(t);
 		},
 		destroy() {
-			if (vert) vert.appendChild(node);
-			else node.remove();
+			// NB: fjern ALLTID — noden er flyttet ut av Sveltes fragment, og
+			// Svelte kan ikke få den bort selv når {#if}-greinen slås av
+			// (feilrapport 21.12: «meny som ikke kan lukkes» = hengende node).
+			node.remove();
 		}
 	};
 }
