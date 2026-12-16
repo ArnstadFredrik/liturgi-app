@@ -4,6 +4,7 @@
  *  dynamisk import — feiler aldri appen om pakken eller plattformen
  *  nekter; haptics er pynt, aldri kritisk. */
 let modul = null;
+let h = null;
 
 async function hentModul() {
 	if (modul !== null) return modul;

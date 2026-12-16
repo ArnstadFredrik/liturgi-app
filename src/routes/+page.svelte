@@ -8,7 +8,7 @@
 	import { haptikk } from '$lib/haptikk.js';
 	import { portal } from '$lib/portal.js';
 	import { toast } from 'svelte-sonner';
-	import { app, veksleSidebar, veksleToc, loadStore, huskFane, dokNoekkel, markDirty } from '$lib/store.svelte.js';
+	import { app, veksleSidebar, veksleToc, loadStore, huskFane, dokNoekkel, markDirty, openService } from '$lib/store.svelte.js';
 	import NotatSkjerm from '$lib/NotatSkjerm.svelte';
 	import { mdi } from '$lib/mdi.js';
 	import Editor from '$lib/Editor.svelte';
@@ -127,9 +127,13 @@
 	$effect(() => {
 		if (mobil.er && app.mobilArk === 'dokumenter') untrack(() => { refreshRecentServices(); });
 	});
-	// punkt 3 (21.12): dokumentlisten — aktiv gudstjeneste + åpne + sist brukte
-	// (app.current tas med selv om den ennå ikke er registrert i åpneTjenester)
+	// punkt 3 (21.12, runde 5b): dokumentlisten per plattform —
+	//  Electron: aktiv gudstjeneste + åpne + sist brukte filer;
+	//  web: gudstjenestene i localStorage-store (app.services).
 	const dokumenter = $derived.by(() => {
+		if (typeof window !== 'undefined' && !window.liturgi?.isElectron) {
+			return app.services.map((obj) => ({ obj, name: obj.name, path: null, åpenId: 'svc-' + obj.id, dirty: false }));
+		}
 		const liste = [...app.åpneTjenester];
 		if (app.current && !liste.some((x) => x.obj === app.current)) {
 			liste.unshift({ obj: app.current, name: app.current.name, path: null, åpenId: app.current.__åpenId, dirty: app.dirty });
@@ -535,7 +539,7 @@
 				{@html mdi('plus', 16)}&nbsp;Ny gudstjeneste
 			</button>
 			{#each dokumenter as s (s.åpenId ?? s.path ?? s.name)}
-				<button onclick={() => { haptikk('medium'); app.mobilArk = null; if (s.path) openServiceFile(s.path); }} title={s.path || s.name}>
+				<button onclick={() => { haptikk('medium'); app.mobilArk = null; if (s.path) openServiceFile(s.path); else openService(s.obj.id); }} title={s.path || s.name}>
 					{@html mdi('file-document-outline', 16)}&nbsp;{s.name}
 				</button>
 			{/each}
