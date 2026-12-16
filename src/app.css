@@ -2927,17 +2927,25 @@ sub { font-size: 0.75em; }
 	}
 	.mobil-ark-bak { position: fixed; inset: 0; z-index: 66; background: rgba(0, 0, 0, 0.45); border: none; cursor: default; }
 	/* MobilArk: generisk bunnark (dokumentlisten m.m.) */
-	.mobil-ark { position: fixed; inset: 0; z-index: 70; display: flex; align-items: flex-end; }
-	.mobil-ark .mobil-ark-bak { z-index: 0; }
-	.mobil-ark-panel {
-		position: relative; width: 100%; max-height: 78vh; display: flex; flex-direction: column;
-		background: var(--panel2, #f6f1e7); border-radius: 14px 14px 0 0;
-		border-top: 1px solid var(--border); box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.4);
-		animation: mobil-ark-opp 0.2s ease-out;
+	/* shadcn-drawer-utførelse (oppfølging 21.12): flytende panel med innstikk
+		fra kanten, hele veien avrundet, dovet skrim og spring-utslipp */
+	.mobil-ark {
+		position: fixed; inset: 0; z-index: 70; display: flex; align-items: flex-end;
+		padding: 0 8px calc(8px + env(safe-area-inset-bottom, 0px));
 	}
-	@keyframes mobil-ark-opp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-	.mobil-ark-hanke { padding: 9px 0 4px; display: flex; justify-content: center; touch-action: none; cursor: grab; }
-	.mobil-ark-hanke-linje { width: 46px; height: 5px; border-radius: 3px; background: var(--border); }
+	.mobil-ark .mobil-ark-bak { z-index: 0; background: rgba(0, 0, 0, 0.5); }
+	.mobil-ark-panel {
+		position: relative; width: 100%; max-height: 76vh; display: flex; flex-direction: column;
+		background: var(--panel2, #f6f1e7); border-radius: 20px;
+		border: 1px solid var(--border); box-shadow: 0 -6px 40px rgba(0, 0, 0, 0.45), 0 2px 10px rgba(0, 0, 0, 0.3);
+		animation: mobil-ark-opp 0.26s cubic-bezier(0.32, 0.72, 0, 1);
+		will-change: transform;
+	}
+	.mobil-ark-panel.mobil-ark-glir { transition: transform 0.23s cubic-bezier(0.32, 0.72, 0, 1); }
+	@keyframes mobil-ark-opp { from { transform: translateY(calc(100% + 16px)); } to { transform: translateY(0); } }
+	.mobil-ark-hanke { padding: 10px 0 4px; display: flex; justify-content: center; touch-action: none; cursor: grab; }
+	.mobil-ark-hanke:active { cursor: grabbing; }
+	.mobil-ark-hanke-linje { width: 48px; height: 5px; border-radius: 999px; background: var(--border); }
 	.mobil-ark-hode { display: flex; align-items: center; justify-content: space-between; padding: 0 10px 6px 14px; border-bottom: 1px solid var(--border); }
 	.mobil-ark-tittel { font-weight: 600; font-size: 15px; }
 	.mobil-ark-lukk { background: none; border: none; color: var(--muted); padding: 6px; min-height: 44px; min-width: 44px; cursor: pointer; }
