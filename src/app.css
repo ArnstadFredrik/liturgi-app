@@ -2750,18 +2750,20 @@ sub { font-size: 0.75em; }
 	/* pill-navigasjonen ligger FAST i toppen av skjermen (ikke på siden
 		som navigeres): permanent bakgrunn + blur så innholdet ruller under */
 	.modul-topp {
+		/* to linjer (ønsket fra bruker): tittelen over hele toppen,
+			pill-navigasjonen sentrert under */
 		position: fixed; top: 0; left: 0; right: 0; z-index: 40;
-		background: color-mix(in srgb, var(--panel) 92%, transparent);
+		background: color-mix(in srgb, var(--panel) 94%, transparent);
 		backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-		padding: 6px 10px 8px; margin-bottom: 0;
+		padding: 8px 10px 6px; margin-bottom: 0;
 		border-bottom: 1px solid var(--border);
-		flex-wrap: nowrap; /* tittel + piller på ETT nivå — navnet må ikke
-			forsvinne under pill-rad 2 */
+		flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 4px;
 	}
-	.modul-topp .modul-tittel { flex: 0 1 auto; }
-	.modul-topp .mod-faner { flex: 1 1 auto; min-width: 0; }
+	.modul-topp .modul-tittel { width: 100%; text-align: center; max-width: none; flex: none; }
+	.modul-topp .mod-faner { width: 100%; justify-content: center; }
 	.modul-topp.under { position: fixed; }
-	#main { padding-top: 50px; touch-action: pan-y; }
+	/* innholdet starter alltid under headeren, uansett hvor høy den blir */
+	#main { padding-top: var(--nav-h, 84px); touch-action: pan-y; }
 	/* runde 6 punkt 6: mindre luft utenfor gudstjenesteredigeringen */
 	#editor { padding: 0 8px 40px; }
 	.section { padding: 10px 10px 8px; margin-top: 14px; }

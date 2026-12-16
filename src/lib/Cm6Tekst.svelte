@@ -601,7 +601,7 @@ import { fly } from 'svelte/transition';
 	   hodet (sticky i bokens scroll) — aldri som overlay over teksten */
 	.cmt-boks.fullskjerm .cmt-fastsone {
 		position: sticky;
-		top: 62px;
+		top: 76px;
 		left: 0;
 		width: auto;
 		z-index: 6;

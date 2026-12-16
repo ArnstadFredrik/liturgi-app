@@ -13,9 +13,21 @@
 	import Modulfaner from '$lib/Modulfaner.svelte';
 
 	let { tittel = '', faner = [], aktiv = '', klebet = false, under = false, children } = $props();
+
+	// runde 6-oppfølging: rapporter headerens høyde som CSS-variabel så
+	// #main og modulinnholdet alltid starter UNDER den (også på to linjer)
+	let toppEl = $state(null);
+	$effect(() => {
+		if (!toppEl) return;
+		const sett = () => document.documentElement.style.setProperty('--nav-h', toppEl.offsetHeight + 'px');
+		sett();
+		const ro = new ResizeObserver(sett);
+		ro.observe(toppEl);
+		return () => ro.disconnect();
+	});
 </script>
 
-<header class="modul-topp" class:klebet class:under>
+<header class="modul-topp" bind:this={toppEl} class:klebet class:under>
 	<span class="modul-tittel">{tittel}</span>
 	{#if faner.length}
 		<Modulfaner faner={faner} aktiv={aktiv} />
