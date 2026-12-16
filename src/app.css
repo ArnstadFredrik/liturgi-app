@@ -2572,16 +2572,10 @@ sub { font-size: 0.75em; }
 
 .skjult { display: none !important; }
 
-/* oppstart: inn-fade av hovedvinduet i cross-fade med splash-vinduet */
-#app { animation: oppstart-in 420ms ease-out both; }
-@keyframes oppstart-in {
-	/* KRAV 21.12: KUN opacity — en transform i keyframes med fill both
-		holder en transform på #app permanent, og #app blir da containing block
-		for alle position:fixed-elementer (bunnark/drawers havner på appens
-		bunn under skjermen i stedet for skjermens bunn). */
-	from { opacity: 0; }
-	to   { opacity: 1; }
-}
+/* KRAV 21.12 (runde 5): ingen animasjon på #app — en opacity-animasjon med
+	fill both forblir "applikert" for alltid og skaper en stacking context på
+	#app; alt inni den (bunnark z 67, bunndok z 64) havner da UNDER skrimen
+	(z 66, portet til body) — «overlay foran mobilmenyene». */
 
 /* ---- Responsiv fase A (docs/responsiv-plan.md): kantavstand, trykkflater ---- */
 @media (max-width: 840px) {
