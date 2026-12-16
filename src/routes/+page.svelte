@@ -3,6 +3,7 @@
 	import Modulfaner from '$lib/Modulfaner.svelte';
 	import ModulTopp from '$lib/ModulTopp.svelte';
 	import { onMount, untrack } from 'svelte';
+	import { openServiceFile } from '$lib/fileio.svelte.js';
 	import { toast } from 'svelte-sonner';
 	import { app, veksleSidebar, veksleToc, loadStore, huskFane, dokNoekkel, markDirty } from '$lib/store.svelte.js';
 	import NotatSkjerm from '$lib/NotatSkjerm.svelte';
@@ -444,11 +445,24 @@
 					{/each}
 				</div>
 			</details>
-		{:else}
-			<button class:aktiv={app.visning === 'maler'}
-				onclick={() => { app.visning = 'maler'; }}>
-				{@html mdi('file-document-outline', 20)}<span>Maler</span>
-			</button>
+		{:else if app.visning === 'hjem'}
+			<!-- punkt 10 (21.12): dynamisk knapp på hjem = åpne og siste gudstjenester
+				(«Ny gudstjeneste» + de sist brukte filene — erstatter sidebar-valgene) -->
+			<details class="mobil-under">
+				<summary>
+					{@html mdi('church', 20)}<span>Gudstjenester</span>
+				</summary>
+				<div class="mobil-under-liste">
+					<button onclick={(e) => { e.currentTarget.closest('details')?.removeAttribute('open'); window.dispatchEvent(new CustomEvent('sidebar-ny-gudstjeneste')); }}>
+						{@html mdi('plus', 16)}&nbsp;Ny gudstjeneste
+					</button>
+					{#each [...app.åpneTjenester, ...app.recentServices.slice(0, 5)] as s (s.path)}
+						<button onclick={(e) => { e.currentTarget.closest('details')?.removeAttribute('open'); openServiceFile(s.path); }} title={s.path}>
+							{@html mdi('file-document-outline', 16)}&nbsp;{s.name}
+						</button>
+					{/each}
+				</div>
+			</details>
 		{/if}
 		<button class:aktiv={app.visning === 'innstillinger'}
 			onclick={() => { app.visning = 'innstillinger'; }}>

@@ -58,6 +58,14 @@
 		window.liturgi?.setDirty?.(!!e.dirty);
 	}
 
+	// punkt 2 (21.12): bunndokkens «Ny gudstjeneste» på mobil sender dette eventet
+	// (én kilde for opprettingslogikken — her i Sidebar).
+	$effect(() => {
+		const lytt = () => newService();
+		window.addEventListener('sidebar-ny-gudstjeneste', lytt);
+		return () => window.removeEventListener('sidebar-ny-gudstjeneste', lytt);
+	});
+
 	async function newService() {
 		// sørg for at malene er lastet (kan mangle rett etter app-oppstart)
 		if (!app.templates.length && isElectron) await loadTemplatesFromDisk();

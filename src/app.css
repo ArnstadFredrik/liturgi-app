@@ -2772,6 +2772,23 @@ sub { font-size: 0.75em; }
 	/* litt mindre skrift p\u00e5 mobil */
 	.lit-text { font-size: 13.5px; }
 	.item-title { font-size: 14px; }
+	/* punkt 1 (21.12): header — tittelen på egen linje, fanene wrapper */
+	.modul-topp { flex-wrap: wrap; row-gap: 6px; padding: 8px 10px; }
+	.modul-topp .modul-tittel { flex: 1 1 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.modul-topp .mod-faner { width: 100%; overflow-x: auto; }
+	.fb-visning-velger { flex-wrap: wrap; }
+	/* punkt 3 (21.12): salmeraden — Nr + tittel + Hent-knapp wrapper i stedet
+		for å skjære av */
+	.salme-row { flex-wrap: wrap; row-gap: 6px; }
+	.salme-row .tittel { flex: 1 1 120px; min-width: 0; }
+	/* punkt 6 (21.12): verktøylinjen wrapper i stedet for å renne av skjermen */
+	.cmt-verktoey, .et-tools { flex-wrap: wrap; row-gap: 4px; }
+	/* punkt 7 (21.12): modal med to kolonner blir én kolonne med forhåndsvisning
+		under valg-listen (avgrenset høyde) */
+	.m-velg-to-kolonner { grid-template-columns: 1fr !important; }
+	.m-velg-visning { max-height: 34vh; overflow: auto; border-top: 1px solid var(--border); padding-top: 8px; }
+	/* punkt 5 (21.12): type-ikonet i eyebrowen */
+	.item-eyebrow .type-ikon { display: inline-flex; color: var(--muted); vertical-align: middle; }
 	/* Samleknapp (···) i leddhodet — samme meny som høyreklikk. 44 px
 		(min trykkflate), dempet så den ikke konkurrerer med tittelen. */
 	.item-fler {

@@ -18,4 +18,8 @@ if (typeof window !== 'undefined' && window.matchMedia) {
 	oppdater();
 	bredde.addEventListener('change', oppdater);
 	grovt.addEventListener('change', oppdater);
+	// fallback: noen miljøer (CDP-emulering, enkelte webviews) fyrer ikke
+	// matchMedia-change pålitelig — resize dekker vinduskrymping/rotasjon.
+	window.addEventListener('resize', oppdater);
+	window.addEventListener('orientationchange', oppdater);
 }

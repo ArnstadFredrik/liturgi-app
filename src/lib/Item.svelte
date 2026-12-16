@@ -28,6 +28,9 @@
 	}
 
 	const TYPE_LABEL = { tekst: 'Tekst', instruks: 'Instruks', salme: 'Salme', lesning: 'Lesning', bønn: 'Bønn' };
+	// punkt 5 (21.12): type-ikoner på små skjermer (mdi.js: ingen musikk-ikon —
+	// salmen bruker 'notebook' som står for tekstheftet i salmeboka)
+	const TYPE_IKON = { tekst: 'text', instruks: 'information-outline', salme: 'notebook', lesning: 'book-open-variant', bønn: 'account-voice' };
 
 	// dynamisk bibeltekst-kobling (Bibeltekster-fanen i mal-innstillingene)
 	const BIBEL_TITTEL = { L1: 'Første lesning', L2: 'Andre lesning', E: 'Evangelium' };
@@ -502,7 +505,12 @@
 	<div class="item-head" title="Dra i linjen over for å flytte leddet">
 		{#if bokstav}<span class="bokstav-badge" title="Bokstav i skriftlesningslista">{bokstav}</span>{/if}
 		<span class="item-eyebrow">
-			{TYPE_LABEL[it.type] ?? 'Tekst'}{#if it.alts && it.alts.length}&nbsp;· {it.alts.length}{#if !mobil.er}&nbsp;alternativer{/if}{/if}
+			{#if mobil.er}
+				<!-- punkt 5 (21.12): typeindikasjonen blir et ikon på små skjermer -->
+				<span class="type-ikon" title={TYPE_LABEL[it.type] ?? 'Tekst'}>{@html mdi(TYPE_IKON[it.type] ?? 'text', 14)}</span>
+			{:else}
+				{TYPE_LABEL[it.type] ?? 'Tekst'}
+			{/if}
 		</span>
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 		<span class="item-title" role="textbox" tabindex="0" class:tom={!it.heading}
