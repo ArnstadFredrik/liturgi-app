@@ -30,6 +30,7 @@ export const app = $state({
 	malFavoritter: [], // malnavn merket med stjerne i malmodulen
 	maalformer: ['bokmål', 'nynorsk', 'engelsk'], // kjente målformer (utvides fra maalform-modalen)
 	åpneTjenester: [], // åpne denne økten: {obj, name, path}
+	mobilArk: null, // mobil: hvilket bunnark er åpent ('dokumenter' | 'eksoversikt' | 'eksprofil' | null)
 	visning: 'hjem', // 'hjem' | 'maler' | 'bibliotek' | 'innstillinger' | 'maldeler' | 'oversikt' | 'eksport' | 'eksoversikt' | 'editor'
 	isolertEksport: false, // eksport-siden åpnet isolert fra mal-listen (ingen undermoduler)
 	forbAapneSti: null, // Forberedelse: fil som skal åpnes når modulen åpnes fra Kirkeåret

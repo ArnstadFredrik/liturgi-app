@@ -82,6 +82,13 @@
 	}
 
 	// salmedatabasen (gudstjeneste.no): hent salmetekst i bakgrunnen
+	// punkt 3 (21.12): «Hent tekst» forutsetter innlogget salmedatabase
+	// (gudstjeneste.no, Mac-appen) — skjules i web-appen og når login mangler.
+	let salmeKlar = $state(false);
+	$effect(() => {
+		window.liturgi?.salmeStatus?.().then((s) => { salmeKlar = !!s?.konfigurert; }).catch(() => {});
+	});
+
 	let henterSalme = $state(false);
 
 	async function hentSalmeTekst() {
@@ -578,13 +585,15 @@
 				{/if}
 				<input class="nr" placeholder="Nr" spellcheck="false" bind:value={it.salmeNr} onchange={markDirty} />
 				<input class="tittel" placeholder="Salmens tittel" spellcheck="false" bind:value={it.salmeTittel} onchange={markDirty} />
-				<button
-					class="salme-hent"
-					title="Søk opp og hent salmeteksten fra Den norske kirkes salmedatabase"
-					onclick={hentSalmeTekst}
-					disabled={henterSalme}>
-					{#if henterSalme}{@html mdi('loading', 15)} Henter …{:else}{@html mdi('cloud-download', 15)} Hent tekst{/if}
-				</button>
+				{#if salmeKlar}
+					<button
+						class="salme-hent"
+						title="Søk opp og hent salmeteksten fra Den norske kirkes salmedatabase"
+						onclick={hentSalmeTekst}
+						disabled={henterSalme}>
+						{#if henterSalme}{@html mdi('loading', 15)} Henter …{:else}{@html mdi('cloud-download', 15)} Hent tekst{/if}
+					</button>
+				{/if}
 				<button
 					title="Legg inn / rediger salmetekst"
 					onclick={() => { it.showSalmeTekst = !showSalmeTekst; markDirty(); }}>

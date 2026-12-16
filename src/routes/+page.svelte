@@ -4,6 +4,7 @@
 	import ModulTopp from '$lib/ModulTopp.svelte';
 	import { onMount, untrack } from 'svelte';
 	import { openServiceFile } from '$lib/fileio.svelte.js';
+	import MobilArk from '$lib/MobilArk.svelte';
 	import { toast } from 'svelte-sonner';
 	import { app, veksleSidebar, veksleToc, loadStore, huskFane, dokNoekkel, markDirty } from '$lib/store.svelte.js';
 	import NotatSkjerm from '$lib/NotatSkjerm.svelte';
@@ -108,6 +109,19 @@
 	 *  og ledd-klikket navigerer direkte (redigering: scroll til leddet, eksport:
 	 *  rull leddoversikten/forhåndsvisningen). */
 	let tocAapen = $state({});
+	// punkt 2 (21.12): dra-ned-for-å-lukke dokumentpanelet på mobil
+	let tocDragY = $state(0);
+	let tocDragStart = null;
+	function tocNed(e) { tocDragStart = (e.touches?.[0] ?? e).clientY; }
+	function tocFlytt(e) {
+		if (tocDragStart == null) return;
+		tocDragY = Math.max(0, (e.touches?.[0] ?? e).clientY - tocDragStart);
+	}
+	function tocOpp() {
+		if (tocDragY > 80) veksleToc();
+		tocDragY = 0;
+		tocDragStart = null;
+	}
 	function leddNavn(it) {
 		const TYPE_LABEL = { tekst: 'Tekst', salme: 'Salme', instruks: 'Instruks', lesning: 'Lesning', bonn: 'Bnn' };
 		if (it.type === 'salme') {
@@ -298,7 +312,7 @@
 {#if notatModus}
 	<NotatSkjerm />
 {:else}
-<div id="app" class:sidebar-skjult={app.sidebarSkjult} class:toc-skjult={app.tocSkjult} class:toc-aktiv={!!app.current || app.portalToc}>
+<div id="app" class:sidebar-skjult={app.sidebarSkjult} class:toc-skjult={app.tocSkjult} class:toc-aktiv={!!app.current || app.portalToc} class:mobil-eks-oversikt={mobil.er && app.mobilArk === 'eksoversikt'} class:mobil-eks-profil={mobil.er && app.mobilArk === 'eksprofil'}>
 	<button class="ikon-btn sidebar-toggle" onclick={veksleSidebar}
 		title={app.sidebarSkjult ? 'Vis sidemenyen' : 'Skjul sidemenyen'}>
 		{@html mdi(app.sidebarSkjult ? 'menu-open' : 'page-layout-sidebar-left', 18)}
@@ -355,7 +369,14 @@
 			{@html mdi(app.tocSkjult ? 'menu-open' : 'page-layout-sidebar-right', 18)}
 		</button>
 	{/if}
-	<aside id="toc-side">
+	<aside id="toc-side" style={tocDragY ? `transform: translateY(${tocDragY}px); transition: none;` : ''}>
+		{#if mobil.er}
+			<!-- punkt 2 (21.12): dra ned for å lukke dokumentpanelet på mobil -->
+			<!-- svelte-ignore a11y_no_static_element_interactions -->
+			<div class="toc-drag" ontouchstart={tocNed} ontouchmove={tocFlytt} ontouchend={tocOpp} ontouchcancel={tocOpp} role="separator" aria-label="Dra ned for å lukke">
+				<i></i>
+			</div>
+		{/if}
 		{#if app.current?.sections && app.current.sections.length >= 1}
 			<div class="toc-avsnitt">
 			<div class="sidehead">Avsnitt</div>
@@ -416,22 +437,27 @@
 {/if}
 
 {#if !notatModus && mobil.er && !app.fullskjermRedigering}
-	<!-- Mobil-plan M2-runde: bunndok erstatter sidemenyen på mobil — hovedvalgene
-		som ikonknapper, undersidene (fanene) i et dropdown-lignende uttrekk. -->
+	<!-- Mobil-plan runde 3: bunndokkens knapper følger konteksten — hjem
+		viser gudstjeneste-valg, modulen viser dokumenter/innhold/visninger,
+		eksporten viser leddoversikt/profilvalg. Sidemenyene åpnes som bunnark. -->
 	<nav class="mobil-bunn" aria-label="Hovedmeny">
-		<button class:aktiv={app.visning === 'hjem'}
-			onclick={() => { app.current = null; app.kind = null; app.visning = 'hjem'; }}>
-			{@html mdi('home', 20)}<span>Hjem</span>
-		</button>
-		<button class:aktiv={app.visning === 'kirkeaar'}
-			onclick={() => { app.visning = 'kirkeaar'; }}>
-			{@html mdi('church', 20)}<span>Kirkeåret</span>
-		</button>
-		<button class:aktiv={app.visning === 'bibliotek'}
-			onclick={() => { app.visning = 'bibliotek'; }}>
-			{@html mdi('book-open-variant', 20)}<span>Bibliotek</span>
-		</button>
 		{#if app.current && modul.faner.length}
+			<button onclick={() => { app.mobilArk = 'dokumenter'; }}>
+				{@html mdi('file-document-outline', 20)}<span>Dokumenter</span>
+			</button>
+			<button onclick={veksleToc} title="Dokumentpanelet (avsnitt og ledd)">
+				{@html mdi('table-of-contents', 20)}<span>Innhold</span>
+			</button>
+			{#if app.visning === 'eksport'}
+				<!-- punkt 7 (21.12): eksportens leddoversikt og profilvalg som bunnark
+					(forhåndsvisningen er hovedinnholdet på mobil) -->
+				<button onclick={() => { app.mobilArk = 'eksoversikt'; }}>
+					{@html mdi('format-list-numbered', 20)}<span>Ledd</span>
+				</button>
+				<button onclick={() => { app.tocSkjult = false; }} title="Eksportvalgene (profil, typografi)">
+					{@html mdi('tune', 20)}<span>Profil</span>
+				</button>
+			{/if}
 			<details class="mobil-under">
 				<summary>
 					{@html mdi('tune', 20)}<span>Visninger</span>
@@ -439,15 +465,33 @@
 				<div class="mobil-under-liste">
 					{#each modul.faner as f (f.id)}
 						<button class:aktiv={modul.aktiv === f.id}
-							onclick={(e) => { f.velg(); e.currentTarget.closest('details')?.removeAttribute('open'); }}>
+							onclick={(e) => { app.mobilArk = null; f.velg(); e.currentTarget.closest('details')?.removeAttribute('open'); }}>
 							{f.navn}
 						</button>
 					{/each}
 				</div>
 			</details>
+			<button class:aktiv={app.visning === 'hjem'}
+				onclick={() => { app.current = null; app.kind = null; app.visning = 'hjem'; }}>
+				{@html mdi('home', 20)}<span>Hjem</span>
+			</button>
+			<button class:aktiv={app.visning === 'innstillinger'}
+				onclick={() => { app.visning = 'innstillinger'; }}>
+				{@html mdi('cog-outline', 20)}<span>Innst.</span>
+			</button>
 		{:else if app.visning === 'hjem'}
-			<!-- punkt 10 (21.12): dynamisk knapp på hjem = åpne og siste gudstjenester
-				(«Ny gudstjeneste» + de sist brukte filene — erstatter sidebar-valgene) -->
+			<button class:aktiv={app.visning === 'hjem'}
+				onclick={() => { app.current = null; app.kind = null; app.visning = 'hjem'; }}>
+				{@html mdi('home', 20)}<span>Hjem</span>
+			</button>
+			<button class:aktiv={app.visning === 'kirkeaar'}
+				onclick={() => { app.visning = 'kirkeaar'; }}>
+				{@html mdi('church', 20)}<span>Kirkeåret</span>
+			</button>
+			<button class:aktiv={app.visning === 'bibliotek'}
+				onclick={() => { app.visning = 'bibliotek'; }}>
+				{@html mdi('book-open-variant', 20)}<span>Bibliotek</span>
+			</button>
 			<details class="mobil-under">
 				<summary>
 					{@html mdi('church', 20)}<span>Gudstjenester</span>
@@ -463,12 +507,50 @@
 					{/each}
 				</div>
 			</details>
+			<button class:aktiv={app.visning === 'innstillinger'}
+				onclick={() => { app.visning = 'innstillinger'; }}>
+				{@html mdi('cog-outline', 20)}<span>Innst.</span>
+			</button>
+		{:else}
+			<button class:aktiv={app.visning === 'hjem'}
+				onclick={() => { app.current = null; app.kind = null; app.visning = 'hjem'; }}>
+				{@html mdi('home', 20)}<span>Hjem</span>
+			</button>
+			<button class:aktiv={app.visning === 'kirkeaar'}
+				onclick={() => { app.visning = 'kirkeaar'; }}>
+				{@html mdi('church', 20)}<span>Kirkeåret</span>
+			</button>
+			<button class:aktiv={app.visning === 'bibliotek'}
+				onclick={() => { app.visning = 'bibliotek'; }}>
+				{@html mdi('book-open-variant', 20)}<span>Bibliotek</span>
+			</button>
+			<button class:aktiv={app.visning === 'innstillinger'}
+				onclick={() => { app.visning = 'innstillinger'; }}>
+				{@html mdi('cog-outline', 20)}<span>Innst.</span>
+			</button>
 		{/if}
-		<button class:aktiv={app.visning === 'innstillinger'}
-			onclick={() => { app.visning = 'innstillinger'; }}>
-			{@html mdi('cog-outline', 20)}<span>Innst.</span>
-		</button>
 	</nav>
+{/if}
+
+{#if mobil.er && app.mobilArk === 'dokumenter'}
+	<!-- punkt 8 (21.12): dokumentlisten (venstre sidemenyens valg) som bunnark -->
+	<MobilArk tittel="Gudstjenester" onclose={() => { app.mobilArk = null; }}>
+		<div class="mobil-ark-velger">
+			<button onclick={() => { app.mobilArk = null; window.dispatchEvent(new CustomEvent('sidebar-ny-gudstjeneste')); }}>
+				{@html mdi('plus', 16)}&nbsp;Ny gudstjeneste
+			</button>
+			{#each [...app.åpneTjenester, ...app.recentServices.slice(0, 8)] as s (s.path)}
+				<button onclick={() => { app.mobilArk = null; openServiceFile(s.path); }} title={s.path}>
+					{@html mdi('file-document-outline', 16)}&nbsp;{s.name}
+				</button>
+			{/each}
+		</div>
+	</MobilArk>
+{/if}
+
+{#if mobil.er && app.mobilArk === 'eksoversikt'}
+	<!-- skrim + lukking for eksportens leddoversikt-ark -->
+	<button class="mobil-ark-bak" aria-label="Lukk" onclick={() => { app.mobilArk = null; }}></button>
 {/if}
 
 <svelte:window onbeforeunload={(e) => { if (app.dirty && !notatModus) e.preventDefault(); }} onkeydown={globalTaster} />
