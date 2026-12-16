@@ -2731,6 +2731,47 @@ sub { font-size: 0.75em; }
 		padding: 0;
 	}
 	.fab-palett:active { transform: scale(0.94); }
+	/* Mobil-plan M2-runde: bunndok erstatter sidemenyen p\u00e5 mobil (Hjem/
+		Kirke\u00e5ret/Bibliotek/Visninger(Innstillinger), undersidene i uttrekk). */
+	#sidebar, .sidebar-toggle { display: none !important; }
+	.mobil-bunn {
+		position: fixed; bottom: 0; left: 0; right: 0; z-index: 64;
+		display: flex; justify-content: space-around; align-items: stretch;
+		background: var(--panel2, #f6f1e7);
+		border-top: 1px solid var(--border);
+		padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+	}
+	.mobil-bunn button {
+		display: flex; flex-direction: column; align-items: center; gap: 2px;
+		font-size: 10.5px; color: var(--muted); background: none; border: none;
+		padding: 4px 6px; min-width: 54px; min-height: 44px; cursor: pointer;
+	}
+	.mobil-bunn button.aktiv { color: var(--accent); font-weight: 600; }
+	.mobil-under { position: relative; }
+	.mobil-under summary {
+		display: flex; flex-direction: column; align-items: center; gap: 2px;
+		font-size: 10.5px; color: var(--muted); padding: 4px 6px;
+		min-width: 54px; min-height: 44px; cursor: pointer; list-style: none;
+	}
+	.mobil-under summary::-webkit-details-marker { display: none; }
+	.mobil-under-liste {
+		position: fixed; bottom: 60px; left: 8px; right: 8px; z-index: 65;
+		display: flex; flex-direction: column; gap: 2px;
+		background: var(--panel2, #f6f1e7); border: 1px solid var(--border);
+		border-radius: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2); padding: 6px;
+	}
+	.mobil-under-liste button {
+		flex-direction: row; justify-content: flex-start; font-size: 13px;
+		color: var(--text); min-height: 44px; border-radius: 8px;
+	}
+	.mobil-under-liste button:hover { background: var(--accent-dim); }
+	/* antioverflow: ingen horisontal rulling p\u00e5 mobil; plass til bunndokken */
+	body { overflow-x: hidden; }
+	#main { padding-bottom: 68px; }
+	.fab-palett { bottom: 76px; }
+	/* litt mindre skrift p\u00e5 mobil */
+	.lit-text { font-size: 13.5px; }
+	.item-title { font-size: 14px; }
 	/* Samleknapp (···) i leddhodet — samme meny som høyreklikk. 44 px
 		(min trykkflate), dempet så den ikke konkurrerer med tittelen. */
 	.item-fler {

@@ -502,7 +502,7 @@
 	<div class="item-head" title="Dra i linjen over for å flytte leddet">
 		{#if bokstav}<span class="bokstav-badge" title="Bokstav i skriftlesningslista">{bokstav}</span>{/if}
 		<span class="item-eyebrow">
-			{TYPE_LABEL[it.type] ?? 'Tekst'}{#if it.alts && it.alts.length}&nbsp;· {it.alts.length} alternativer{/if}
+			{TYPE_LABEL[it.type] ?? 'Tekst'}{#if it.alts && it.alts.length}&nbsp;· {it.alts.length}{#if !mobil.er}&nbsp;alternativer{/if}{/if}
 		</span>
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 		<span class="item-title" role="textbox" tabindex="0" class:tom={!it.heading}
@@ -530,7 +530,7 @@
 			<span class="dyn-badge" title="Eksternt innhold knyttet til leddet (bilder/film/dokumenter) — følger med i eksporten etter målet.">{@html mdi('paperclip', 12)} {it.vedlegg.length}</span>
 		{/if}
 		{#if it.alts && it.alts.length && it.type !== 'salme'}
-			<span class="dyn-badge" title="Ledd med alternativer — bytt mellom dem med «Bytt alternativ»-knappen.">{@html mdi('shuffle-variant', 12)} {it.alts.length} alternativ{it.alts.length > 1 ? 'er' : ''}</span>
+			<span class="dyn-badge" title="Ledd med alternativer — bytt mellom dem med «Bytt alternativ»-knappen.">{@html mdi('shuffle-variant', 12)} {it.alts.length}{#if !mobil.er}&nbsp;alternativ{it.alts.length > 1 ? 'er' : ''}{/if}</span>
 		{/if}
 		{#if it.delGruppe}
 			<span class="dyn-badge" title="Variasjon (enten/eller) — tas bare med når gruppen «{it.delGruppe}» er valgt ved oppretting.">{@html mdi('source-branch', 12)} {it.delGruppe[0].toUpperCase() + it.delGruppe.slice(1)}</span>

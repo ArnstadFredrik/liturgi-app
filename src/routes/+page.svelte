@@ -414,4 +414,47 @@
 	</button>
 {/if}
 
+{#if !notatModus && mobil.er && !app.fullskjermRedigering}
+	<!-- Mobil-plan M2-runde: bunndok erstatter sidemenyen på mobil — hovedvalgene
+		som ikonknapper, undersidene (fanene) i et dropdown-lignende uttrekk. -->
+	<nav class="mobil-bunn" aria-label="Hovedmeny">
+		<button class:aktiv={app.visning === 'hjem'}
+			onclick={() => { app.current = null; app.kind = null; app.visning = 'hjem'; }}>
+			{@html mdi('home', 20)}<span>Hjem</span>
+		</button>
+		<button class:aktiv={app.visning === 'kirkeaar'}
+			onclick={() => { app.visning = 'kirkeaar'; }}>
+			{@html mdi('church', 20)}<span>Kirkeåret</span>
+		</button>
+		<button class:aktiv={app.visning === 'bibliotek'}
+			onclick={() => { app.visning = 'bibliotek'; }}>
+			{@html mdi('book-open-variant', 20)}<span>Bibliotek</span>
+		</button>
+		{#if app.current && modul.faner.length}
+			<details class="mobil-under">
+				<summary>
+					{@html mdi('tune', 20)}<span>Visninger</span>
+				</summary>
+				<div class="mobil-under-liste">
+					{#each modul.faner as f (f.id)}
+						<button class:aktiv={modul.aktiv === f.id}
+							onclick={(e) => { f.velg(); e.currentTarget.closest('details')?.removeAttribute('open'); }}>
+							{f.navn}
+						</button>
+					{/each}
+				</div>
+			</details>
+		{:else}
+			<button class:aktiv={app.visning === 'maler'}
+				onclick={() => { app.visning = 'maler'; }}>
+				{@html mdi('file-document-outline', 20)}<span>Maler</span>
+			</button>
+		{/if}
+		<button class:aktiv={app.visning === 'innstillinger'}
+			onclick={() => { app.visning = 'innstillinger'; }}>
+			{@html mdi('cog-outline', 20)}<span>Innst.</span>
+		</button>
+	</nav>
+{/if}
+
 <svelte:window onbeforeunload={(e) => { if (app.dirty && !notatModus) e.preventDefault(); }} onkeydown={globalTaster} />
