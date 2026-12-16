@@ -370,6 +370,8 @@
 		/* Nivå 1-3 i eksport-planen: Lagre flyttes til panelet, Sideoppsett/Typografi
 	/* dropApen: 'skermo' | 'skermvis' | 'side' | 'typo' | 'visning' | null. */
 	let dropApen = $state(null);
+	// runde 6-oppfolging: verktoylinjen kan kollapse (aapen på desktop som standard)
+	let eksFold = $state(typeof window !== 'undefined' && !window.matchMedia('(max-width: 640px)').matches);
 	function stengDrops(e) {
 		if (!dropApen) return;
 		if (e.target.closest?.('.eks-drop')) return;
@@ -1615,7 +1617,12 @@ function lagreMeny(e) {
 		<p class="eksport-ingress">Velg profil til høyre, juster leddene som skal med, og eksportér.</p>
 
 
-		<div class="eks-baand">
+		<details class="eks-baand-fold" bind:open={eksFold}>
+			<summary class="eks-fold-sum">
+				{@html mdi('tune', 14)} Verktøy
+				<span class="eks-fold-pil">{@html mdi(eksFold ? 'chevron-up' : 'chevron-down', 14)}</span>
+			</summary>
+			<div class="eks-baand">
 			<button class="eks-flere" title="Flere valg" onclick={(e) => eksMeny(e.clientX, e.clientY)}>{@html mdi('tune', 14)} Valg {@html mdi('chevron-down', 12)}</button>
 			{#if aktiv === 'Skjerm'}
 			<div class="eks-drop">
@@ -1695,7 +1702,8 @@ function lagreMeny(e) {
 				{/if}
 			</div>
 			{/if}
-		</div>
+			</div>
+		</details>
 		<div class="eksport-kolonner">
 			<div class="eksport-liste" use:lenket
 				style={mobil.er ? (app.mobilArk === 'eksoversikt' ? 'transform:translateY(0)' : 'transform:translateY(105%)') : ''}>

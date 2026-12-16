@@ -386,6 +386,13 @@ import { fly } from 'svelte/transition';
 	let fastPos = $state(null);
 	function oppdaterFastPos() {
 		if (flytendeVis || !rediger || !vert) { fastPos = null; return; }
+		if (fullskjerm) {
+			// runde 6-oppfolging: i fullscreen ligger verktøylinjen I FLYTEN
+			// rett under inline-hodet (sticky CSS) — ikke som fast overlay
+			// over teksten.
+			fastPos = null;
+			return;
+		}
 		try {
 			const boks = vert.getBoundingClientRect();
 			// tett luft: mål kortets faktiske høyde når det finnes (8 px luft),
@@ -589,6 +596,15 @@ import { fly } from 'svelte/transition';
 	.cmt-fastsone {
 		position: fixed;
 		z-index: 20;
+	}
+	/* runde 6-oppfolging: i fullscreen ligger verktøylinjen I FLYTEN under
+	   hodet (sticky i bokens scroll) — aldri som overlay over teksten */
+	.cmt-boks.fullskjerm .cmt-fastsone {
+		position: sticky;
+		top: 62px;
+		left: 0;
+		width: auto;
+		z-index: 6;
 	}
 	.cmt-fastsone :global(.cmt-verktoey) {
 		position: static;

@@ -8,6 +8,7 @@
 	import { kodeFor, lesKode, skrivKode, nesteKode } from '$lib/eksport-valg.js';
 	import { mdi } from '$lib/mdi.js';
 
+	let { faner = [], aktiv = '' } = $props();
 	const o = $derived(app.current);
 	const INNBYGGET = ['Prest', 'Medarbeider', 'Menighet', 'Skjerm'];
 	let egneProfiler = $state([]);
@@ -94,7 +95,10 @@
 </script>
 
 <div id="eksoversikt">
-	<ModulTopp tittel="Eksportoversikt" under>
+	<!-- runde 6-oppfolging: pill-fanene (modulens undersider) ligger her i
+		hodet — +page rendrer ikke egen ModulTopp for eksoversikt (dobbel
+		fast header skjulte pillene) -->
+	<ModulTopp tittel="Eksportoversikt" faner={faner} aktiv={aktiv} under>
 		<span class="eo-hint">Klikk = endre utvalg · høyreklikk = følg standard</span>
 		<label class="eo-avv"><input type="checkbox" bind:checked={avvik} /> Fremhev avvik</label>
 	</ModulTopp>

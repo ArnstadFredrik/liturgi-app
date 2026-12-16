@@ -97,7 +97,21 @@ const fm = await window.liturgi.dbGet('forbModul');
 	let forbJobber = $state(false);
 
 	onMount(async () => {
-		if (!isElectron) return;
+		if (!isElectron) {
+			// web (runde 6-oppfolging): redigeringsinnstillingene styres i
+			// Innstillinger og lagres i localStorage (CM6 PÅ som standard)
+			try {
+				const c6 = localStorage.getItem('liturgi-cm6-modus');
+				cm6Modus = app.cm6Modus = c6 == null ? true : c6 === '1';
+				const c6h = localStorage.getItem('liturgi-cm6-hybrid');
+				cm6Hybrid = app.cm6Hybrid = c6h === '1';
+				const vm = localStorage.getItem('liturgi-vim-modus');
+				vimModus = app.vimModus = vm == null ? true : vm === '1';
+				const vft = localStorage.getItem('liturgi-cm6-flytende');
+				cm6VerktoyFlytende = app.cm6VerktoyFlytende = vft === '1';
+			} catch { /* uten localStorage: app-standarder gjelder */ }
+			return;
+		}
 		const r = await window.liturgi.dbGet('prekenforberedelseMappe');
 		forbMappe = r?.ok ? (r.value ?? '') : '';
 				const vm = await window.liturgi.dbGet('vimModus');
@@ -116,29 +130,35 @@ let cm6Hybrid = $state(false);
 let vimModus = $state(true);
 let cm6VerktoyFlytende = $state(false);
 
+	/** Innstillinger lagres i db (Mac-appen) eller localStorage (web). */
+	function lagre(webNoekkel, dbNoekkel, verdi) {
+		if (isElectron) window.liturgi?.dbSet?.(dbNoekkel, verdi)?.catch?.(() => {});
+		else { try { localStorage.setItem(webNoekkel, verdi); } catch {} }
+	}
+
 	function settVim(v) {
 		vimModus = v;
 		app.vimModus = v;
-		window.liturgi.dbSet('vimModus', v ? '1' : '0').catch(() => {});
+		lagre('liturgi-vim-modus', 'vimModus', v ? '1' : '0');
 	}
 
 	function settCm6Modus(v) {
 		cm6Modus = v;
 		app.cm6Modus = v;
-		window.liturgi.dbSet('cm6Modus', v ? '1' : '0').catch(() => {});
+		lagre('liturgi-cm6-modus', 'cm6Modus', v ? '1' : '0');
 		if (!v && cm6Hybrid) settCm6Hybrid(false);
 	}
 
 	function settCm6Hybrid(v) {
 		cm6Hybrid = v;
 		app.cm6Hybrid = v;
-		window.liturgi.dbSet('cm6Hybrid', v ? '1' : '0').catch(() => {});
+		lagre('liturgi-cm6-hybrid', 'cm6Hybrid', v ? '1' : '0');
 	}
 
 	function settCm6VerktoyFlytende(v) {
 		cm6VerktoyFlytende = v;
 		app.cm6VerktoyFlytende = v;
-		window.liturgi.dbSet('cm6VerktoyFlytende', v ? '1' : '0').catch(() => {});
+		lagre('liturgi-cm6-flytende', 'cm6VerktoyFlytende', v ? '1' : '0');
 	}
 
 	function settForbModul(v) {
@@ -510,7 +530,9 @@ let cm6VerktoyFlytende = $state(false);
 	<div class="inn-seksjon">
 		<div class="inn-seksjon-tittel">Redigering <span class="inn-eks-merke">CM6-eksperiment</span></div>
 		<div class="inn-kort">
-			{#if isElectron}
+			{#if isElectron || true}
+				<!-- runde 6-oppfolging: også på web (CM6 er På som standard der,
+					ilkoblingen lagres i localStorage) -->
 				<div class="inn-rad">
 					<div class="inn-rad-tekst">
 						<div class="inn-rad-tittel">CM6 (ny redigeringsmotor) <span class="inn-eks-merke">Eksperimentell</span></div>

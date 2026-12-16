@@ -453,13 +453,14 @@
 			class:main-foelger={foelger} class:main-snap={snapFra !== null}
 			style={`--fulg: ${swipeFulg}px; --snap-fra: ${snapFra ?? 0}px`}
 			ontouchstart={mainTouchStart} ontouchmove={mainTouchMove} ontouchend={mainTouchEnd} ontouchcancel={mainTouchEnd}>
-		{#if modul}
+		{#if modul && app.visning !== 'eksoversikt'}
+			<!-- eksoversikt har eget hode (EksOversikt) med pillene inne -->
 			<ModulTopp tittel={modul.tittel} faner={fanerMedGlide(modul.faner)} aktiv={modul.aktiv} />
 		{/if}
 		{#if app.visning === 'eksport' && app.current}
 			{#if EksportKomp}<EksportKomp />{:else}<p class="muted">Laster eksportmodulen …</p>{/if}
 		{:else if app.visning === 'eksoversikt' && app.current}
-			<EksOversikt />
+			<EksOversikt faner={fanerMedGlide(modul.faner)} aktiv={modul.aktiv} />
 		{:else if app.visning === 'maldeler' && app.current && app.kind === 'template'}
 			<MalAlternativer />
 		{:else if app.visning === 'oversikt' && app.current}

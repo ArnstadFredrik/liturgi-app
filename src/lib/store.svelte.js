@@ -405,9 +405,13 @@ export function loadStore() {
 	// migrer eksisterende brukerdata til eksplisitte rollemarkører
 	for (const t of app.templates) for (const sec of (t.sections ?? [])) for (const it of (sec?.items ?? [])) migrateItem(it);
 	for (const s of app.services) for (const sec of (s.sections ?? [])) for (const it of (sec?.items ?? [])) migrateItem(it);
-	// runde 6 punkt 13/14 (web): CM6-redigering PÅ (ingen tekniske hindringer);
-	// prekenforberedelse AV (modulen krever Mac-appens mapper/filer).
-	app.cm6Modus = true;
+	// runde 6 punkt 13/14 (web): CM6-redigering PÅ som standard (ingen
+	// tekniske hindringer) — men Innstillinger kan styre det selv (lagres i
+	// localStorage); prekenforberedelse AV (modulen krever Mac-appens filer).
+	try {
+		const c6 = localStorage.getItem('liturgi-cm6-modus');
+		app.cm6Modus = c6 == null ? true : c6 === '1';
+	} catch { app.cm6Modus = true; }
 	app.forbModul = false;
 	persist();
 }
