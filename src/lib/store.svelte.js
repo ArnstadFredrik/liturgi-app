@@ -375,21 +375,31 @@ export function loadStore() {
 		return true;
 	});
 	for (const bt of BUILTIN_TEMPLATES) {
-		const stored = app.templates.find((t) => t.builtinKey === bt.builtinKey);
+		// runde 6 punkt 11: match på seed-ID (ikke builtinKey — builtin-malene
+		// har ingen, og undefined === undefined traff første vilkårlige mal:
+		// alle 8 ble bakt ned i én med feil innhold)
+		const stored = app.templates.find((t) => t.id === bt.id);
+		// samme original-avgrensning som Electron-seedingen (hovedgudstjenesten
+		// og gravferdsordningen er originaler uten erOriginal-flagg i seed)
+		const erOrig = bt.erOriginal || /hovedgudstjeneste|gravferd/i.test(bt.name);
 		if (!stored) {
 			const copy = JSON.parse(JSON.stringify(bt));
+			copy.erOriginal = erOrig;
 			for (const sec of (copy.sections ?? [])) for (const it of (sec?.items ?? [])) migrateItem(it);
 			app.templates.push(copy);
-		} else if (JSON.stringify(stored.sections) !== JSON.stringify(bt.sections)) {
-			// innebygd mal er oppdatert – erstatt strukturen (navn og egne maler røres ikke)
-			stored.sections = JSON.parse(JSON.stringify(bt.sections));
-		}
-		if (!isElectron && (stored.name !== bt.name || stored.erOriginal !== bt.erOriginal)) {
-			// web (runde 6 punkt 11): gamle localStorage-kopier kan ha feil navn/
-			// innhold fra vanilla-versjonen — innebygde maler resettes fullt ut.
-			stored.name = bt.name;
-			stored.sections = JSON.parse(JSON.stringify(bt.sections));
-			stored.erOriginal = bt.erOriginal;
+		} else {
+			if (JSON.stringify(stored.sections) !== JSON.stringify(bt.sections)) {
+				// innebygd mal er oppdatert – erstatt strukturen (navn og egne maler røres ikke)
+				stored.sections = JSON.parse(JSON.stringify(bt.sections));
+			}
+			if (!isElectron && (stored.name !== bt.name || stored.erOriginal !== bt.erOriginal)) {
+				// web (runde 6 punkt 11): gamle localStorage-kopier kan ha feil navn/
+				// innhold fra vanilla-versjonen — innebygde maler resettes fullt ut.
+				// (Inni else-greinen: nypushede kopier er allerede rene fra seed.)
+				stored.name = bt.name;
+				stored.sections = JSON.parse(JSON.stringify(bt.sections));
+				stored.erOriginal = erOrig;
+			}
 		}
 	}
 	// migrer eksisterende brukerdata til eksplisitte rollemarkører
