@@ -153,6 +153,20 @@
 			felt: !!e.target.closest('input, textarea, select, .cm-editor, [contenteditable], .mobil-ark, #toc-side')
 		};
 	}
+	// glide-animasjon også ved pill-velg (retning = faneindeks-forskjell)
+	function fanerMedGlide(faner) {
+		return faner.map((f, i) => ({
+			...f,
+			velg: () => {
+				const aktivIdx = faner.findIndex((x) => x.id === modul.aktiv);
+				if (aktivIdx >= 0 && i !== aktivIdx) {
+					glideRetning = i > aktivIdx ? 'neste' : 'forrige';
+					setTimeout(() => (glideRetning = ''), 260);
+				}
+				f.velg();
+			}
+		}));
+	}
 	function mainTouchEnd(e) {
 		const st = swipeStart;
 		swipeStart = null;
@@ -387,7 +401,7 @@
 	{/if}
 	<main id="main" bind:this={mainEl} class:main-glide-neste={glideRetning === "neste"} class:main-glide-forrige={glideRetning === "forrige"} ontouchstart={mainTouchStart} ontouchend={mainTouchEnd}>
 		{#if modul}
-			<ModulTopp tittel={modul.tittel} faner={modul.faner} aktiv={modul.aktiv} />
+			<ModulTopp tittel={modul.tittel} faner={fanerMedGlide(modul.faner)} aktiv={modul.aktiv} />
 		{/if}
 		{#if app.visning === 'eksport' && app.current}
 			{#if EksportKomp}<EksportKomp />{:else}<p class="muted">Laster eksportmodulen …</p>{/if}

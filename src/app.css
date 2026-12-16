@@ -2760,12 +2760,33 @@ sub { font-size: 0.75em; }
 		font-size: 11.5px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase;
 		color: var(--muted);
 	}
+
+	/* pill-navigasjon over undersidene (runde 6-oppfølging): glidende
+		indikator som morfer mellom valgene */
+	.pill-nav {
+		position: relative; display: flex; gap: 2px; padding: 3px;
+		background: var(--panel2, #f6f1e7); border: 1px solid var(--border);
+		border-radius: 999px; overflow-x: auto; scrollbar-width: none;
+	}
+	.pill-nav::-webkit-scrollbar { display: none; }
+	.pill-ind {
+		position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 999px;
+		background: color-mix(in srgb, var(--accent, #c0392b) 16%, transparent);
+		transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+	.pill {
+		position: relative; z-index: 1; flex: 0 0 auto; display: inline-flex; align-items: center;
+		padding: 5px 11px; border: 0; border-radius: 999px; background: none;
+		font: inherit; font-size: 12.5px; color: var(--muted, #6b5d4f);
+		min-height: 30px; white-space: nowrap;
+	}
+	.pill-aktiv { color: var(--accent, #c0392b); font-weight: 600; }
 	/* runde 6 punkt 4: swipe mellom undersider — kort gli-inn (snap-følelse),
 		innholdet byttes når swipen er utløst, ikke under bevegelsen */
-	@keyframes main-glide-neste { from { transform: translateX(26px); opacity: 0.4; } to { transform: none; opacity: 1; } }
-	@keyframes main-glide-forrige { from { transform: translateX(-26px); opacity: 0.4; } to { transform: none; opacity: 1; } }
-	#main.main-glide-neste > :first-child { animation: main-glide-neste 0.22s ease-out; }
-	#main.main-glide-forrige > :first-child { animation: main-glide-forrige 0.22s ease-out; }
+	@keyframes main-glide-neste { from { transform: translateX(46px); opacity: 0; } to { transform: none; opacity: 1; } }
+	@keyframes main-glide-forrige { from { transform: translateX(-46px); opacity: 0; } to { transform: none; opacity: 1; } }
+	#main.main-glide-neste > :first-child { animation: main-glide-neste 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
+	#main.main-glide-forrige > :first-child { animation: main-glide-forrige 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
 	/* runde 6 punkt 2: begge hjørne-knappene (venstre/ høyre sidemeny) er
 		borte på mobil — menyene åpnes fra bunnmenyen (Innhold/Dokumenter) */
 	#sidebar, .sidebar-toggle, .toc-toggle { display: none !important; }
@@ -2844,9 +2865,9 @@ sub { font-size: 0.75em; }
 	}
 	.m-velg-drop-panel .m-velg-rad { width: 100%; text-align: left; }
 
-	/* punkt 6 (21.12): underside-navigasjonen i headeren er borte på mobil
-		(bunndokkens Visninger-uttrekk dekker den) */
-	.modul-topp .mod-faner { display: none; }
+	/* runde 6-oppfølging: fanelinjen er TILBAKE på mobil — nå som kompakt
+		pill-navigasjon med glidende indikator (Modulfaner.svelte har egen
+		mobil-grein); Visninger-uttrekket i bunndokkken består ved siden av */
 	/* punkt 5 (21.12): mindre luft utenfor hovedinnholdet */
 	#main { padding-left: 8px; padding-right: 8px; }
 	#eksport-side { margin: 8px 8px 0; }
