@@ -12,6 +12,19 @@
 	import { cubicOut } from 'svelte/easing';
 
 	let aapen = $state(false);
+	/** Fase 5 (animasjoner-planen): stagger KUN i et kort vindu etter åpning
+	 *  av paletten — aldri ved filtrering (oninput dreper den straks) eller
+	 *  gaaInn. */
+	let staggerNaa = $state(false);
+	let staggerKlokke;
+	const staggerFly = (i) => staggerNaa
+		? { y: 6, delay: Math.min(i, 12) * 35, duration: 150, easing: cubicOut }
+		: { duration: 0 };
+	function skruStagger() {
+		staggerNaa = true;
+		clearTimeout(staggerKlokke);
+		staggerKlokke = setTimeout(() => (staggerNaa = false), 600);
+	}
 	let q = $state('');
 	let valgt = $state(0);
 	let inputEl = $state(null);
@@ -283,6 +296,7 @@
 		q = '';
 		stak = [];
 		valgt = 0;
+		skruStagger();
 		fokuserPalett();
 	}
 	function lukk() { aapen = false; stak = []; }
@@ -321,6 +335,7 @@
 		q = typeof det === 'string' ? det : '';
 		stak = [];
 		valgt = 0;
+		skruStagger();
 		fokuserPalett();
 	}
 
@@ -384,7 +399,7 @@
 				bind:value={q}
 				class="kp-sok"
 				placeholder={stak.length ? 'Søk i «' + stak[stak.length - 1].navn.replace(/ …$/, '') + '» …' : 'Søk i menyene …'}
-				oninput={() => (valgt = 0)}
+				oninput={() => { valgt = 0; staggerNaa = false; clearTimeout(staggerKlokke); }}
 			/>
 			<div class="kp-liste">
 				{#if filtrert.length === 0}
@@ -397,6 +412,7 @@
 						<div
 							role="button" tabindex="-1"
 							class="kp-rad" class:sel={i === valgt} class:av={!ok} class:fare={k.fare} class:underm={!!k.under}
+							in:fly={staggerFly(i)}
 							onclick={() => { if (!ok) return; if (k.under) { gaaInn(k); return; } lukk(); k.kjor(); }}
 							onmousemove={() => (valgt = i)}
 						>

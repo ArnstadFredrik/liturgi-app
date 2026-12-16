@@ -6,6 +6,8 @@
 	import EditableText from '$lib/EditableText.svelte';
 	import { mdi } from '$lib/mdi.js';
 	import Maler from './Maler.svelte';
+	import { fly } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
 
 	const isElectron = typeof window !== 'undefined' && !!window.liturgi?.isElectron;
 
@@ -229,7 +231,7 @@ function grupperEtterLedd(rader) {
 		<p class="maler-ingress">Biblioteket gjelder kun Mac-appen (SQLite).</p>
 	{:else}
 		<div id="biblio-kolonner">
-			<div id="biblio-liste">
+			<div id="biblio-liste" in:fly={{ y: 8, duration: 200, easing: cubicOut }}>
 				{#if visEtterType}
 					{#each mapper as [kat, rader] (kat)}
 						<div class="biblio-mappe">
