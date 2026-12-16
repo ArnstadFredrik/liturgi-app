@@ -253,3 +253,14 @@ test('medieEndelse: endelsen fra filnavnet (små bokstaver)', () => {
 	assert.equal(medieEndelse({ fil: 'Film.MOV' }), 'mov');
 	assert.equal(medieEndelse({ fil: 'ingen' }), '');
 });
+
+test('vedlegg: notater per side (sideNotater) — per-side entries f\u00e5r sitt notat', () => {
+	const v = { id: 'v1', navn: 'Skannet pdf', fil: 'skann.pdf', type: 'pdf', maal: 'skjerm', notat: 'Felles notat', sideNotater: { 2: 'Notat kun til side 2' }, sider: [] };
+	const plan = byggSlidePlan(TREKK([v]), { tomSlideModus: 'av', tekstSkala: 1, vedleggData: { 'skann.pdf': { sider: ['d1', 'd2', 'd3'] } } });
+	const ved = plan.filter((s) => s.vedlegg && s.vedlegg.fil === 'skann.pdf');
+	assert.equal(ved.length, 3);
+	assert.equal(ved[0].notat, 'Felles notat', 'side 1 fallback til vedleggets notat');
+	assert.equal(ved[1].notat, 'Notat kun til side 2', 'side 2 har eget notat');
+	assert.equal(ved[2].notat, 'Felles notat', 'side 3 fallback');
+	assert.equal(ved[1].side, 2);
+});

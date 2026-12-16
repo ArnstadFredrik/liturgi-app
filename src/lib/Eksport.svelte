@@ -911,17 +911,20 @@ function lagreMeny(e) {
 				if (s.side != null && sider?.length) {
 					// KRAV 16.12: planen har allerede delt opp per side — én slide
 					// per entry, ellers dobbelt-ekspanderes vedlegget
-					push([], false, false, ved.notat ?? '', forstILeddet ? s.nokkel : '', forstILeddet);
+					// KRAV 21.12: notater per vedleggsside (sideNotater[sideNr])
+					push([], false, false, (ved.sideNotater?.[s.side]) ?? ved.notat ?? '', forstILeddet ? s.nokkel : '', forstILeddet);
 					const sl = slides[slides.length - 1];
 					sl.vedlegg = { ...ved, bildeUrl: sider[s.side - 1], side: s.side, siderTotal: s.siderTotal ?? sider.length };
+					sl.vedleggSlot = { ved: s.ved, side: s.side, nokkel: s.nokkel };
 					forrNokkel = s.nokkel;
 					return;
 				}
 				if (sider?.length) {
 					sider.forEach((url, di) => {
-						push([], false, false, ved.notat ?? '', forstILeddet && di === 0 ? s.nokkel : '', forstILeddet && di === 0);
+						push([], false, false, (ved.sideNotater?.[di + 1]) ?? ved.notat ?? '', forstILeddet && di === 0 ? s.nokkel : '', forstILeddet && di === 0);
 						const sl = slides[slides.length - 1];
 						sl.vedlegg = { ...ved, bildeUrl: url, side: di + 1, siderTotal: sider.length };
+						sl.vedleggSlot = { ved: s.ved, side: di + 1, nokkel: s.nokkel };
 					});
 					forrNokkel = s.nokkel;
 					return;
@@ -930,6 +933,7 @@ function lagreMeny(e) {
 				const sl = slides[slides.length - 1];
 				const medieIkon = ved.type === 'video' ? 'movie-open-outline' : ved.type === 'lyd' ? 'music-box-outline' : null;
 				sl.vedlegg = { ...ved, medieIkon, bildeUrl: typeof d === 'string' ? d : (d?.url ?? null) };
+				sl.vedleggSlot = { ved: s.ved, side: 0, nokkel: s.nokkel };
 				forrNokkel = s.nokkel;
 				return;
 			}
@@ -1099,6 +1103,23 @@ function lagreMeny(e) {
 
 	/** Lagre egendefinert slidenotat på leddet (brukes av notatvisningens notatfelt). */
 	function settSlideNotat(slide, v) {
+		// KRAV 21.12: vedleggsslides lagrer per side (sideNotater[sideNr]);
+		// side 0 = enkeltvedlegg (video/lyd) — hele vedleggets notat.
+		const vs = slide.vedleggSlot;
+		if (vs && o) {
+			const mm = /^(\d+):(\d+)$/.exec(vs.nokkel ?? '');
+			const it = mm ? o.sections?.[+mm[1]]?.items?.[+mm[2]] : null;
+			const ved = it?.vedlegg?.[vs.ved];
+			if (!ved) return;
+			if (vs.side === 0) ved.notat = v;
+			else {
+				ved.sideNotater ??= {};
+				if (v) ved.sideNotater[vs.side] = v;
+				else delete ved.sideNotater[vs.side];
+			}
+			markDirty();
+			return;
+		}
 		const m = /^(\d+):(\d+)$/.exec(slide.notatSlot ?? '');
 		if (!m || !o) return;
 		const it = o.sections?.[+m[1]]?.items?.[+m[2]];
@@ -1871,7 +1892,7 @@ function lagreMeny(e) {
 								<span class="ppt-side-nr">{si + 1}</span>
 							</div>
 							{#if visNotater}
-								<textarea class="ppt-notat-felt" placeholder={slide.notatSlot ? 'Notat …' : 'Knyttes til leddet'} readonly={!slide.notatSlot}
+								<textarea class="ppt-notat-felt" placeholder={slide.notatSlot ? 'Notat …' : 'Knyttes til leddet'} readonly={!slide.notatSlot && !slide.vedleggSlot}
 									value={slide.notat} oninput={(e) => settSlideNotat(slide, e.currentTarget.value)}></textarea>
 							{/if}
 						</div>

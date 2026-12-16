@@ -497,7 +497,7 @@ export async function exportWord(svc, showInstr, filnavn, valg = {}, tilDisk = f
 				})));
 				paras.push(new Paragraph({
 					alignment: AlignmentType.CENTER,
-					children: [new TextRun({ text: 'Bilde: ' + (p.vedlegg.navn ?? p.vedlegg.fil) + (p.vedlegg.notat ? ' — ' + p.vedlegg.notat : ''), italics: true, color: GRAY, size: Math.round(18 * WF('tekst')), font: SERIF })],
+					children: [new TextRun({ text: 'Bilde: ' + (p.vedlegg.navn ?? p.vedlegg.fil) + ((p.notat || p.vedlegg.notat) ? ' — ' + (p.notat || p.vedlegg.notat) : ''), italics: true, color: GRAY, size: Math.round(18 * WF('tekst')), font: SERIF })],
 					spacing: { after: Math.round(3 * MM) }
 				}));
 			} else {
@@ -1053,7 +1053,7 @@ export function byggSlidePlan(svc, valg = {}) {
 			const sider = (v.type === 'pdf' || /\.(pdf|pptx|ppt|odp)$/i.test(v.fil ?? ''))
 				? valg.vedleggData?.[v.fil]?.sider : null;
 			if (sider?.length) {
-				sider.forEach((_, di) => legg({ big: false, blank: false, vedlegg: v, side: di + 1, siderTotal: sider.length, ved: xi, nokkel, segs: [], notat: v.notat ?? '' }));
+				sider.forEach((_, di) => legg({ big: false, blank: false, vedlegg: v, side: di + 1, siderTotal: sider.length, ved: xi, nokkel, segs: [], notat: (v.sideNotater?.[di + 1]) ?? v.notat ?? '' }));
 			} else {
 				// nokkel med: vedleggsslides fører til leddets lysbildetall i manuset
 				legg({ big: false, blank: false, vedlegg: v, ved: xi, nokkel, segs: [], notat: v.notat ?? '' });
@@ -1453,7 +1453,9 @@ export async function exportPptx(svc, valg = {}, tilDisk = false) {
 	const addVedleggSlide = async (v, side = null) => {
 		const sl = pptx.addSlide();
 		sl.background = { color: fBakgrunn };
-		if (v.notat) sl.addNotes(String(v.notat));
+		// KRAV 21.12: notater per vedleggsside (sideNotater[sideNr]) — v.notat er felles-fallback
+		const notat0 = (side != null ? v.sideNotater?.[side] : v.sideNotater?.[1]) ?? v.notat;
+		if (notat0) sl.addNotes(String(notat0));
 		const plassholder = () => sl.addText([
 			{ text: String(v.navn ?? 'Vedlegg'), options: { bold: true, fontSize: Math.round(tekstStorrelse * 0.8), color: fTekst, breakLine: true } },
 			{ text: v.notat ?? '', options: { fontSize: Math.round(tekstStorrelse * 0.55), color: fGraa } }
@@ -1505,7 +1507,7 @@ export async function exportPptx(svc, valg = {}, tilDisk = false) {
 				return;
 			}
 			urler.forEach((d, di) => {
-				const maal = di === 0 ? sl : ((() => { const s2 = pptx.addSlide(); s2.background = { color: fBakgrunn }; if (v.notat) s2.addNotes(String(v.notat)); return s2; })());
+				const maal = di === 0 ? sl : ((() => { const s2 = pptx.addSlide(); s2.background = { color: fBakgrunn }; const n = v.sideNotater?.[di + 1] ?? v.notat; if (n) s2.addNotes(String(n)); return s2; })());
 				maal.addImage({ data: d, x: 0, y: 0, w: 10, h: 5.625, sizing: { type: 'contain', x: 0, y: 0, w: 10, h: 5.625 } });
 			});
 			if (!urler.length) throw new Error('ingen sider');
@@ -1520,7 +1522,7 @@ export async function exportPptx(svc, valg = {}, tilDisk = false) {
 					return;
 				}
 				urler.forEach((d, di) => {
-					const maal = di === 0 ? sl : ((() => { const s2 = pptx.addSlide(); s2.background = { color: fBakgrunn }; if (v.notat) s2.addNotes(String(v.notat)); return s2; })());
+					const maal = di === 0 ? sl : ((() => { const s2 = pptx.addSlide(); s2.background = { color: fBakgrunn }; const n = v.sideNotater?.[di + 1] ?? v.notat; if (n) s2.addNotes(String(n)); return s2; })());
 					maal.addImage({ data: d, x: 0, y: 0, w: 10, h: 5.625, sizing: { type: 'contain', x: 0, y: 0, w: 10, h: 5.625 } });
 				});
 				if (!urler.length) throw new Error('ingen matcher sider');
