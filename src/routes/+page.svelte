@@ -2,7 +2,7 @@
 	import Sidebar from '$lib/Sidebar.svelte';
 	import Modulfaner from '$lib/Modulfaner.svelte';
 	import ModulTopp from '$lib/ModulTopp.svelte';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { app, veksleSidebar, veksleToc, loadStore, huskFane, dokNoekkel, markDirty } from '$lib/store.svelte.js';
 	import NotatSkjerm from '$lib/NotatSkjerm.svelte';
@@ -39,12 +39,18 @@
 	}
 	import Kirkeaar from '$lib/Kirkeaar.svelte';
 
-	/** P5/840: i sm vinduer gr sidemenyen til uttrekk og starter lukket;
-	 *  brukeren kan pne den samme knappen (veksleSidebar). */
+	/** P5/840: i små vinduer går sidemenyen til uttrekk og starter lukket;
+	 *  brukeren kan åpne den samme knappen (veksleSidebar). NB: app.sidebarSkjult
+	 *  leses i untrack — var den en effekt-avhengighet, re-kjørte effekten ved
+	 *  hvert knappeklikk og tvang sidebarSkjult tilbake til true (knappen virket
+	 *  aldri i smalt vindu — feilrapport 21.12). */
 	let smalVindu = $state(false);
 	$effect(() => {
 		const mq = window.matchMedia('(max-width: 840px)');
-		const synk = () => { smalVindu = mq.matches; if (mq.matches && app.sidebarSkjult !== true) app.sidebarSkjult = true; };
+		const synk = () => {
+			smalVindu = mq.matches;
+			if (mq.matches) untrack(() => { if (app.sidebarSkjult !== true) app.sidebarSkjult = true; });
+		};
 		synk();
 		mq.addEventListener('change', synk);
 		return () => mq.removeEventListener('change', synk);
