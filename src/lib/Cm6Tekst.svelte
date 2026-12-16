@@ -440,6 +440,7 @@ import { fly } from 'svelte/transition';
 
 <!-- KRAV 13.12 (nr 3): SAMME element gjenbrukes for visning OG redigering —
      ingen ny ramme/ny padding ved aktiv/deaktiv, teksten står helt stille -->
+	<!-- svelte-ignore a11y_no_static_element_interactions --><!-- klikk-vert for HELE leddet (starter redigering); tastaturbrukere kommer inn via Tab-innholdet og redigeringsfeltets egen fokus-håndtering -->
 <div class="{cls} cmt-boks" class:redigerer={rediger}
 	bind:this={vert}
 	onclick={(e) => { if (!rediger) { klikkPos = { x: e.clientX, y: e.clientY }; start(); } }}
@@ -477,7 +478,8 @@ import { fly } from 'svelte/transition';
 			{/if}
 		{/if}
 		{#if ryddFunn}
-			<div class="cmt-rydd" role="dialog" aria-label="Rydd markører" onclick={(e) => e.stopPropagation()}>
+			<!-- svelte-ignore a11y_click_events_have_key_events --><!-- onclick er bare boblestans for dialogens innhold, ikke en interaksjon -->
+			<div class="cmt-rydd" role="dialog" tabindex="-1" aria-label="Rydd markører" onclick={(e) => e.stopPropagation()}>
 				<div class="cmt-rydd-tittel">Rydd markører — {ryddFunn.length} funn</div>
 				{#each ryddFunn as f (f.fra)}
 					<label class="cmt-rydd-rad">

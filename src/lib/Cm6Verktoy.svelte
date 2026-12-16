@@ -12,7 +12,8 @@
 	function stansBobling(e) { e.stopPropagation(); }
 </script>
 
-<div class="cmt-verktoey" class:flyt role="toolbar" onclick={stansBobling} onmousedown={stansBobling}>
+	<!-- svelte-ignore a11y_click_events_have_key_events --><!-- onclick/onmousedown stanser bare bobling ved dra/markering i boksen; knappene er selv tabbable -->
+<div class="cmt-verktoey" class:flyt role="toolbar" tabindex="-1" onclick={stansBobling} onmousedown={stansBobling}>
 	{#each knapper as k (k.id)}
 		<button
 			class="cmt-b {k.ettet ? 'cmt-b-ok' : 'cmt-b-b'}"
