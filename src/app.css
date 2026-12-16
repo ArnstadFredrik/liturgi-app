@@ -31,6 +31,12 @@
 	--fs-md: 14px;
 	--fs-sm: 13px;
 	--fs-xs: 12.5px;           /* minste UI-tekst: aldri under dette */
+	/* Motion-tokens (docs/animasjoner-plan.md fase 1) — like i begge temaer */
+	--dur-in: 180ms;           /* inngang: ease-out, 150–250 ms */
+	--dur-out: 130ms;          /* utgang: ~30 % raskere enn inn */
+	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+	--ease-spring: cubic-bezier(0.34, 1.4, 0.5, 1);  /* fjær — brytere/piller */
+	--ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);    /* iOS-sheet-kurven (mobil-ark) */
 	color-scheme: dark;
 }
 [data-theme='light'] {
@@ -3025,4 +3031,31 @@ sub { font-size: 0.75em; }
 		flex: 0 0 auto;
 	}
 	.item-fler:hover { background: var(--hoyre, var(--hover)); color: var(--text); }
+}
+
+/* ================================================================
+   Fase 1 (docs/animasjoner-plan.md): global reduced-motion-fallback.
+   Store bevegelser (glid/flip/sheet/stagger/exit) står stille; farge-
+   og fade-overganger blir øyeblikkelige. Lasteindikatorer (ren
+   rotasjon i loop, ingen reise) unntas.
+   ================================================================ */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+	.salme-spinner,
+	.salme-hent:disabled svg,
+	.sal-hent-alle:disabled svg,
+	.sal-hent-rad.venter svg,
+	.insp-ved-overforing svg,
+	.ka-spinner,
+	.tekstcache-spinner {
+		animation-duration: 0.9s !important;
+		animation-iteration-count: infinite !important;
+	}
 }
