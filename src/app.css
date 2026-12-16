@@ -1470,7 +1470,20 @@ textarea {
 .ctx-item.ctx-sub { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .ctx-item.ctx-sub .ctx-pil { font-size: 11.5px; opacity: 0.6; display: inline-block; transition: transform 0.16s ease; }
 .ctx-item.ctx-sub .ctx-pil.ctx-pil-apen { transform: rotate(90deg); }
-.ctx-submenu { margin: 2px 0 4px 14px; padding-left: 6px; border-left: 2px solid var(--border); display: flex; flex-direction: column; }
+/* utfoldet undermeny (mobil): samme font/stil som resten av kontekstmenyen */
+.ctx-submenu {
+	margin: 1px 0 3px 10px; padding: 2px 0 2px 8px;
+	border-left: 2px solid var(--accent-dim, #c0392b33);
+	display: flex; flex-direction: column; gap: 1px;
+	animation: ctx-sub-in 0.16s ease-out;
+}
+@keyframes ctx-sub-in { from { opacity: 0; transform: translateY(-3px); } }
+.ctx-submenu .ctx-item {
+	font: inherit; /* rå button arver ellers systemfont, ikke appens */
+	padding: 6px 10px 6px 12px; font-size: 12.5px;
+}
+.ctx-submenu .ctx-item:not(:disabled):hover { background: var(--accent-dim); }
+.ctx-submenu .ctx-item:disabled { color: var(--muted); opacity: 0.5; cursor: default; }
 .ctx-sep { height: 1px; background: var(--border); margin: 4px 6px; }
 
 /* bibliotek-søk i modal */
