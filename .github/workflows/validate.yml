@@ -5,6 +5,12 @@ on:
     branches: [main]
   pull_request:
 
+# raske pushes etter hverandre: kanseller den gamle run-en i stedet for å
+# la macos-latest-jobben henge i runner-køen og ende som «cancelled»
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     strategy:
