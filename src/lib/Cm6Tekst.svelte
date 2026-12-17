@@ -233,8 +233,11 @@ import { fly } from 'svelte/transition';
 				// (ikke hele linjen) — da er neste cmd+i/cmd+b en ny toggle
 				nySel = mdSel != null ? mdSel : { s, ev };
 			}
-		} else if (cmd === 'rolle') {
-			// ny prefiks overtar gamle (editableTekst-mønsteret)
+		} else if (cmd === 'liste') {
+			// punktliste ('- tekst'): prefiks-toggle overtar gamle prefikser.
+			// NB: denne greinen var feilmerket 'rolle' — den skygget den ekte
+			// rolle-greinen under (rolleMarkering), så markering + rolle-knapp
+			// ga et listepunkt i stedet for rolle.
 			const PREF = /^(BIBELREF \| |FOTNOTE \| |@(?:COPYRIGHT|copyright|c)\b ?\|? ?|@NOTAT ?|- |)/;
 			const ren = linje.replace(PREF, '');
 			ny = v.slice(0, linjeStart) + (linje.startsWith('- ') ? '' : '- ') + ren + v.slice(linjeSlutt);
