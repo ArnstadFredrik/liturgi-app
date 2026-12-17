@@ -221,7 +221,7 @@ Med «Lysbildemanus» påslått eksporteres samtidig en Medarbeider-utskrift med
 
 Innstillinger (⌘,) samler:
 
-- **Versjon og byggnr** – «Versjon 0.0.4 · bygg YYYYMMDD.HHMM».
+- **Versjon og byggnr** – «Versjon 0.0.4 · bygg YYYYMMDD.HHMM». Under versjonslinjen sjekker appen automatisk mot GitHub-releasene (cachet i 6 timer): «Ny versjon tilgjengelig: vX» med lenke til utgivelsen, eller «Appen er oppdatert». Sjekken ser kun på versjonsnummeret — byggnummeret i lokale bygg er irrelevante. «Sjekk igjen» tvinger frem en fersk sjekk.
 - **Appinnstillinger** – maalformer, visninger, hentede teksters cache og påloggingsopplysninger for bibel.no/salme.no (lagres lokalt).
 - **Brukerhåndbok** – åpner denne håndboken i appen (også i menylinjen under «Hjelp»).
 

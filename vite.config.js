@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
@@ -30,6 +31,11 @@ const SKJEME_BIB = {
 	'pdfjs-dist/pdf.worker': 'pdfjs-dist/pdf.worker',
 };
 
+// app-versjonen (package.json) til å være tilgjengelig i renderer-en
+// (__APP_VERSJON__) — oppdateringssjekken mot GitHub-releasene sammenligner
+// mot denne, og nettvisningen viser den i Innstillinger.
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+
 export default defineConfig({
 	plugins: [sveltekit(), bibelProxy()],
 	// Bygg-advarselen "chunk over 500 kB" eksportbibliotekene pt langt ned i
@@ -52,6 +58,7 @@ export default defineConfig({
 	// (VITE_DEV_MODE=1). Publiserte bygg (npm run build / app:mac / CI) har den aldri,
 	// så dev-verktøyene (f.eks. malverktøyet) tree-shakes ut av produksjonsbyggget.
 	define: {
-		__DEV_MODE__: JSON.stringify(process.env.VITE_DEV_MODE === '1')
+		__DEV_MODE__: JSON.stringify(process.env.VITE_DEV_MODE === '1'),
+		__APP_VERSJON__: JSON.stringify(pkg.version)
 	}
 });

@@ -4,6 +4,7 @@
 	import { valgModal, confirmBox } from '$lib/modal.svelte.js';
 	import { app } from '$lib/store.svelte.js';
 	import { mdi } from '$lib/mdi.js';
+	import { APP_VERSJON, sjekkOppdatering } from '$lib/oppdatering.js';
 	import { lesForbFiler, normaliserForbFiler } from '$lib/forb-filer.js';
 	import { FORB_STANDARD_MALER, FORB_KONTEKST_SAMPLE, byggForbKontekst, renderForbMal, migrerForbMal, forbEkstern } from '$lib/forb-maler.js';
 	import { kirkeaarDager, lesTeksterCache, hentTekster, forbRekkeForDag } from '$lib/kirkeaar.js';
@@ -24,6 +25,9 @@
 	let forbRediger = $state(false); // modulen i sidemenyen (redigeringsmodulen)
 	let versjon = $state(''); // $state: onMount-oppdateringen må trigge re-render (runes-modus)
 	let bygg = $state('');
+	// runde 6-oppfølging: oppdateringssjekk mot GitHub-releasene
+	let oppSjekk = $state(null); // { ok, feil, sisteVersjon, nyVersjon, url }
+	let oppSjekker = $state(false);
 
 	onMount(async () => {
 		if (!isElectron) return;
@@ -42,6 +46,15 @@ const fm = await window.liturgi.dbGet('forbModul');
 		const info = await window.liturgi.appInfo?.();
 		if (info) { versjon = info.versjon; bygg = info.bygg; }
 	});
+	// web: ingen appInfo-IPC — versjonen injiseres av vite (__APP_VERSJON__)
+	if (!isElectron) versjon = APP_VERSJON;
+	oppsjekkOppdatering();
+
+	async function oppsjekkOppdatering(makt = false) {
+		oppSjekker = true;
+		oppSjekk = await sjekkOppdatering(makt);
+		oppSjekker = false;
+	}
 
 	async function byggPåNytt() {
 		jobber = true;
@@ -411,6 +424,24 @@ let cm6VerktoyFlytende = $state(false);
 <div id="innstillinger" class:inn-mal-side={app.innFane === 'prekenforberedelse' && !!forbMalRedigerer}>
 	{#if versjon}
 		<p class="inn-versjon">Versjon {versjon}{bygg ? ` · bygg ${bygg}` : ''}</p>
+	{/if}
+	{#if oppSjekk}
+		<!-- runde 6-oppfølging: oppdateringssjekk mot GitHub-releasene -->
+		<p class="inn-oppdatering">
+			{#if oppSjekk.ok}
+				{#if oppSjekk.nyVersjon}
+					<span class="inn-opp-ny">Ny versjon tilgjengelig: v{oppSjekk.nyVersjon}</span>
+					<a class="inn-opp-lenke" href={oppSjekk.url} target="_blank" rel="noopener noreferrer">Åpne utgivelsen {@html mdi('link-variant', 13)}</a>
+				{:else}
+					<span class="inn-opp-ok">Appen er oppdatert</span>
+				{/if}
+			{:else}
+				<span class="inn-opp-feil">{oppSjekk.feil ?? 'Klarte ikke sjekke'}</span>
+			{/if}
+			<button type="button" class="inn-opp-sjekk" disabled={oppSjekker} onclick={() => oppsjekkOppdatering(true)}>
+				{@html mdi(oppSjekker ? 'loading' : 'refresh', 13)} {oppSjekker ? 'Sjekker …' : 'Sjekk igjen'}
+			</button>
+		</p>
 	{/if}
 
 	{#if app.innFane === 'generelt'}
