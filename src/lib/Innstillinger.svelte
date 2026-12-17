@@ -14,6 +14,7 @@
 	import { toast } from 'svelte-sonner';
 
 	const isElectron = typeof window !== 'undefined' && !!window.liturgi?.isElectron;
+	import { mobil } from '$lib/mobil.svelte.js';
 
 	let datamappe = $state('');
 
@@ -121,7 +122,8 @@ const fm = await window.liturgi.dbGet('forbModul');
 				const vm = localStorage.getItem('liturgi-vim-modus');
 				vimModus = app.vimModus = vm == null ? true : vm === '1';
 				const vft = localStorage.getItem('liturgi-cm6-flytende');
-				cm6VerktoyFlytende = app.cm6VerktoyFlytende = vft === '1';
+				// touch-enheter: flytende verktøylinje automatisk AV
+				cm6VerktoyFlytende = app.cm6VerktoyFlytende = vft === '1' && !mobil.pekerGrovt;
 			} catch { /* uten localStorage: app-standarder gjelder */ }
 			return;
 		}
@@ -134,7 +136,8 @@ const fm = await window.liturgi.dbGet('forbModul');
 			const c6h = await window.liturgi.dbGet('cm6Hybrid');
 			cm6Hybrid = app.cm6Hybrid = (c6h?.value ?? '1') === '1';
 			const vft = await window.liturgi.dbGet('cm6VerktoyFlytende');
-			cm6VerktoyFlytende = app.cm6VerktoyFlytende = (vft?.value ?? '0') === '1';
+			// touch-enheter: flytende verktøylinje automatisk AV
+			cm6VerktoyFlytende = app.cm6VerktoyFlytende = (vft?.value ?? '0') === '1' && !mobil.pekerGrovt;
 	});
 
 

@@ -2,6 +2,7 @@ import { BUILTIN_TEMPLATES } from './data.js';
 import { fyllLesning } from './lit.js';
 import { oppdaterPrefasjoner } from './prefasjon.js';
 import { hentTekster, lesTeksterCache, dagForTjeneste } from './kirkeaar.js';
+import { mobil } from './mobil.svelte.js';
 import { lesForbFiler } from './forb-filer.js';
 import { oppdaterDagensBønn } from './dagens-bonn.js';
 
@@ -40,6 +41,7 @@ export const app = $state({
 	forbModul: false, // prekenforberedelse-modulen (Kirkeåret kan generere mapper/filer) — standard AV
 	forbRediger: false, // prekenforberedelse-modulen i sidemenyen (redigeringsmodulen) — standard AV
 	vimModus: true, // vim i CM6-editorer (appinnstilling, kan skrus av)
+	vimAktiv: true, // EFFEKTIV vim: appinnstillingen MEN av på touch-enheter (mobil.svelte pekerGrovt) — skjermstørrelsen styrer ikke dette, så smale desktop-vinduer beholder vim
 	cm6Modus: false, // KRAV 21.12: CM6 i produksjon, men EKSPERIMENTELL og må aktiveres manuelt (Innstillinger → Redigering)
 	cm6Hybrid: false, // WYSIWYG/live preview: syntaks og prefikser skjult
 	cm6VerktoyFlytende: false, // CM6-verktøylinje: false = fast i toppen av boksen, true = flytende ved markert tekst
@@ -292,6 +294,9 @@ export function loadStore() {
 	});
 	window.liturgi?.dbGet?.('vimModus')?.then?.((r) => {
 		app.vimModus = (r?.value ?? '1') === '1';
+		// touch-enheter (primært peker: coarse): vim automatisk AV —
+		// skjermstørrelsen styrer ikke dette, så smale desktop-vinduer beholder vim
+		app.vimAktiv = app.vimModus && !mobil.pekerGrovt;
 	});
 		window.liturgi?.dbGet?.('cm6Modus')?.then?.((r) => {
 			// eksplisitt valg vinner; ny installasjon = av (manuell aktivering)
@@ -301,7 +306,9 @@ export function loadStore() {
 			app.cm6Hybrid = (r?.value ?? '0') === '1';
 		});
 	window.liturgi?.dbGet?.('cm6VerktoyFlytende')?.then?.((r) => {
-		app.cm6VerktoyFlytende = (r?.value ?? '0') === '1';
+		// touch-enheter: flytende verktøylinje automatisk AV (fullscreen-
+		// redigeringen har fast verktøylinje i hodet)
+		app.cm6VerktoyFlytende = (r?.value ?? '0') === '1' && !mobil.pekerGrovt;
 	});
 	window.liturgi?.dbGet?.('forbRediger')?.then?.((r) => {
 		app.forbRediger = (r?.value ?? '0') === '1';
@@ -413,6 +420,14 @@ export function loadStore() {
 		app.cm6Modus = c6 == null ? true : c6 === '1';
 	} catch { app.cm6Modus = true; }
 	app.forbModul = false;
+	// touch-enheter: vim og flytende verktøylinje automatisk AV (mobil-
+	// fullscreen-redigeringen har fast verktøylinje i hodet)
+	if (mobil.pekerGrovt) {
+		app.vimAktiv = false;
+		app.cm6VerktoyFlytende = false;
+	} else {
+		app.vimAktiv = app.vimModus;
+	}
 	persist();
 }
 

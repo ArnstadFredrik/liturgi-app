@@ -944,7 +944,7 @@ function angre() {
 		</div>
 		{#if kilde && cmKilde}
 				<div class="et-cm6-hylle">
-				<Cm6Kilde bind:value={value} vimAktiv={app.vimModus} type="kilde"
+				<Cm6Kilde bind:value={value} vimAktiv={app.vimAktiv} type="kilde"
 					bind:this={cm6}
 					onSel={(s2) => { sel = s2; }}
 					onAvslutt={() => done()}

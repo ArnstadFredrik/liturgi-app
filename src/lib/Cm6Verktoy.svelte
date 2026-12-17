@@ -7,7 +7,7 @@
 	 *  Klikk stoppes her (stopPropagation) — ellers bobler Ferdig-klikket
 	 *  opp til redigeringsboksen som re-åpner redigering (Ferdig «virket
 	 *  ikke» lengre). */
-	let { knapper = [], flyt = false, ferdig = null } = $props();
+	let { knapper = [], flyt = false, ferdig = null, full = false } = $props();
 	import { mdi } from './mdi.js';
 	import { mobil } from './mobil.svelte.js';
 	import { haptikk } from './haptikk.js';
@@ -16,7 +16,8 @@
 	// (rolle, fet, kursiv) + en fold-knapp; resten kommer frem ved åpning.
 	const KJERNE = ['rolle', 'fett', 'kursiv'];
 	let foldAapen = $state(false);
-	const viste = $derived(mobil.er && !foldAapen ? knapper.filter((k) => KJERNE.includes(k.id)) : knapper);
+	// full (fullscreen-redigering): ALLTID hele verktøylinjen, aldri foldet
+	const viste = $derived(full || (mobil.er && foldAapen) || !mobil.er ? knapper : knapper.filter((k) => KJERNE.includes(k.id)));
 </script>
 
 	<!-- svelte-ignore a11y_click_events_have_key_events --><!-- onclick/onmousedown stanser bare bobling ved dra/markering i boksen; knappene er selv tabbable -->
@@ -29,13 +30,14 @@
 			onclick={() => { haptikk('selection'); k.handling(); }}
 		>{@html k.ikon || k.etikett}</button>
 	{/each}
-	{#if mobil.er}
+	{#if mobil.er && !full}
 		<button class="cmt-b cmt-b-fold" title={foldAapen ? 'Fell sammen verktøylinjen' : 'Vis alle verktøyene'}
 			onclick={() => { haptikk('selection'); foldAapen = !foldAapen; }}>
 			{@html mdi(foldAapen ? 'chevron-down' : 'dots-horizontal', 15)}
 		</button>
 	{/if}
-	{#if ferdig}
+	{#if ferdig && !full}
+		<!-- full (fullscreen): hodet har Ferdig — ingen dobbelknapp -->
 		<button class="cmt-b cmt-b-ferdig" title="Ferdig (lukk redigering)" onclick={ferdig}>{@html mdi('check', 15)}</button>
 	{/if}
 </div>

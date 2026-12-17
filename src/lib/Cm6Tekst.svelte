@@ -510,7 +510,9 @@ import { fly } from 'svelte/transition';
 			     redigeres (absolutt overlay over boksen) og glir inn/ut —
 			     teksten står på nøyaktig samme sted, ingen reflow -->
 			<div class="cmt-fastsone" style={fastPos ? `top:${fastPos.top}px; left:${fastPos.left}px; width:${fastPos.width}px;` : ''} transition:fly={{ y: 12, duration: 150 }}>
-				<Cm6Verktoy knapper={visKnapper} ferdig={visFerdig ? done : null} />
+				<!-- fullscreen: full verktøylinje i hodet, ingen Ferdig-kopi
+					(hodet har allerede Ferdig) -->
+				<Cm6Verktoy knapper={visKnapper} full={fullskjerm} ferdig={fullskjerm ? null : (visFerdig ? done : null)} />
 			</div>
 		{/if}
 		{#if !hybrid && flytendeVis}
@@ -550,7 +552,7 @@ import { fly } from 'svelte/transition';
 		bind:value={value}
 		kind={kind}
 		hybrid={hybrid}
-		vimAktiv={app.vimModus}
+		vimAktiv={app.vimAktiv}
 		type={hybrid ? 'hybrid' : 'wysiwyg'}
 		startKlikk={fullskjerm ? null : klikkPos}
 		onAvslutt={done}
