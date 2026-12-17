@@ -35,7 +35,8 @@
 		if (!delt) return egen;
 		const ut = { ...egen };
 		for (const k of Object.keys(delt)) {
-			if (/""" + d + """d+:""" + d + """d+$/.test(k) && ut[k] === undefined) ut[k] = delt[k];
+			// samme merge-monster som Eksport-modulens lesValg (slot-nøkler "sec:item")
+			if (/^\d+:\d+$/.test(k) && ut[k] === undefined) ut[k] = delt[k];
 		}
 		return ut;
 	}
@@ -53,6 +54,29 @@
 		skrivKode(lagret, it, 'standard');
 		o.eksportValg = { ...(o?.eksportValg ?? {}), [p]: lagret };
 		markDirty();
+	}
+
+	/** runde 6-oppfølging: dele-valgene fra leddoversikten kan nå også
+	 *  styres her — innledning (:i), avslutning (:a), bibelref (:br) og
+	 *  vedlegg (:ved), per profil. Samme nøkler som Eksport-modulen leser. */
+	const erBibelTekst = (it) => [it.text, ...(it.alts || []).map((a) => a.text)].some((t) => t && /^BIBELREF \|/m.test(t));
+	function lesDel(p, it, nk, def) {
+		const v = valgSett(p)?.[(it.id ?? '') + ':' + nk];
+		return v !== undefined ? v : def;
+	}
+	function settDel(p, it, nk, v) {
+		const lagret = { ...(valgSett(p) ?? {}) };
+		lagret[(it.id ?? '') + ':' + nk] = v;
+		o.eksportValg = { ...(o?.eksportValg ?? {}), [p]: lagret };
+		markDirty();
+	}
+	function deler(p, it) {
+		const ut = [];
+		if (it.introAlts?.length) ut.push({ nk: 'i', merke: 'I', navn: 'Innledning', med: lesDel(p, it, 'i', true) });
+		if (it.avslutningAlts?.length) ut.push({ nk: 'a', merke: 'A', navn: 'Avslutning', med: lesDel(p, it, 'a', true) });
+		if (erBibelTekst(it)) ut.push({ nk: 'br', merke: 'BR', navn: 'Bibelreferanse i stedet for hele teksten', med: lesDel(p, it, 'br', p === 'Menighet') });
+		if ((it.vedlegg ?? []).length) ut.push({ nk: 'ved', merke: 'V', navn: 'Vedlegg', med: lesDel(p, it, 'ved', true) });
+		return ut;
 	}
 
 	function navn(it) {
@@ -99,7 +123,7 @@
 		hodet — +page rendrer ikke egen ModulTopp for eksoversikt (dobbel
 		fast header skjulte pillene) -->
 	<ModulTopp tittel="Eksportoversikt" faner={faner} aktiv={aktiv} under>
-		<span class="eo-hint">Klikk = endre utvalg · høyreklikk = følg standard</span>
+		<span class="eo-hint">Klikk = endre utvalg · høyreklikk = følger standard · I / A / BR / V = innledning / avslutning / bibelref / vedlegg — klikk på merket for å slå det av/på</span>
 		<label class="eo-avv"><input type="checkbox" bind:checked={avvik} /> Fremhev avvik</label>
 	</ModulTopp>
 	<div class="eo-body">
@@ -126,6 +150,16 @@
 									onclick={() => sykle(p, it)}
 									oncontextmenu={(e) => { e.preventDefault(); foelgStandard(p, it); }}>
 									{@html tilstandIkon(p, it)}
+									{#if it.enabled !== false}
+										<span class="eo-deler">
+											{#each deler(p, it) as d (d.nk)}
+												<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+											<span class="eo-del" class:av={!d.med} role="button" tabindex="-1"
+													title={p + ': ' + d.navn + (d.med ? ' — med (klikk for å ta bort)' : ' — borte (klikk for å ta med)')}
+													onclick={(e) => { e.stopPropagation(); settDel(p, it, d.nk, !d.med); }}>{d.merke}</span>
+											{/each}
+										</span>
+									{/if}
 								</button>
 							{/each}
 						</div>
