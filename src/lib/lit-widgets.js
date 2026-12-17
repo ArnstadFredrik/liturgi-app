@@ -160,11 +160,11 @@ export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false, reveal 
 			// overskrift: '#'-prefixet skjules, teksten beholder lit-overskrift
 			const om = linje.match(/^\s{0,3}#{1,6}\s/);
 			if (om) skjul(off, off + om[0].length, off, slutt);
-			// WYSIWYG: semantiske prefikser skjules (chip erstatter) — verdien
-			// beholder fargen. KRAV 21.12: LISTEPREFIKSET skjules IKKE — tom
-			// skjul-range ga caret-foran-prefiks (Home/snap) og tekst som
-			// forsvant ut av listen ved Ferdig; merket st\u00e5r synlig (som
-			// Obsidians live-preview), lit-liste-linjestilen f\u00f8lger.
+				// WYSIWYG: semantiske prefikser skjules (chip erstatter) — verdien
+				// beholder fargen. KRAV 21.12: tom replace UTEN chip-erstatning ga
+				// caret-foran-prefiks (Home/snap) og tekst som forsvant ut av
+				// listen ved Ferdig — nå erstatter '–'-chipen fra litChip
+				// prefikset (samme mønster som de semantiske).
 			if (wysiwyg) {
 				const bm = linje.match(/^\s*BIBELREF \| /);
 				if (bm) skjul(off, off + bm[0].length, off, slutt);
@@ -176,6 +176,11 @@ export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false, reveal 
 				if (cm) skjul(off, off + cm[0].length, off, slutt);
 				const rm = linje.match(new RegExp('^\\s*(?:' + ROLLE_ALT + ')(\\s*\\|\\s?)'));
 				if (rm) skjul(off, off + rm[0].length, off, slutt);
+				// listeprefiks ('- ') skjules — '–'-chipen fra litChip erstatter
+				// (samme mønster som de semantiske prefiksene; tom replace ga
+				// caret-problemet i KRAV 21.12, chip-erstatningen løser det)
+				const lmx = linje.match(/^\s*[-*+]\s/);
+				if (lmx) skjul(off, off + lmx[0].length, off, slutt);
 			}
 			// refreng-tokens {{refreng}} / {{/refreng}} skjules helt
 			const rm = linje.match(/^\s*\{\{\s*(\/?)\s*refreng\s*\}\}\s*$/);
@@ -221,7 +226,7 @@ const CHIPS = {
 	notat: { tekst: 'Instruks', cklasse: 'lit-notat' },
 	bibelref: { tekst: 'Bibelref', cklasse: 'lit-bibel' },
 	fotnote: { tekst: 'Notis', cklasse: 'lit-fotnote' },
-	copyright: { tekst: '©', cklasse: 'lit-copyright' },
+	liste: { tekst: '–', cklasse: 'lit-liste' },
 	'refreng-start': { tekst: 'Refreng ↓', cklasse: 'lit-refreng' },
 	'refreng-slutt': { tekst: 'Refreng slutt ↑', cklasse: 'lit-refreng' },
 };
@@ -235,7 +240,7 @@ const CHIP_TITTEL = {
 	notat: 'Instruksjon — lagres som @NOTAT-linje',
 	bibelref: 'Bibelreferanse — lagres som BIBELREF | linje',
 	fotnote: 'Tekstnotis — lagres som FOTNOTE | linje',
-	copyright: 'Salmeinfo — lagres som @COPYRIGHT | linje',
+	liste: 'Punktliste',
 	'refreng-start': 'Refreng — blokken er kursivert i visning og eksport',
 	'refreng-slutt': 'Slutten på refrengblokken',
 };
@@ -244,9 +249,12 @@ function litChip(linje, off, slutt) {
 	if (/^\s*@(?:NOTAT|n)\b/.test(linje)) t = 'notat';
 	else if (/^\s*BIBELREF \|/.test(linje)) t = 'bibelref';
 	else if (/^\s*FOTNOTE \|/.test(linje)) t = 'fotnote';
-	else if (/^\s*@(?:COPYRIGHT|copyright|c)\b/.test(linje)) t = 'copyright';
+	else if (/^\s*[-*+]\s/.test(linje)) t = 'liste';
 	else if (/^\s*\{\{\s*refreng\s*\}\}/.test(linje)) t = 'refreng-start';
 	else if (/^\s*\{\{\s*\/\s*refreng\s*\}\}/.test(linje)) t = 'refreng-slutt';
+	// NB: copyright har MED VILJE ingen chip — visningen (@COPYRIGHT-linjer)
+	// viser bare teksten i copyright-stil, så CM6 må matche (ulik rendring
+	// aktiv/inaktiv ble rapportert 22.12)
 	if (!t) return null;
 	const c = CHIPS[t];
 	return { from: off, to: off, chip: c.tekst, cklasse: c.cklasse, tittel: CHIP_TITTEL[t] };

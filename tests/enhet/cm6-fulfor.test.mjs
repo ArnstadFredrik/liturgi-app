@@ -58,7 +58,8 @@ test('chips: Bibelref/Notis/Instruks/\u00a9/Refreng flyter ved prefikset (ikke r
 	assert.deepEqual(hent('BIBELREF | Joh 3,16'), [{ from: 0, to: 0, chip: 'Bibelref', cklasse: 'lit-bibel', tittel: 'Bibelreferanse \u2014 lagres som BIBELREF | linje' }]);
 	assert.deepEqual(hent('FOTNOTE | liten tekst'), [{ from: 0, to: 0, chip: 'Notis', cklasse: 'lit-fotnote', tittel: 'Tekstnotis \u2014 lagres som FOTNOTE | linje' }]);
 	assert.deepEqual(hent('@NOTAT Klokkeringing'), [{ from: 0, to: 0, chip: 'Instruks', cklasse: 'lit-notat', tittel: 'Instruksjon \u2014 lagres som @NOTAT-linje' }]);
-	assert.deepEqual(hent('@COPYRIGHT | \u00a9 2020'), [{ from: 0, to: 0, chip: '\u00a9', cklasse: 'lit-copyright', tittel: 'Salmeinfo \u2014 lagres som @COPYRIGHT | linje' }]);
+	// copyright har ingen chip (visningen viser bare copyright-stil — 22.12-paritet)
+	assert.equal(hent('@COPYRIGHT | \u00a9 2020').length, 0);
 	const ref = litHybridMerker('{{refreng}}\nHerre, forbarm deg\n{{/refreng}}', -1, true).filter((x) => x.chip);
 	assert.deepEqual(ref.map((x) => x.chip), ['Refreng \u2193', 'Refreng slutt \u2191']);
 	assert.deepEqual(ref.map((x) => x.from), [0, 31]);

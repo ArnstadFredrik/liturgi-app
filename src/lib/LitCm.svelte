@@ -194,6 +194,12 @@
 				const revealert = nm.some((o) => o.klasse === 'cm-md-revealed' && o.from <= m.from && o.to > m.from);
 				if (!revealert) atom.push(w);
 			}
+			// runde 6-oppfolging: listelinjer får hengende innrykk (lik .md-li i
+			// visningen) via line-decor — rendringen matcher aktiv/inaktiv
+			if (m.klasse === 'lit-liste') {
+				const lin = state.doc.lineAt(Math.min(m.from, state.doc.length));
+				if (lin.from === m.from) deko.push(Decoration.line({ class: 'cm-md-li' }).range(lin.from));
+			}
 			if (!m.klasse) continue;
 			// @codemirror/view docs: replace UTEN widget skjuler rekkevidden
 			// helt — uavhengig av CSS. Farge-klasser beholder mark.
@@ -342,6 +348,8 @@
 					'.lit-refreng': { fontStyle: 'italic' },
 					'.lit-copyright': { color: 'var(--muted, #7a6a58)', fontStyle: 'italic', fontSize: '0.8em' },
 					'.cm-md-revealed': { opacity: '0.45' },
+					// listelinjer: hengende innrykk lik .md-li i visningen
+					'.cm-md-li': { paddingLeft: '1.1em', textIndent: '-1.1em' },
 					'.cm-chip': { display: 'inline-block', margin: '0 0 0 6px', padding: '0 6px', borderRadius: '8px', fontSize: '10.5px', lineHeight: '1.5', background: 'rgba(122, 106, 88, 0.12)', color: '#7a6a58', verticalAlign: 'baseline', userSelect: 'none' },
 					'.cm-chip.lit-notat': { color: '#c0392b', background: 'rgba(192, 57, 43, 0.10)' },
 					'.cm-chip.lit-bibel': { color: '#2563eb', background: 'rgba(37, 99, 235, 0.10)' },

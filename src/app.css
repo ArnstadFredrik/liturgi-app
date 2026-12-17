@@ -2150,13 +2150,14 @@ svg.sf-ikon { vertical-align: -0.35em; }
 .fb-editor-hode { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; }
 .fb-filnavn { font-weight: 600; font-size: 13px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fb-dirty { font-size: 11.5px; font-weight: 600; color: #c0392b; border: 1px solid #c0392b; border-radius: 8px; padding: 1px 7px; }
-.fb-visning-velger { display: inline-flex; gap: 4px; background: var(--panel2, var(--border)); border-radius: 9px; padding: 3px; }
-.fb-visning-velger button { border: none; background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; padding: 5px 14px; cursor: pointer; border-radius: 7px; }
+/* runde 6-oppfolging: felles pill-stil (samme uttrykk som .pill-nav) */
+.fb-visning-velger { display: inline-flex; gap: 2px; background: var(--panel2, #f6f1e7); border: 1px solid var(--border); border-radius: 999px; padding: 3px; }
+.fb-visning-velger button { border: none; background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; padding: 5px 11px; cursor: pointer; border-radius: 999px; white-space: nowrap; }
 .m-deler-faner { margin-bottom: 10px; }
 /* fanene arver fb-visning-velger-segmenteringen: rund beholder + runde
  * knapper i alle hjørner. Fane (valgt) = myk bakgrunn + aksent-tekst —
  * aldri fylt primærfarge, så navigasjon ikke forveksles med knapper. */
-.fb-visning-velger button.sel { background: var(--accent-dim); color: var(--accent); font-weight: 600; }
+.fb-visning-velger button.sel, .fb-visning-velger button[aria-selected='true'] { background: color-mix(in srgb, var(--accent, #c0392b) 16%, transparent); color: var(--accent); font-weight: 600; }
 .fb-visning-velger button:not(.sel):hover { color: var(--text); }
 /* Modul-fane-stripe: samme plassering og stil i alle moduler med undermoduler
    (Gudstjeneste: Redigering/Salmer/Eksport · Bibliotek: Bibliotek/Maler ·

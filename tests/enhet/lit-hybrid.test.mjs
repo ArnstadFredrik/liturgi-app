@@ -52,7 +52,9 @@ const wTekst = 'ML | Justicen\nBIBELREF | Jes 61,1-3\n@NOTAT klokkeringing\n- pu
   assert.ok(skjulte.includes('ML | '), 'rolle-prefix skjules (med pipe)');
   assert.ok(skjulte.includes('BIBELREF | '), 'bibelref-prefix skjules');
   assert.ok(skjulte.some((s) => s.startsWith('@')), '@NOTAT skjules');
-  assert.ok(!skjulte.includes('- '), 'KRAV 21.12: liste-prefix skjules IKKE (caret/forsvinningsfeilen)');
+  // 22.12: liste-prefix skjules Nå med '–'-chip-erstatning (samme mønster
+  // som de semantiske prefiksene) — rendringen matcher visningen
+  assert.ok(skjulte.includes('- '), 'liste-prefix skjules med chip-erstatning');
   // verdien bærer fortsatt klasse
   const bibel = w.find((x) => x.klasse === 'lit-bibel');
   assert.ok(bibel && wTekst.slice(bibel.from, bibel.to).startsWith('Jes'), 'bibelverdi beholdt');
