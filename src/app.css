@@ -2163,7 +2163,28 @@ svg.sf-ikon { vertical-align: -0.35em; }
    (Gudstjeneste: Redigering/Salmer/Eksport · Bibliotek: Bibliotek/Maler ·
    Innstillinger: Generelt/Prekenforberedelse) */
 .mod-faner { display: flex; }
-/* pill-nav i Electron (desktop): litt større trykkflate enn mobil */
+/* pill-navigasjon over undersidene: GLOBALT (var i 640-media-blokken —
+ * skjermstørrelsen må ikke styre pill-styling, brukerkrav 22.12).
+ * Glidende indikator som morfer mellom valgene. */
+.pill-nav {
+	position: relative; display: flex; gap: 2px; padding: 3px;
+	background: var(--panel2, #f6f1e7); border: 1px solid var(--border);
+	border-radius: 999px; overflow-x: auto; scrollbar-width: none;
+}
+.pill-nav::-webkit-scrollbar { display: none; }
+.pill-ind {
+	position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 999px;
+	background: color-mix(in srgb, var(--accent, #c0392b) 16%, transparent);
+	transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pill {
+	position: relative; z-index: 1; flex: 0 0 auto; display: inline-flex; align-items: center;
+	padding: 5px 11px; border: 0; border-radius: 999px; background: none;
+	font: inherit; font-size: 12.5px; color: var(--muted, #6b5d4f);
+	min-height: 30px; white-space: nowrap;
+}
+.pill-aktiv { color: var(--accent, #c0392b); font-weight: 600; }
+/* desktop/Electron: litt større trykkflate */
 .electron .pill-nav { padding: 4px; }
 .electron .pill { padding: 6px 14px; font-size: 13px; }
 .modul-topp {
@@ -2851,26 +2872,6 @@ sub { font-size: 0.75em; }
 		color: var(--muted);
 	}
 
-	/* pill-navigasjon over undersidene (runde 6-oppfølging): glidende
-		indikator som morfer mellom valgene */
-	.pill-nav {
-		position: relative; display: flex; gap: 2px; padding: 3px;
-		background: var(--panel2, #f6f1e7); border: 1px solid var(--border);
-		border-radius: 999px; overflow-x: auto; scrollbar-width: none;
-	}
-	.pill-nav::-webkit-scrollbar { display: none; }
-	.pill-ind {
-		position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 999px;
-		background: color-mix(in srgb, var(--accent, #c0392b) 16%, transparent);
-		transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-	}
-	.pill {
-		position: relative; z-index: 1; flex: 0 0 auto; display: inline-flex; align-items: center;
-		padding: 5px 11px; border: 0; border-radius: 999px; background: none;
-		font: inherit; font-size: 12.5px; color: var(--muted, #6b5d4f);
-		min-height: 30px; white-space: nowrap;
-	}
-	.pill-aktiv { color: var(--accent, #c0392b); font-weight: 600; }
 	/* runde 6 punkt 4: swipe mellom undersider — kort gli-inn (snap-følelse),
 		innholdet byttes når swipen er utløst, ikke under bevegelsen */
 	@keyframes main-glide-neste { from { transform: translateX(46px); opacity: 0; } to { transform: none; opacity: 1; } }
