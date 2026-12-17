@@ -59,7 +59,7 @@
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div class="mobil-ark" class:mobil-ark-lukker={lukker} role="dialog" aria-label={tittel}>
+<div class="mobil-ark" class:mobil-ark-lukker={lukker} role="dialog" aria-label={tittel} use:portal={'body'}>
 	<button class="mobil-ark-bak" aria-label="Lukk" onclick={lukk}></button>
 	<div
 		class="mobil-ark-panel"
