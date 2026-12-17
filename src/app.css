@@ -2162,6 +2162,9 @@ svg.sf-ikon { vertical-align: -0.35em; }
    (Gudstjeneste: Redigering/Salmer/Eksport · Bibliotek: Bibliotek/Maler ·
    Innstillinger: Generelt/Prekenforberedelse) */
 .mod-faner { display: flex; }
+/* pill-nav i Electron (desktop): litt større trykkflate enn mobil */
+.electron .pill-nav { padding: 4px; }
+.electron .pill { padding: 6px 14px; font-size: 13px; }
 .modul-topp {
 	/* sentrert som én enhet (tittel + faner) — samme posisjon i alle
 	 * undermoduler, og ikke baklengs bort i hjørnet på brede skjermer */

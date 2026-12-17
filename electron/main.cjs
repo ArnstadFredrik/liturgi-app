@@ -1428,9 +1428,12 @@ function createWindow(port) {
 		// KRAV 21.12: 620 ga aldri full mobil-tilgang (mobil breakpointen er
 		// 640, men mac stopper ofte resize-tidligere) — 560 gir rom for hele
 		// mobilmodusen (FAB, samleknapper, fullscreen-editor) som er
-		// CDP-verifisert p\u00e5 560/390 (responsiv-plan fase B + mobil-plan M1/M4)
-		minWidth: 560,
-		minHeight: 560,
+		// CDP-verifisert på 560/390 (responsiv-plan fase B + mobil-plan M1/M4).
+		// 22.12: 560 var fortsatt for bredt når mange vinduer deler skjermen —
+		// 420 gir en brukbar mobilopplevelse (pill-nav, bunndok,
+		// fullscreen-editor) også på ganske smale vinduer.
+		minWidth: 420,
+		minHeight: 480,
 		show: false, // vises av splashLukk (cross-fade) når rendereren er klar
 		title: 'Liturgi',
 		...(process.platform === 'darwin' ? {

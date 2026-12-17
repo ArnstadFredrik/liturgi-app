@@ -2,6 +2,11 @@
 	import { Tabs, TabsList, TabsTab } from '@ui-sdk/svelte/tabs';
 	import { mobil } from './mobil.svelte.js';
 
+	// runde 6-oppfølging: pill-navigasjonen brukes også i Electron-appen
+	// (bedre oversikt + gli-animasjon), ikke bare i smale/mobile visninger
+	const isElectron = typeof window !== 'undefined' && !!window.liturgi?.isElectron;
+	const brukPill = $derived(mobil.er || isElectron);
+
 	/** Felles fane-stripe for undermoduler. Bygget på ui-sdk Tabs:
 	 *  piltaster, roving tabindex og aria-selected kommer gratis.
 	 *  Panelene ('modul-faner') rendres av forelderen.
@@ -14,7 +19,7 @@
 	let pil = $state({ x: 0, b: 0 });
 	// rekalkuler ved rotasjon/vindusendring (resize-fallbacken i mobil.svelte.js)
 	$effect(() => {
-		if (!mobil.er) return;
+		if (!brukPill) return;
 		const h = () => (ommaal += 1);
 		window.addEventListener('resize', h);
 		return () => window.removeEventListener('resize', h);
@@ -32,7 +37,7 @@
 	});
 </script>
 
-{#if mobil.er}
+{#if brukPill}
 	<nav class="mod-faner">
 		<div class="pill-nav" bind:this={stripEl}>
 			<span class="pill-ind" style="transform: translateX({pil.x}px); width: {pil.b}px;" aria-hidden="true"></span>

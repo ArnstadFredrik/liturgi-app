@@ -558,14 +558,12 @@ import { fly } from 'svelte/transition';
 		onVerktoy={(cmd) => cmd === 'rydd' ? aapneRydd() : verktoy(cmd)}
 	/>
 	{:else}
-		<!-- KRAV 13.12: myk inn-glide når redigering lukkes -->
-		<div class="cmt-visinnhold">
-		{#if value}
-			{#if kind === 'etikett'}{@html value}{:else}{@html litHtml(value)}{/if}
-		{:else}
-			<span class="et-empty">{plassholder}</span>
-		{/if}
-		</div>
+		<!-- KRAV 13.12: myk inn-glide når redigering lukkes.
+			OBS: ingen whitespace rundt .cmt-visinnhold — .lit-text er
+			pre-wrap, og whitespace-tekstnoder her ga én tom linje i
+			visningen som forsvant i CM6 (teksten flyttet seg ved aktiv
+			redigering -> feil valg av ord). -->
+		<div class="cmt-visinnhold">{#if value}{#if kind === 'etikett'}{@html value}{:else}{@html litHtml(value)}{/if}{:else}<span class="et-empty">{plassholder}</span>{/if}</div>
 	{/if}
 </div>
 
@@ -579,6 +577,12 @@ import { fly } from 'svelte/transition';
 		background: transparent;
 		font-family: Georgia, serif;
 		position: relative;
+		/* flex-column: whitespace-only tekstnoder (Svelte-malens linjeskift)
+		   ignoreres av flex — de ga tomme linjer i visningen (pre-wrap) som
+		   forsvant i CM6, så teksten hoppet ved aktiv redigering */
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
 	}
 	/* editor-innholdet skal fylle likt: CM6s egen vertikal-luft nullstilles
 	   (boksen har allerede sin luft); .cm-line har 6px venstre-padding i CM6
