@@ -60,9 +60,11 @@ test('chips: Bibelref/Notis/Instruks/\u00a9/Refreng flyter ved prefikset (ikke r
 	assert.deepEqual(hent('@NOTAT Klokkeringing'), [{ from: 0, to: 0, chip: 'Instruks', cklasse: 'lit-notat', tittel: 'Instruksjon \u2014 lagres som @NOTAT-linje' }]);
 	// copyright har ingen chip (visningen viser bare copyright-stil — 22.12-paritet)
 	assert.equal(hent('@COPYRIGHT | \u00a9 2020').length, 0);
+	// 22.12: chipene erstatter token-linjene (replace med widget) — chipen
+	// flyter inline på forrige/neste linje i stedet for egne linjer
 	const ref = litHybridMerker('{{refreng}}\nHerre, forbarm deg\n{{/refreng}}', -1, true).filter((x) => x.chip);
 	assert.deepEqual(ref.map((x) => x.chip), ['Refreng \u2193', 'Refreng slutt \u2191']);
-	assert.deepEqual(ref.map((x) => x.from), [0, 31]);
+	assert.deepEqual(ref.map((x) => [x.from, x.to, x.klasse]), [[0, 12, 'lit-skjul'], [30, 43, 'lit-skjul']]); // inkl. linjeskiftene
 });
 
 test('chips uteblir p\u00e5 r\u00e5 mark\u00f8rlinjen i hybrid-modus', () => {

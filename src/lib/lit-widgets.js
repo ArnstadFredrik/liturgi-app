@@ -182,9 +182,22 @@ export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false, reveal 
 				const lmx = linje.match(/^\s*[-*+]\s/);
 				if (lmx) skjul(off, off + lmx[0].length, off, slutt);
 			}
-			// refreng-tokens {{refreng}} / {{/refreng}} skjules helt
+			// refreng-tokens {{refreng}} / {{/refreng}}: skjul token-linjen
+			// INKLUDERT linjeskiftet, med 'Refreng'-chipen som erstatning —
+			// chipen flyter da inline på første/siste refreng-linje (lik
+			// visningen, der tokenene er skjult og linjene flyter kompakt).
+			// Egen chip-linje ga 2 ekstra linjer i redigering vs visning
+			// (teksten hoppet mellom aktiv og inaktiv, rapportert 22.12).
 			const rm = linje.match(/^\s*\{\{\s*(\/?)\s*refreng\s*\}\}\s*$/);
-			if (rm) skjul(off, slutt, off, slutt);
+			if (rm) {
+				if (!rm[1]) {
+					// åpning: skjul linjen + newline; chip først på neste linje
+					ut.push({ from: off, to: Math.min(slutt + 1, tekst.length), klasse: 'lit-skjul', chip: 'Refreng ↓', cklasse: 'lit-refreng', tittel: 'Refreng' });
+				} else {
+					// lukking: skjul foregående newline + linjen; chip sist på forrige linje
+					ut.push({ from: Math.max(0, off - 1), to: slutt, klasse: 'lit-skjul', chip: 'Refreng slutt ↑', cklasse: 'lit-refreng', tittel: 'Refreng slutt' });
+				}
+			}
 			// fet: skjul begge '**', stil innholdet lit-fet
 			for (const m of linje.matchAll(/\*\*([^*\n]+)\*\*/g)) {
 				const s2 = m.index + 2, e2 = m.index + m[0].length - 2;
@@ -250,8 +263,8 @@ function litChip(linje, off, slutt) {
 	else if (/^\s*BIBELREF \|/.test(linje)) t = 'bibelref';
 	else if (/^\s*FOTNOTE \|/.test(linje)) t = 'fotnote';
 	else if (/^\s*[-*+]\s/.test(linje)) t = 'liste';
-	else if (/^\s*\{\{\s*refreng\s*\}\}/.test(linje)) t = 'refreng-start';
-	else if (/^\s*\{\{\s*\/\s*refreng\s*\}\}/.test(linje)) t = 'refreng-slutt';
+	// refreng-token-linjene håndteres i wysiwyg-greinen (skjul+chip over
+	// hele linjen inkl. linjeskift — ingen egen punkt-chip her)
 	// NB: copyright har MED VILJE ingen chip — visningen (@COPYRIGHT-linjer)
 	// viser bare teksten i copyright-stil, så CM6 må matche (ulik rendring
 	// aktiv/inaktiv ble rapportert 22.12)

@@ -186,7 +186,12 @@
 		const atom = [];
 		for (const m of nm) {
 			// side: -10 = badget flyter FØR (skjulte) prefikset — det bærer markøren i teksten uten å være ren tekst
-			if (m.chip) {
+			if (m.chip && m.klasse === 'lit-skjul') {
+				// chip ERSTATTER skjult område (refreng-token-linjer): replace MED
+				// widget — chipen flyter inline der token-linjen var
+				const w = Decoration.replace({ widget: new ChipWidget(m.chip, m.cklasse, m.tittel) }).range(m.from, m.to);
+				deko.push(w); atom.push(w);
+			} else if (m.chip) {
 				const w = Decoration.widget({ widget: new ChipWidget(m.chip, m.cklasse, m.tittel), side: -10 }).range(m.from);
 				deko.push(w);
 				// chip ut av atomic-set når linjen er revealed — ellers sperrer
