@@ -349,7 +349,12 @@
 		const el = mainEl;
 		if (!el) return;
 		const onScroll = () => {
-			el.classList.toggle('main-scrollt', el.scrollTop > 8);
+			// hysteresis mot kant-hakking: på ved >8px, av først ved <4px —
+			// ellers veksler klassen frem/tilbake ved terskelen og flippen
+			// spilles på nytt for hvert piksel-opphold
+			const t = el.scrollTop;
+			if (t > 8) el.classList.add('main-scrollt');
+			else if (t < 4) el.classList.remove('main-scrollt');
 			// lopende lagring: rulleposisjonen til AKTIV fane
 			if (aktivRull) rullMinne[aktivRull] = el.scrollTop;
 		};

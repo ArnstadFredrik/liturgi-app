@@ -10,6 +10,7 @@
 	 *   - under (valgfri): sekundær header UNDER den sticky navigasjonen —
 	 *     ruller med innholdet og legger seg aldri over fanenavigasjonen.
 	 *   - children (snippet): dag-spesifikt innhold (undertittel, knapper). */
+	import { flushSync } from 'svelte';
 	import Modulfaner from '$lib/Modulfaner.svelte';
 
 	let { tittel = '', faner = [], aktiv = '', klebet = false, under = false, children } = $props();
@@ -37,11 +38,10 @@
 	// med en attributt-observer.
 	let kompakt = $state(false);
 	let mainScrollt = $state(false);
-	/** @type {{ left: number, top: number } | null} */
+	/** @type {{ left: number, top: number, font?: number } | null} */
 	let forrigeTittel = null;
-	/** @type {{ left: number, top: number } | null} */
+	/** @type {{ left: number, top: number, font?: number } | null} */
 	let forrigeFaner = null;
-	let flipInitielt = true;
 	let tittelEl = $state(null);
 	let fanerEl = $state(null);
 
@@ -50,11 +50,21 @@
 	});
 
 	$effect(() => {
-		kompakt;
 		if (!toppEl) return;
 		const main = toppEl.closest('#main');
 		if (!main) return;
-		const les = () => (mainScrollt = main.classList.contains('main-scrollt'));
+		const les = () => {
+			// fang posisjonene HER — observeren fyrr FØR headerens eget DOM
+			// endres. flushSync tvinger kompakt-flushen (DOM kollapset) FØR
+			// spill: WAAPI-animasjonen starter på det inverterte utgangspunktet
+			// og første paint viser allerede bevegelsen — ingen hakking.
+			forrigeTittel = lagrePos(tittelEl);
+			forrigeFaner = lagrePos(fanerEl);
+			mainScrollt = main.classList.contains('main-scrollt');
+			flushSync();
+			spillFlip(tittelEl, forrigeTittel, true);
+			spillFlip(fanerEl, forrigeFaner, false);
+		};
 		les();
 		const obs = new MutationObserver(les);
 		obs.observe(main, { attributes: true, attributeFilter: ['class'] });
@@ -62,46 +72,38 @@
 	});
 
 	/** @param {HTMLElement | null} el */
-	const lagrePos = (el) => (el ? { left: el.offsetLeft, top: el.offsetTop } : null);
+	const lagrePos = (el) =>
+		el ? { left: el.offsetLeft, top: el.offsetTop, font: parseFloat(getComputedStyle(el).fontSize) || 17 } : null;
 
 	/**
+	 * FLIP-spill via Web Animations API: hele animasjonen kjører på
+	 * compositor (transform) — ingen setTimeout-race mot scrollen og ingen
+	 * per-frame layout (tittelens font-endring krympes via scale i stedet
+	 * for ekte font-endring). Posisjonene fanges i $effect.pre FØR DOM-en
+	 * kollapser, så bevegelsen er i gang før collapse-painten.
 	 * @param {HTMLElement | null} el
-	 * @param {{ left: number, top: number } | null} forrige
-	 * @param {string} [ekstraOvergang]
+	 * @param {{ left: number, top: number, font?: number } | null} forrige
+	 * @param {boolean} [skaler]
 	 */
-	const spillFlip = (el, forrige, ekstraOvergang = '') => {
+	const spillFlip = (el, forrige, skaler = false) => {
 		if (!el || !forrige) return;
 		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 		const dx = forrige.left - el.offsetLeft;
 		const dy = forrige.top - el.offsetTop;
-		if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-		el.style.transition = 'none';
-		el.style.transform = `translate(${dx}px, ${dy}px)`;
-		el.getBoundingClientRect(); // tving layout så båanedriften starter clean
-		// setTimeout i stedet for requestAnimationFrame — bakgrunnsfaner kan
-		// strupe rAF og la transformen henge midt i en flipp
-		setTimeout(() => {
-			el.style.transition = `transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)${ekstraOvergang}`;
-			el.style.transform = '';
-			setTimeout(() => {
-				el.style.transition = '';
-			}, 300);
-		}, 16);
+		// skala etter FONT-ratio (ikke bredde: i utvidet modus spenner tittelen
+		// hele raden og bredde-ratioen eksploderer)
+		const s = skaler && forrige.font ? forrige.font / (parseFloat(getComputedStyle(el).fontSize) || 17) : 1;
+		if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(s - 1) < 0.01) return;
+		for (const a of el.getAnimations()) a.cancel();
+		el.animate(
+			[
+				{ transform: `translate(${dx}px, ${dy}px) scale(${s})`, transformOrigin: 'left top' },
+				{ transform: 'translate(0, 0) scale(1)' },
+			],
+			{ duration: 240, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
+		);
 	};
 
-	$effect(() => {
-		kompakt;
-		if (flipInitielt) {
-			flipInitielt = false;
-			forrigeTittel = lagrePos(tittelEl);
-			forrigeFaner = lagrePos(fanerEl);
-			return;
-		}
-		spillFlip(tittelEl, forrigeTittel, ', font-size 280ms cubic-bezier(0.2, 0.8, 0.2, 1)');
-		spillFlip(fanerEl, forrigeFaner);
-		forrigeTittel = lagrePos(tittelEl);
-		forrigeFaner = lagrePos(fanerEl);
-	});
 </script>
 
 <header
