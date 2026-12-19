@@ -219,10 +219,13 @@ try {
 	ok('bibliotekssøket gir treff', (sk.rader ?? 0) > 0, 'rader=' + sk.rader);
 
 	// ---- 5b. kommandosenteret (⌥K): underutvalg (nesting) + esc-pop ----
-	const kpAapen = await ev(`(() => {
+	// NB: Svelte 5 flusher DOM-oppdateringer i en mikrotask, og rAF kan være
+	// strupet i skjulte vinduer — vent på setTimeout før du leser DOM-en.
+	const kpAapen = await ev(`(async () => {
 		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true, cancelable: true }));
+		await new Promise((r) => setTimeout(r, 120));
 		return !!document.querySelector('.kp-boks');
-	})()`);
+	})()`, true);
 	ok('⌥K åpner kommandosenteret', kpAapen === true);
 
 	const kpUnder = await ev(`(async () => {
@@ -238,13 +241,15 @@ try {
 	try { kp = JSON.parse(kpUnder ?? 'null'); } catch { kp = null; }
 	ok('underutvalg åpner med brødsmule og dynamiske rader', !!kp && kp.brod && kp.rader > 0, JSON.stringify(kpUnder ?? kp));
 
-	const kpEsc = await ev(`(() => {
+	const kpEsc = await ev(`(async () => {
 		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+		await new Promise((r) => setTimeout(r, 120));
 		const tilBake = !document.querySelector('.kp-brod') && !!document.querySelector('.kp-boks');
 		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+		await new Promise((r) => setTimeout(r, 120));
 		const lukket = !document.querySelector('.kp-bakgrunn');
 		return JSON.stringify({ tilBake, lukket });
-	})()`);
+	})()`, true);
 	let ke = null;
 	try { ke = JSON.parse(kpEsc ?? 'null'); } catch { ke = null; }
 	ok('esc popper ett nivå og lukker så paletten', !!ke && ke.tilBake && ke.lukket, JSON.stringify(kpEsc ?? ke));
