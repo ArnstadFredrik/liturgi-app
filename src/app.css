@@ -2195,12 +2195,13 @@ svg.sf-ikon { vertical-align: -0.35em; }
 	padding: 16px 24px 0;
 	margin-bottom: 12px;
 	position: sticky; top: 0; z-index: 30;
-	transition: padding 0.18s ease;
+	/* NB: ingen transition på padding/font-size her — per-frame layout under
+	 * scroll ga hakking; FLIP-en i ModulTopp (WAAPI, compositor) tar bevegelsen */
 }
 /* sekundær header (f.eks. Eksportoversikkens egen tittelåpline): ruller med
  * innholdet — fanenavigasjonen skal ALLTID være øverst i vinduet */
 .modul-topp.under { position: static; }
-.modul-topp .modul-tittel { transition: font-size 0.18s ease; max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modul-topp .modul-tittel { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* ved rulling: bakgrunn som dekker innholdet + kompakt tittel */
 #main.main-scrollt .modul-topp,
 #main .modul-topp.klebet {
@@ -2210,7 +2211,9 @@ svg.sf-ikon { vertical-align: -0.35em; }
 	-webkit-backdrop-filter: blur(14px);
 	box-shadow: 0 1px 0 var(--border);
 }
-#main.main-scrollt .modul-tittel,
+/* NB: tittelens font krympes via .modul-kompakt (nedenfor), IKKE via
+ * #main.main-scrollt — ellers slår font-endringen til før ModulTopp får
+ * fanget posisjon/strrelse til FLIP-animasjonen */
 #main .modul-topp.klebet .modul-tittel { font-size: 13.5px; }
 #main.main-scrollt #kirkeaar-modul .ka-kirkeaar { opacity: 0; height: 0; margin: 0; overflow: hidden; }
 .modul-tittel { font-size: 17px; font-weight: 800; letter-spacing: 0.2px; color: var(--text); }
@@ -2225,7 +2228,7 @@ svg.sf-ikon { vertical-align: -0.35em; }
 .modul-topp.med-faner .mod-faner-omslag { display: flex; justify-content: center; flex: 0 0 100%; min-width: 0; }
 
 .modul-topp.med-faner.modul-kompakt { flex-wrap: nowrap; justify-content: space-between; }
-.modul-topp.med-faner.modul-kompakt > .modul-tittel { flex: 0 0 auto; text-align: left; }
+.modul-topp.med-faner.modul-kompakt > .modul-tittel { flex: 0 0 auto; text-align: left; font-size: 13.5px; }
 .modul-topp.med-faner.modul-kompakt .mod-faner-omslag { flex: 0 0 auto; justify-content: flex-end; max-width: 70%; overflow: hidden; }
 /* vim-bryter + modus-badge */
 /* kildemodus: linjenumre + editor */
@@ -2983,8 +2986,12 @@ sub { font-size: 0.75em; }
 	/* punkt 4 (21.12): iOS zoomer inn ved fokus på felt med skrift < 16px */
 	input, textarea, select { font-size: max(16px, 1em); }
 	/* punkt 2/8 (21.12): dokumentpanelet (høyre sidemeny) kommer fra bunnen,
-		dra ned (hanke) for å lukke */
-	#toc-side {
+		dra ned (hanke) for å lukke. NB: html.electron-varianter er NØDVENDIGE
+		her — 840-blokken (høyre-drawer) har høyere spesifisitet
+		(html.electron #toc-side) og vant ellers over bunnarket i Electron,
+		så panelet ble en frankenstein: top-venstre, smal, skjult bak skrim
+		(mobil-rapport 19.12). */
+	html.electron #toc-side, html:not(.electron) #toc-side {
 		position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto;
 		max-width: none; max-height: 72vh; overflow-y: auto; z-index: 67;
 		transform: translateY(105%); transition: transform 0.22s ease-out;
@@ -2993,7 +3000,8 @@ sub { font-size: 0.75em; }
 		box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.4);
 		padding: 0 0 12px;
 	}
-	#app:not(.toc-skjult) #toc-side { transform: translateY(0) !important; }
+	#app:not(.toc-skjult) html.electron #toc-side,
+	#app:not(.toc-skjult) html:not(.electron) #toc-side { transform: translateY(0) !important; }
 	.toc-drag { position: sticky; top: 0; z-index: 2; display: flex; justify-content: center; padding: 9px 0 5px; background: var(--panel2, #f6f1e7); border-radius: 14px 14px 0 0; touch-action: none; cursor: grab; }
 	.toc-drag i { width: 46px; height: 5px; border-radius: 3px; background: var(--border); }
 	/* punkt 7/8 (21.12): eksporten — forhåndsvisningen er hovedinnholdet;
