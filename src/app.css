@@ -2227,9 +2227,9 @@ svg.sf-ikon { vertical-align: -0.35em; }
 .modul-topp.med-faner > .modul-tittel { flex: 0 0 100%; text-align: center; }
 .modul-topp.med-faner .mod-faner-omslag { display: flex; justify-content: center; flex: 0 0 100%; min-width: 0; }
 
-.modul-topp.med-faner.modul-kompakt { flex-wrap: nowrap; justify-content: space-between; }
-.modul-topp.med-faner.modul-kompakt > .modul-tittel { flex: 0 0 auto; text-align: left; font-size: 13.5px; }
-.modul-topp.med-faner.modul-kompakt .mod-faner-omslag { flex: 0 0 auto; justify-content: flex-end; max-width: 70%; overflow: hidden; }
+.modul-topp.med-faner.modul-kompakt { flex-wrap: nowrap; justify-content: center; column-gap: 20px; }
+.modul-topp.med-faner.modul-kompakt > .modul-tittel { flex: 0 1 auto; text-align: center; font-size: 13.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modul-topp.med-faner.modul-kompakt .mod-faner-omslag { flex: 0 0 auto; justify-content: center; min-width: 0; }
 /* vim-bryter + modus-badge */
 /* kildemodus: linjenumre + editor */
 .fb-kilde-rad { display: flex; flex: 1; min-height: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--background); }

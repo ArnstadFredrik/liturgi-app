@@ -100,7 +100,7 @@
 				{ transform: `translate(${dx}px, ${dy}px) scale(${s})`, transformOrigin: 'left top' },
 				{ transform: 'translate(0, 0) scale(1)' },
 			],
-			{ duration: 240, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
+			{ duration: 340, easing: 'cubic-bezier(0.25, 0.9, 0.3, 1)' }
 		);
 	};
 
