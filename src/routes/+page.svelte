@@ -224,6 +224,46 @@
 		}
 	}
 
+	// Touchpad: to-finger swipe horisontalt bytter underside — samme navigasjon
+	// som touch-swipe over, drevet av wheel-hendelsene en trackpad sender.
+	// Deltene akkumuleres per gest og forbrukes én gang; låsen slipper når
+	// gesten er over (ingen wheel-hendelser på et halvt sekund). Vertikal
+	// scrolling, pinch (ctrl/meta) og horisontalt rullbare elementer
+	// (pill-nav, tabeller) hijackes aldri.
+	let wSaml = 0;
+	let wLest = false;
+	/** @type {ReturnType<typeof setTimeout> | undefined} */
+	let wTimer;
+	/** @param {WheelEvent} e */
+	function mainWheel(e) {
+		clearTimeout(wTimer);
+		wTimer = setTimeout(() => { wSaml = 0; wLest = false; }, 250);
+		if (wLest) return;
+		if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) { wSaml = 0; return; }
+		if (Math.abs(e.deltaY) >= Math.abs(e.deltaX)) { wSaml = 0; return; }
+		for (let el = /** @type {HTMLElement} */ (e.target); el && el !== document.body; el = el.parentElement) {
+			if (el.scrollWidth > el.clientWidth + 1) {
+				const overflowX = getComputedStyle(el).overflowX;
+				if (overflowX !== 'visible' && overflowX !== 'hidden') { wSaml = 0; return; }
+			}
+		}
+		// samme felt-unntak som touch-swipeen (editor/skjema/drawers/pill-nav)
+		if (/** @type {HTMLElement} */ (e.target).closest?.('input, textarea, select, .cm-editor, [contenteditable], .mobil-ark, #toc-side, #sidebar, .pill-nav')) { wSaml = 0; return; }
+		wSaml += e.deltaX;
+		if (Math.abs(wSaml) < 60) return;
+		const dir = wSaml > 0 ? 1 : -1; // swipe venstre = neste, høyre = forrige
+		wSaml = 0;
+		wLest = true;
+		if (!modul?.faner?.length) return;
+		const idx = modul.faner.findIndex((f) => f.id === modul.aktiv);
+		if (idx < 0) return;
+		const neste = modul.faner[idx + dir];
+		if (!neste) return; // ingen wrap på endene
+		glideRetning = dir > 0 ? 'neste' : 'forrige';
+		setTimeout(() => (glideRetning = ''), 260);
+		neste.velg();
+	}
+
 	// punkt 2 (21.12): dra-ned-for-å-lukke dokumentpanelet på mobil
 	let tocDragY = $state(0);
 	let tocDragStart = null;
@@ -452,6 +492,7 @@
 			class:main-glide-neste={glideRetning === "neste"} class:main-glide-forrige={glideRetning === "forrige"}
 			class:main-foelger={foelger} class:main-snap={snapFra !== null}
 			style={`--fulg: ${swipeFulg}px; --snap-fra: ${snapFra ?? 0}px`}
+			onwheel={mainWheel}
 			ontouchstart={mainTouchStart} ontouchmove={mainTouchMove} ontouchend={mainTouchEnd} ontouchcancel={mainTouchEnd}>
 		{#if modul && app.visning !== 'eksoversikt'}
 			<!-- eksoversikt har eget hode (EksOversikt) med pillene inne -->
