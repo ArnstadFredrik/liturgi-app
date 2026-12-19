@@ -2854,6 +2854,13 @@ sub { font-size: 0.75em; }
 	}
 	.modul-topp .modul-tittel { width: 100%; text-align: center; max-width: none; flex: none; font-size: 13.5px; }
 	.modul-topp .mod-faner { width: 100%; justify-content: center; }
+	/* smal skjerm (brukerrapport 19.12): én-linjes kompakt flyter av skjermen —
+		modul-kompakt-reglene (0,3,0) trumfer ellers mobil-to-linjene her;
+		behold to sentrerte linjer også når kompakt-klassen er på (bakgrunn/
+		padding fra kompakt gjelder fortsatt) */
+	.modul-topp.med-faner.modul-kompakt { flex-wrap: wrap; justify-content: center; }
+	.modul-topp.med-faner.modul-kompakt > .modul-tittel { flex: 0 0 100%; text-align: center; }
+	.modul-topp.med-faner.modul-kompakt .mod-faner-omslag { flex: 0 0 100%; justify-content: center; max-width: 100%; }
 	.modul-topp.under { position: fixed; }
 	/* kompakt størrelse er standard på mobil — ingen krymp ved scrolling */
 	.modul-topp.klebet,
