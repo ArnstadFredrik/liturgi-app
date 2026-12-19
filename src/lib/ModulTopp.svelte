@@ -24,15 +24,98 @@
 		const ro = new ResizeObserver(sett);
 		ro.observe(toppEl);
 		ro.disconnect();
-		// fjern hoeyden nar headeren forsvinner (hjem har ingen header)
+		// fjern høyden når headeren forsvinner (hjem har ingen header)
 		document.documentElement.style.removeProperty('--nav-h');
+	});
+
+	// Kollapsende header (moduler med faner): utvidet = stor sentrert tittel
+	// (linje 1) + piller sentrert (linje 2); kompakt (klebet / #main
+	// main-scrollt) = én linje — tittel venstre, piller til høyre. Tittel og
+	// pillstripe glir mellom posisjonene med FLIP: layout-offset før
+	// tilstandsendring, mål etter DOM-oppdatering, inverter med transform og
+	// spill av. main-scrollt sitter på #main (utenfor komponenten) og fanges
+	// med en attributt-observer.
+	let kompakt = $state(false);
+	let mainScrollt = $state(false);
+	/** @type {{ left: number, top: number } | null} */
+	let forrigeTittel = null;
+	/** @type {{ left: number, top: number } | null} */
+	let forrigeFaner = null;
+	let flipInitielt = true;
+	let tittelEl = $state(null);
+	let fanerEl = $state(null);
+
+	$effect(() => {
+		kompakt = klebet || mainScrollt;
+	});
+
+	$effect(() => {
+		kompakt;
+		if (!toppEl) return;
+		const main = toppEl.closest('#main');
+		if (!main) return;
+		const les = () => (mainScrollt = main.classList.contains('main-scrollt'));
+		les();
+		const obs = new MutationObserver(les);
+		obs.observe(main, { attributes: true, attributeFilter: ['class'] });
+		return () => obs.disconnect();
+	});
+
+	/** @param {HTMLElement | null} el */
+	const lagrePos = (el) => (el ? { left: el.offsetLeft, top: el.offsetTop } : null);
+
+	/**
+	 * @param {HTMLElement | null} el
+	 * @param {{ left: number, top: number } | null} forrige
+	 * @param {string} [ekstraOvergang]
+	 */
+	const spillFlip = (el, forrige, ekstraOvergang = '') => {
+		if (!el || !forrige) return;
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		const dx = forrige.left - el.offsetLeft;
+		const dy = forrige.top - el.offsetTop;
+		if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+		el.style.transition = 'none';
+		el.style.transform = `translate(${dx}px, ${dy}px)`;
+		el.getBoundingClientRect(); // tving layout så båanedriften starter clean
+		// setTimeout i stedet for requestAnimationFrame — bakgrunnsfaner kan
+		// strupe rAF og la transformen henge midt i en flipp
+		setTimeout(() => {
+			el.style.transition = `transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)${ekstraOvergang}`;
+			el.style.transform = '';
+			setTimeout(() => {
+				el.style.transition = '';
+			}, 300);
+		}, 16);
+	};
+
+	$effect(() => {
+		kompakt;
+		if (flipInitielt) {
+			flipInitielt = false;
+			forrigeTittel = lagrePos(tittelEl);
+			forrigeFaner = lagrePos(fanerEl);
+			return;
+		}
+		spillFlip(tittelEl, forrigeTittel, ', font-size 280ms cubic-bezier(0.2, 0.8, 0.2, 1)');
+		spillFlip(fanerEl, forrigeFaner);
+		forrigeTittel = lagrePos(tittelEl);
+		forrigeFaner = lagrePos(fanerEl);
 	});
 </script>
 
-<header class="modul-topp" bind:this={toppEl} class:klebet class:under>
-	<span class="modul-tittel">{tittel}</span>
+<header
+	class="modul-topp {faner.length && !under ? 'med-faner' : ''}"
+	class:modul-kompakt={kompakt && faner.length > 0 && !under}
+	bind:this={toppEl}
+	class:klebet
+	class:under
+>
+	<span class="modul-tittel" bind:this={tittelEl}>{tittel}</span>
 	{#if faner.length}
-		<Modulfaner faner={faner} aktiv={aktiv} />
+		<span class="mod-faner-omslag" bind:this={fanerEl}>
+			<Modulfaner faner={faner} aktiv={aktiv} />
+		</span>
 	{/if}
 	{#if children}
 		{@render children()}

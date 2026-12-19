@@ -2214,6 +2214,19 @@ svg.sf-ikon { vertical-align: -0.35em; }
 #main .modul-topp.klebet .modul-tittel { font-size: 13.5px; }
 #main.main-scrollt #kirkeaar-modul .ka-kirkeaar { opacity: 0; height: 0; margin: 0; overflow: hidden; }
 .modul-tittel { font-size: 17px; font-weight: 800; letter-spacing: 0.2px; color: var(--text); }
+
+/* ---- Kollapsende modul-header (kun med faner; ikke «under»-headere) ----
+   Utvidet (topp av rulling): stor tittel sentrert på linje 1, pillstripe
+   sentrert på linje 2. Kompakt (klebet / #main.main-scrollt): én linje —
+   tittel venstre, piller til høyre. ModulTopp flipper mellom posisjonene
+   (FLIP i komponenten); CSS-en definerer bare de to layoutene. */
+.modul-topp.med-faner { flex-wrap: wrap; row-gap: 6px; }
+.modul-topp.med-faner > .modul-tittel { flex: 0 0 100%; text-align: center; }
+.modul-topp.med-faner .mod-faner-omslag { display: flex; justify-content: center; flex: 0 0 100%; min-width: 0; }
+
+.modul-topp.med-faner.modul-kompakt { flex-wrap: nowrap; justify-content: space-between; }
+.modul-topp.med-faner.modul-kompakt > .modul-tittel { flex: 0 0 auto; text-align: left; }
+.modul-topp.med-faner.modul-kompakt .mod-faner-omslag { flex: 0 0 auto; justify-content: flex-end; max-width: 70%; overflow: hidden; }
 /* vim-bryter + modus-badge */
 /* kildemodus: linjenumre + editor */
 .fb-kilde-rad { display: flex; flex: 1; min-height: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--background); }
