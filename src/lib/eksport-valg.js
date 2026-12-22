@@ -35,7 +35,13 @@ export function lesKode(lagret, it) {
  *  NB: de boolske utgangene må svare til den tidligere standard(it) i
  *  Eksport.svelte — eksport og forhåndsvisning leser begge herfra. */
 export function standardFor(profil, it) {
-	if (profil === "Medarbeider") return erPreken(it) ? "hode" : true;
+	if (profil === "Medarbeider") {
+		// 22.12 (brukerrapport): salmer er ALLTID i fulltekst i medarbeider-
+		// eksporten — også når tittelen inneholder 'tale'/'andakt' (f.eks.
+		// 'Sang etter talen'). Kun selve talen/andakten/prekenen er kun-tittel.
+		if (it?.type === "salme") return true;
+		return erPreken(it) ? "hode" : true;
+	}
 	if (profil === "Menighet" || profil === "Skjerm") {
 		if (it?.type === "salme") return true;
 		if (erLesning(it)) return true;

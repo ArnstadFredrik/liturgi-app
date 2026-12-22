@@ -16,6 +16,11 @@ test('tilKode mapper tri-state riktig (gamle booler beholder betydningen)', () =
 test('standardFor: Medarbeider gir preken kun overskrift, andre alt', () => {
 	assert.equal(standardFor('Medarbeider', preken), 'hode'); // brukerens ønske: hode, ikke helt borte
 	assert.equal(standardFor('Medarbeider', salme), true);
+	// 22.12: salmer er ALLTID i fulltekst — også med 'tale'/'andakt' i tittelen
+	const salmeEtterTalen = { id: 's2', heading: 'Sang etter talen', type: 'salme', text: '1 Verdensånd…' };
+	assert.equal(standardFor('Medarbeider', salmeEtterTalen), true);
+	const andaktsSang = { id: 's3', heading: 'Andaktssang', type: 'salme' };
+	assert.equal(standardFor('Medarbeider', andaktsSang), true);
 	assert.equal(standardFor('Prest', preken), true);
 	// Menighet: ledd uten A/M-rolle i teksten er borte (uendret)
 	assert.equal(standardFor('Menighet', { id: 'x', heading: 'Notis', type: 'tekst', text: 'bare notis' }), false);
