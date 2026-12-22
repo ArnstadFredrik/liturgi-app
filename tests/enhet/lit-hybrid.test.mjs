@@ -49,7 +49,9 @@ const wTekst = 'ML | Justicen\nBIBELREF | Jes 61,1-3\n@NOTAT klokkeringing\n- pu
 {
   const w = litHybridMerker(wTekst, 0, true); // wysiwyg: skjul på ALLE linjer
   const skjulte = w.filter((x) => x.klasse === 'lit-skjul').map((x) => wTekst.slice(x.from, x.to));
-  assert.ok(skjulte.includes('ML | '), 'rolle-prefix skjules (med pipe)');
+  // 22.12: rolle-prefix vises nå som lit-rolle (lik visningen), ikke skjult
+  assert.ok(!skjulte.includes('ML | '), 'rolle-prefix ikke lenger skjult');
+  assert.ok(w.some((x) => x.klasse === 'lit-rolle' && wTekst.slice(x.from, x.to) === 'ML | '), 'rolle-prefix synlig som lit-rolle');
   assert.ok(skjulte.includes('BIBELREF | '), 'bibelref-prefix skjules');
   assert.ok(skjulte.some((s) => s.startsWith('@')), '@NOTAT skjules');
   // 22.12: liste-prefix skjules Nå med '–'-chip-erstatning (samme mønster

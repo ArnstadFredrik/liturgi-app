@@ -46,10 +46,13 @@ test('lange roller fra ROLLER-listen (Klokker/Alle/Prest) parses som rollemerke'
 	assert.ok(prest.some((m) => m.klasse === 'lit-rolle' && m.from === 0 && m.to === 7), JSON.stringify(prest));
 });
 
-test('sammensatt rolleprefiks skjules i WYSIWYG', () => {
+test('sammensatt rolleprefiks vises i WYSIWYG (22.12 — lik visningen)', () => {
+	// før: bare rolle-prefiks (uten {{r}}-wrapper) ble HELT skjult i wysiwyg
+	// mens visningen viste det rødt — rollen 'forsvant' fra redigeringen
 	const r = litHybridMerker('L/ML | Teksten', -1, true);
-	const skjul = r.find((x) => x.klasse === 'lit-skjul' && x.from === 0);
-	assert.ok(skjul && skjul.to === 7, 'prefiks + mellomrom skjult: ' + JSON.stringify(r));
+	const merke = r.find((x) => x.klasse === 'lit-rolle' && x.from === 0);
+	assert.ok(merke && merke.to === 7, 'prefiks + mellomrom synlig som lit-rolle: ' + JSON.stringify(r));
+	assert.ok(!r.some((x) => x.klasse === 'lit-skjul' && x.from === 0), 'ikke skjult lenger');
 });
 
 test('chips: Bibelref/Notis/Instruks/\u00a9/Refreng flyter ved prefikset (ikke ren tekst)', () => {

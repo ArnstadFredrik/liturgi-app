@@ -175,7 +175,14 @@ export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false, reveal 
 				const cm = linje.match(/^\s*@(?:COPYRIGHT|copyright|c)\b ?\|? ?/);
 				if (cm) skjul(off, off + cm[0].length, off, slutt);
 				const rm = linje.match(new RegExp('^\\s*(?:' + ROLLE_ALT + ')(\\s*\\|\\s?)'));
-				if (rm) skjul(off, off + rm[0].length, off, slutt);
+				if (rm) {
+					// 22.12 (brukerrapport): bare rolle-prefiks ('Prest | ...', uten
+					// {{r}}-wrapper — kommer fra liming/docx) ble HELT skjult i
+					// wysiwyg mens visningen viser det rødt — rollen 'forsvant'
+					// fra redigeringen. Vis det nå som lit-rolle (synlig, redigerbart),
+					// lik visningen og lik {{r}}-pakkede roller.
+					ut.push({ from: off + rm.index, to: off + rm.index + rm[0].length, klasse: 'lit-rolle' });
+				}
 				// listeprefiks ('- ') skjules — '–'-chipen fra litChip erstatter
 				// (samme mønster som de semantiske prefiksene; tom replace ga
 				// caret-problemet i KRAV 21.12, chip-erstatningen løser det)

@@ -1,4 +1,14 @@
 import { innledningsNavn } from './bibelboeker.js';
+import { ROLLER_UNIKE } from './lit-widgets.js';
+
+/** rolleprefiks-linjer i visningen — samme rolleliste som CM6 (lit-widgets) */
+const rollePrefiksVisning = new RegExp(
+	'^(' + [...ROLLER_UNIKE, 'KA', 'KA/L']
+		.sort((a, b) => b.length - a.length)
+		.map((r) => r.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'))
+		.join('|') + ')(\\s*\\| ?)',
+	'gm'
+);
 
 /** Plassholdertekster som aldri skal rendres i eksport/visning: de faste
  *  redigerings-plassholdrene og bibeltekst-plassholderne ([Første Lesetekst] osv.),
@@ -50,8 +60,11 @@ export function litHtml(text) {
 		.replace(/^@(?:NOTAT|n) ?\|? ?(.+)$/gm, (m, t) => '<span class="notat">' + mdInline(t) + '</span>')
 		// hele-linje salmeinfo (T/M/O-hode og ©-linjer): @COPYRIGHT eller @c — samme stil som fotnote
 		.replace(/^@(?:COPYRIGHT|copyright|c)\b ?\|? ?(.+)$/gm, (m, t) => '<span class="copyright">' + mdInline(t) + '</span><br class="br-info">')
-		// rene rolleprefiks-linjer: «L |», «ML |», «L/ML |», «KA/L |» osv. → rolle merket rødt, resten inline
-		.replace(/^(L\/ML|ML\/L|L\/M|KA\/L|L|ML|M|A|KA|K)(\s*\| ?)/gm, '<span class="role">$1 |</span> ')
+		// rene rolleprefiks-linjer: «L |», «ML |», «L/ML |», «Prest |» osv. → rolle merket rødt, resten inline
+		// (22.12: samme rolleliste som CM6/verktøylinjen — før mangla 'Prest',
+		// 'Alle', 'Klokker' og 'P', så limte roller var synlige i visningen
+		// men skjulte i redigeringen)
+		.replace(rollePrefiksVisning, '<span class="role">$1 |</span> ')
 		.replace(/^@r ?\|? ?(.+)$/gm, (m, t) => '<span class="role">' + mdInline(t) + '</span>')
 		.replace(/\{\{r\}\}([\s\S]*?)\{\{\/r\}\}/g, (m, t) => '<span class="role">' + mdInline(t) + '</span>');
 	// blokk-nivå: overskrifter og punktliste (linjenivå, unngå å røre eksisterende spans) — før <br>
