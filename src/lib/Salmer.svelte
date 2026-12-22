@@ -2,7 +2,7 @@
 	// Salmeoversikt: alle salmeleddene i gudstjenesten i én liste — fyll inn
 	// nummer og/eller tittel og hent alle tekstene i ÉN registrering.
 	import { app, markDirty } from '$lib/store.svelte.js';
-	import { salmeAlts, salmeTittelLik } from '$lib/lit.js';
+	import { salmeAlts, salmeTittelLik, formaterSalme } from '$lib/lit.js';
 	import { bibUserList } from '$lib/fileio.svelte.js';
 	import { mdi } from '$lib/mdi.js';
 	import { toast } from 'svelte-sonner';
@@ -125,7 +125,7 @@
 				const b = await bibSalmerad(rad.it.salmeTittel);
 				if (b) { fraBib.push([rad, b]); continue; }
 			}
-			ilDB.push(rad);
+			tilDb.push(rad);
 		}
 		for (const [rad, b] of fraBib) fyllFraBibliotek(rad.it, b);
 		if (fraBib.length) {
