@@ -1,5 +1,5 @@
 import { BUILTIN_TEMPLATES } from './data.js';
-import { fyllLesning } from './lit.js';
+import { fyllLesning, oppdaterSkriftlesningInnledning } from './lit.js';
 import { oppdaterPrefasjoner } from './prefasjon.js';
 import { hentTekster, lesTeksterCache, dagForTjeneste } from './kirkeaar.js';
 import { mobil } from './mobil.svelte.js';

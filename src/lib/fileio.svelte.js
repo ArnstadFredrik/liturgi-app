@@ -1,4 +1,4 @@
-import { app, persist, uid, openService, openTemplate, registrerÅpenMal, malEntryFor, closeEditor, entryFor, syncDirty, veksleSidebar, veksleToc, toggleTheme, createService, setAutoLagreFn, synkLenkedeSeksjoner, hentFane, dokNoekkel } from './store.svelte.js';
+import { app, persist, uid, openService, openTemplate, registrerÅpenMal, malEntryFor, closeEditor, entryFor, syncDirty, veksleSidebar, veksleToc, toggleTheme, createService, setAutoLagreFn, synkLenkedeSeksjoner, hentFane, dokNoekkel, saveAsTemplate } from './store.svelte.js';
 import { BUILTIN_TEMPLATES, WIP_TEMPLATES } from './data.js';
 import { prompt, lukkModal, closeModal, newServiceModal } from './modal.svelte.js';
 import { toast } from 'svelte-sonner';

@@ -446,7 +446,7 @@ function angre() {
 			plassert = true;
 		}
 		if (le.contains(s.anchorNode)) {
-			plasserBlokk();
+			// (blokkmarkøren plasseres av renderen — plasserBlokk finnes ikke lenger)
 		} else if (forsok < 12) {
 			requestAnimationFrame(() => plasserCaretMedRetry(idx, off, forsok + 1));
 		}
@@ -489,6 +489,13 @@ function angre() {
 		const s = window.getSelection();
 		if (!s || s.rangeCount === 0) return;
 		const r = s.getRangeAt(0);
+		// rolleberørte utvalg: start/slutt-innholdet sine span (deklarasjonen
+		// gikk tapt ved Fase 7.2-flyttingen og ga 'ReferenceError:
+		// startSpan is not defined' ved liming med utvalg)
+		const elI = (n) => (n.nodeType === 3 ? n.parentElement : n);
+		const startSpan = elI(r.startContainer)?.closest('span.role') ?? null;
+		const endSpan = elI(r.endContainer)?.closest('span.role') ?? null;
+		const tekst = e.data ?? (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
 		// FLERLINJELIM INN (insertFromPaste med \n eller tabb): hindre standard-
 		// innsettingen (rå utklipps-HTML med fremmede <div>/<span>-fragmenter ga
 		// ustabil DOM — tekst som dukket opp som kopi / forsvant ved senere

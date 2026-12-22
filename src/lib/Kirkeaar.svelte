@@ -31,6 +31,7 @@ import { onMount } from 'svelte';
 	let mellomDager = $state([]); // kirkeårsdager/merkedager mellom i dag og kommende søndag
 	let online = $state(typeof navigator !== 'undefined' ? navigator.onLine : true);
 	let visMerkedager = $state(true); // innstilling — persistent i liturgi.db (nøkkel 'kirkeaarMerkedager')
+	let aapne = $state({}); // utfoldede seksjoner (tilSeksjon åpner lesninger før rulling)
 	let sok = $state(''); // fritekst: navn ELLER dato (åååå-mm-dd, dd.mm, dd/mm)
 	let simulerHenting = $state(false);
 	let alleKirkeaarsDager = $state([]); // hele kirkeåret + neste (til søk og høyrepanel)

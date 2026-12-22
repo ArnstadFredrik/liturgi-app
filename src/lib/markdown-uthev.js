@@ -41,6 +41,8 @@ function uthevLinje(linje) {
 }
 
 /** Uthev hele teksten — grunnleggende + utvidet markdown. */
+const LISTE = /^\s*(?:[-*+]|\d+[.)])\s+/; // listelinje (setext-greinen må ikke tolke liste + '---' som h2)
+
 export function uthev(tekst) {
 	const linjer = (tekst ?? '').split('\n');
 	const ut = [];

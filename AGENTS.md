@@ -17,7 +17,12 @@ UI-språk er norsk (bokmål). Versjon i `package.json`; release via tag → DMG/
   enhetstest i samme commit (regresjonstest ved kostbare feil).
 - `npm run test:royk` — 13 røyktester som bygger og klikker gjennom alle maler
   i Electron med test-db (CDP, port 9877). Kjør før «ferdig».
-- `npx svelte-check` — skal stå på 0 feil (warnings er ok).
+- `npx svelte-check` — jsconfig.json har `checkJs: true`, så ukjente
+  identifikatorer i .svelte/.js fanges (klassen `ilDB`/`formaterSalme`/
+  `startSpan`). Gjerdet som må stå på 0 er «Cannot find name» — overvåket
+  av `tests/enhet/ukjente-navn.test.mjs` (kjøres i `npm test`). Resten av
+  svelte-check-telleren er TS-inferens-støy fra union-eiendomsadgang i
+  .svelte-JS; reelle typefeil rettes ved syn, støyen ignoreres.
 - `npm run build` — prod-bygg (adapter-static); `npm run build:dev` til lokal
   Electron-test. Bygg + installer i /Applications etter hver ferdige endring
   (`npm run app:mac`; hdiutil attach/ditto/detach; `osascript quit` først hvis

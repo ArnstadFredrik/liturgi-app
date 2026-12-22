@@ -22,7 +22,7 @@
 		});
 	});
 	import { oppdaterPrefasjoner } from '$lib/prefasjon.js';
-	import { saveCurrent, lukkRedigering, erOriginalMal } from '$lib/fileio.svelte.js';
+	import { saveCurrent, saveCurrentToFile, lukkRedigering, erOriginalMal } from '$lib/fileio.svelte.js';
 	import { lagreTilProsjekt, redigerSeedForhåndsvisning } from '$lib/malverktoy.svelte.js';
 	import { BUILTIN_TEMPLATES } from '$lib/data.js';
 	import { valgModal, kirkeaarListeModal, maalformModal } from '$lib/modal.svelte.js';
