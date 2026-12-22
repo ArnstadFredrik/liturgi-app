@@ -2,8 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	secAlternativer, erStyrt, includeItem, includeSection,
-	malAlternativer, filterTemplateItems, markValgtBorte, valgLeddStandard
-} from '../../src/lib/deler-logikk.js';
+	malAlternativer, filterTemplateItems, markValgtBorte, valgLeddStandard, byttDelGruppe } from '../../src/lib/deler-logikk.js';
 
 /** Alternativ/variasjon-logikk for hoveddeler OG enkeltledd:
  *  - hoveddel styrt av alternativ/variasjon → ALLE ledd følger med
@@ -125,4 +124,45 @@ test('valgLeddStandard: malens valgStandard-flagg styrer nar de finnes', () => {
 	assert.deepEqual(valgLeddStandard(uflagget, true), ['x', 'y']);
 	assert.deepEqual(valgLeddStandard(uflagget, false), []);
 	assert.deepEqual(valgLeddStandard({}, true), []);
+});
+
+
+// --- kirurgisk gruppebytte (22.12) ---
+const instantiate = (ml) => ({ ...ml, id: ml.id + '-x', tplId: ml.id, enabled: true });
+
+test('byttDelGruppe: nøytrale ledd beholdes som SAMME objekter (bibeltekster/egne inngresser)', () => {
+	const malItems = [
+		{ id: 't1', heading: 'Innledning' },
+		{ id: 't2', heading: 'Bakke-ingress', delGruppe: 'bakke' },
+		{ id: 't3', heading: 'Gyland-ingress', delGruppe: 'gyland' },
+		{ id: 't4', heading: 'Skriftlesning' },
+	];
+	const dok = [
+		{ id: 'd1', tplId: 't1', heading: 'Innledning (redigert)' },
+		{ id: 'd2', tplId: 't2', heading: 'Bakke-ingress' },
+		{ id: 'd4', tplId: 't4', heading: 'Skriftlesning', text: 'Hentet bibeltekst' },
+		{ id: 'dx', heading: 'Egen inngress lagt inn manuelt' },
+	];
+	const ut = byttDelGruppe(dok, malItems, 'gyland', instantiate);
+	// nøytrale + egne: SAMME objektreferanser (urørt)
+	assert.ok(ut.includes(dok[0]), 'redigert innledning beholdt');
+	assert.ok(ut.includes(dok[2]), 'bibeltekst beholdt');
+	assert.ok(ut.includes(dok[3]), 'egen inngress beholdt');
+	// gammel variant (bakke) fjernet
+	assert.ok(!ut.some((x) => x.tplId === 't2'), 'bakke-ledd bort');
+	// ny variant (gyland) lagt ferskt inn
+	const gyland = ut.find((x) => x.tplId === 't3');
+	assert.ok(gyland, 'gyland-ledd inn');
+	// plassering: mellom innledning og skriftlesning (malens rekkefølge)
+	assert.ok(ut.indexOf(gyland) > ut.indexOf(dok[0]) && ut.indexOf(gyland) < ut.indexOf(dok[2]), 'gyland på malens plass');
+});
+
+test('byttDelGruppe: gruppe-ledd som allerede finnes dupliseres ikke', () => {
+	const malItems = [
+		{ id: 't1', heading: 'Ingress', delGruppe: 'bakke' },
+	];
+	const dok = [{ id: 'd1', tplId: 't1', heading: 'Bakke-ingress (redigert)' }];
+	const ut = byttDelGruppe(dok, malItems, 'bakke', instantiate);
+	assert.equal(ut.length, 1);
+	assert.equal(ut[0], dok[0], 'eksisterende beholdt (ikke re-instantiert)');
 });

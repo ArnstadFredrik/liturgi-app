@@ -107,3 +107,35 @@ export function valgLeddStandard(mal, erOriginal) {
 	}
 	return ut;
 }
+
+/** Kirurgisk gruppebytte (22.12, brukerrapport): bytt bare leddene som
+ *  ER gruppe-merkede — nøytrale ledd (bibeltekster, egne inngresser,
+ *  redigerte tekster) berøres ikke.
+ *   - ledd hvis mal-utgave har delGruppe != gruppe -> fjernes (gammel variant)
+ *   - mal-ledd med delGruppe == gruppe som mangler i dokumentet -> legges
+ *     ferskt inn på malens plassering (instantiate-callback)
+ *   - alt annet beholdes som det er (samme objekter)
+ *  Returnerer den nye items-arrayen. */
+export function byttDelGruppe(dokItems, malItems, gruppe, instantiate) {
+	const mal = malItems ?? [];
+	const malById = new Map(mal.map((x) => [x.id, x]));
+	const behold = [];
+	for (const it of (dokItems ?? [])) {
+		const ml = it?.tplId ? malById.get(it.tplId) : null;
+		if (ml && ml.delGruppe && ml.delGruppe !== gruppe) continue; // gammel variant bort
+		behold.push(it);
+	}
+	for (let ti = 0; ti < mal.length; ti++) {
+		const ml = mal[ti];
+		if (!ml?.delGruppe || ml.delGruppe !== gruppe) continue;
+		if (behold.some((it) => it.tplId === ml.id)) continue;
+		// innsett etter siste beholdte ledd som kommer før dette i malen
+		let at = behold.length;
+		for (let bi = behold.length - 1; bi >= 0; bi--) {
+			const mlB = behold[bi]?.tplId ? mal.findIndex((x) => x.id === behold[bi].tplId) : -1;
+			if (mlB !== -1 && mlB < ti) { at = bi + 1; break; }
+		}
+		behold.splice(Math.min(at, behold.length), 0, instantiate(ml));
+	}
+	return behold;
+}

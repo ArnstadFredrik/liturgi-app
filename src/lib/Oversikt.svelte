@@ -105,7 +105,7 @@
 	/* ---- Gudstjenestevalg (22.12): de samme alternativene og variasjonene
 	   som i «Ny gudstjeneste», tilgjengelig i ettertid — legg til/fjern
 	   dåp og nattverd, bytt variasjon (Bakke/Gyland, Gravferd/Bisettelse). ---- */
-	import { malAlternativer, secAlternativer, filterTemplateItems } from '$lib/deler-logikk.js';
+	import { malAlternativer, secAlternativer, filterTemplateItems, byttDelGruppe } from '$lib/deler-logikk.js';
 	const gjevAlternativer = $derived(tpl ? malAlternativer(tpl) : []);
 	let gjevApen = $state(false);
 	const storBokstav = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
@@ -181,8 +181,10 @@
 		if (!tsec) return;
 		const sec = app.current.sections.find((s) => s.title === tsecTittel);
 		if (sec) {
-			// bytt leddene til malens utgave for den valgte gruppen
-			sec.items = filterTemplateItems(tsec.items, null, gruppe).map(instantiate);
+			// 22.12 (brukerrapport): KIRURGISK bytte — bare de gruppe-merkede
+			// leddene byttes; bibeltekster, egne inngresser og redigeringer i
+			// nøytrale ledd beholdes (før ble hele hoveddelen erstattet)
+			sec.items = byttDelGruppe(sec.items, tsec.items, gruppe, instantiate);
 			sec.delGruppe = tsec.delGruppe ?? sec.delGruppe;
 		} else {
 			settInnSeksjon(tsec, gruppe);
