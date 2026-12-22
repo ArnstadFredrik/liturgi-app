@@ -94,11 +94,100 @@
 	}
 	function dokumentLukk(e) {
 		if (valgLeddApen && !e.target.closest?.('.ovr-valgledd')) valgLeddApen = false;
+		if (gjevApen && !e.target.closest?.('.ovr-gjevalg')) gjevApen = false;
 	}
 	let valgLeddRot = $state(null);
 	function valgLedeTeller() {
 		// teller leddene som er MED (ikke de som er valgt bort)
 		return valgLeddListe.filter((vl) => !!leddIDok(vl.id)?.enabled).length;
+	}
+
+	/* ---- Gudstjenestevalg (22.12): de samme alternativene og variasjonene
+	   som i «Ny gudstjeneste», tilgjengelig i ettertid — legg til/fjern
+	   dåp og nattverd, bytt variasjon (Bakke/Gyland, Gravferd/Bisettelse). ---- */
+	import { malAlternativer, secAlternativer, filterTemplateItems } from '$lib/deler-logikk.js';
+	const gjevAlternativer = $derived(tpl ? malAlternativer(tpl) : []);
+	let gjevApen = $state(false);
+	const storBokstav = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
+
+	/** mal-seksjonene som styres av alternativet t (merke eller tittelregel) */
+	function malSeksjonerForAlt(t) {
+		return (tpl?.sections ?? []).filter((sec) => {
+			if (secAlternativer(sec).includes(t)) return true;
+			if (t === 'dåp' && sec.title === 'Dåp') return true;
+			if (t === 'nattverd' && /nattverd/i.test(sec.title ?? '')) return true;
+			return false;
+		});
+	}
+	/** er noen av alternativets seksjoner med i dokumentet? */
+	function altMed(t) {
+		return malSeksjonerForAlt(t).some((tsec) =>
+			(app.current?.sections ?? []).some((sec) => sec.title === tsec.title && sec.enabled !== false));
+	}
+	/** sett inn en mal-seksjon på riktig plassering (etter siste mal-seksjon før) */
+	function settInnSeksjon(tsec, gruppe = null) {
+		const items = filterTemplateItems(tsec.items, null, gruppe).map(instantiate);
+		const ny = { title: tsec.title, delGruppe: tsec.delGruppe, alternativer: secAlternativer(tsec), items };
+		const ti = (tpl?.sections ?? []).indexOf(tsec);
+		let at = app.current.sections.length;
+		for (let i = (ti === -1 ? (tpl?.sections ?? []).length : ti) - 1; i >= 0; i--) {
+			const j = app.current.sections.findIndex((sec) => sec.title === tpl.sections[i].title);
+			if (j !== -1) { at = j + 1; break; }
+		}
+		app.current.sections.splice(Math.min(at, app.current.sections.length), 0, ny);
+	}
+	function settAlt(t, paa) {
+		const tsecs = malSeksjonerForAlt(t);
+		if (!paa) {
+			confirmBox('Fjerne «' + storBokstav(t) + '»?',
+				'Innholdet i hoveddelen fjernes fra gudstjenesten. Den kan legges til igjen her.',
+				'Fjern', 'Avbryt',
+				() => {
+					app.current.sections = app.current.sections.filter((sec) => !tsecs.some((tsec) => tsec.title === sec.title));
+					markDirty(); persist?.();
+				});
+			return;
+		}
+		for (const tsec of tsecs) {
+			if (app.current.sections.some((sec) => sec.title === tsec.title)) continue;
+			settInnSeksjon(tsec, null);
+		}
+		markDirty(); persist?.();
+	}
+	/** variasjonene: [{ tsec, grupper, valgt }] for seksjoner med del-gruppe-merker */
+	function gjevVarianter() {
+		if (!tpl) return [];
+		const ut = [];
+		for (const tsec of tpl.sections ?? []) {
+			const merker = new Set(tsec.delGruppe ? [tsec.delGruppe] : (tsec.items ?? []).map((it) => it.delGruppe).filter(Boolean));
+			const grupper = (tsec.delGrupper ?? tpl.delGrupper ?? []).filter((g) => merker.has(g));
+			if (!grupper.length) continue;
+			const sec = (app.current?.sections ?? []).find((s) => s.title === tsec.title);
+			let valgt = null;
+			if (sec) {
+				for (const it of sec.items ?? []) {
+					const ml = (tsec.items ?? []).find((x) => x.id === it.tplId);
+					if (ml?.delGruppe) { valgt = ml.delGruppe; break; }
+				}
+			} else {
+				valgt = tsec.delGruppe ?? grupper[0];
+			}
+			ut.push({ tsec, grupper, valgt });
+		}
+		return ut;
+	}
+	function settGruppe(tsecTittel, gruppe) {
+		const tsec = (tpl?.sections ?? []).find((s) => s.title === tsecTittel);
+		if (!tsec) return;
+		const sec = app.current.sections.find((s) => s.title === tsecTittel);
+		if (sec) {
+			// bytt leddene til malens utgave for den valgte gruppen
+			sec.items = filterTemplateItems(tsec.items, null, gruppe).map(instantiate);
+			sec.delGruppe = tsec.delGruppe ?? sec.delGruppe;
+		} else {
+			settInnSeksjon(tsec, gruppe);
+		}
+		markDirty(); persist?.();
 	}
 
 	// lenkede hoveddeler fornyes fra malene hver gang Oversikten besøkes
@@ -239,7 +328,7 @@ function leddTekst(it) {
 			markDirty();
 		};
 		if (ant) {
-			confirmBox('Slette hoveddelen?', `\u00ab${sec.title}\u00bb har ${ant} ledd og slettes med alt innholdet. Vil du slette den?`, utfor);
+			confirmBox('Slette hoveddelen?', `«${sec.title}» har ${ant} ledd og slettes med alt innholdet. Vil du slette den?`, utfor);
 		} else utfor();
 	}
 
@@ -308,10 +397,16 @@ function leddTekst(it) {
 		hentDelerModal(hentOk);
 	}
 
-	/** klikk på en rad → til redigering, rull til hoveddelen */
-	function tilRedigering(si) {
+	/** klikk på en rad → til redigering; hoveddelen ruller til toppen
+	 *  (under navnen), enkeltledd (ii satt) rulles til øvre halvdel */
+	function tilRedigering(si, ii = null) {
 		app.visning = 'editor';
 		setTimeout(() => {
+			if (ii != null) {
+				const it = app.current?.sections?.[si]?.items?.[ii];
+				const el = it ? document.getElementById('ledd-' + it.id) : null;
+				if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+			}
 			document.getElementById('sec-' + si)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 		}, 120);
 	}
@@ -327,6 +422,37 @@ function leddTekst(it) {
 			<span>{alleApne ? 'Skjul alle' : 'Åpne alle'}</span>
 		</button>
 		<span class="muted ovr-hint">Dra hoveddelene og leddene for å endre rekkefølgen. Klikk på en rad for å redigere.</span>
+		{#if tpl && (gjevAlternativer.length || gjevVarianter().length)}
+		<div class="ovr-valgledd ovr-gjevalg">
+			<button class="ovr-vis-led" class:aktiv={gjevApen} onclick={() => (gjevApen = !gjevApen)} title="Alternativer og variasjoner fra malen — som i Ny gudstjeneste, men i ettertid">
+				{@html mdi('tune', 14)}
+				<span>Gudstjenestevalg</span>
+				{@html mdi('chevron-down', 12)}
+			</button>
+			{#if gjevApen}
+				<div class="ovr-valgledd-meny" role="menu">
+					{#each gjevAlternativer as t (t)}
+						<label class="ovr-valgledd-rad">
+							<input type="checkbox" checked={altMed(t)} onchange={(e) => settAlt(t, e.currentTarget.checked)} />
+							<span>{storBokstav(t)}</span>
+						</label>
+					{/each}
+					{#each gjevVarianter() as v (v.tsec.title)}
+						<div class="ovr-valgledd-rad ovr-valg-gruppe">
+							<span class="ovr-valg-navn">{v.tsec.title}</span>
+							<span class="ovr-varianter">
+								{#each v.grupper as gr (gr)}
+									<button type="button" class="ovr-variant" class:aktiv={v.valgt === gr}
+										title="Bruk «{storBokstav(gr)}»-varianten av {v.tsec.title}"
+										onclick={() => settGruppe(v.tsec.title, gr)}>{storBokstav(gr)}</button>
+								{/each}
+							</span>
+						</div>
+					{/each}
+				</div>
+			{/if}
+		</div>
+		{/if}
 		{#if valgLeddListe.length}
 		<div class="ovr-valgledd" bind:this={valgLeddRot}>
 			<button class="ovr-vis-led" class:aktiv={valgLeddApen} onclick={() => (valgLeddApen = !valgLeddApen)} title="Valgfrie ledd fra malen — legg til eller fjern fra gudstjenesten">
@@ -385,18 +511,7 @@ function leddTekst(it) {
 								klasse="m-deler-drag ovr-drag ovr-ledd-drag" storrelse={13} title="Dra for å flytte leddet" />
 							<span class="m-deler-navn m-deler-ledd-navn">
 								<span class="m-deler-navn-tekst ovr-led-tekst" onclick={() => tilRedigering(si)} role="button" tabindex="0"
-									onkeydown={(e) => { if (e.key === 'Enter') tilRedigering(si); }}>{leddTekst(it)}</span>
-								{#if (it.alts ?? []).length > 1}
-									<!-- 22.12: varianter/alternativer synlige og byttbare her, også
-									     etter opprettelsen (f.eks. Bakke <-> Gyland, nattverd-variant) -->
-									<span class="ovr-varianter">
-										{#each it.alts as va, vi (vi)}
-											<button type="button" class="ovr-variant" class:aktiv={it.selAlt === vi}
-												title="Bruk varianten «{va.label}» i denne gudstjenesten"
-												onclick={() => { it.selAlt = vi; markDirty(); }}>{va.label}</button>
-										{/each}
-									</span>
-								{/if}
+									onkeydown={(e) => { if (e.key === 'Enter') tilRedigering(si, ii); }}>{leddTekst(it)}</span>
 							</span>
 							<span></span>
 							<span class="ovr-type-badge">{typeEtikett(it)}</span>
