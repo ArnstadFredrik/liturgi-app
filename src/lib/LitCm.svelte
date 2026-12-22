@@ -8,6 +8,7 @@
 	 *  :q/:wq avslutter felten (onAvslutt). */
 	import { onMount, onDestroy } from 'svelte';
 	import { EditorView, keymap, lineNumbers, Decoration, ViewPlugin, WidgetType, drawSelection } from '@codemirror/view';
+import { klargjorLim } from './innliming.js';
 	import { EditorState } from '@codemirror/state';
 	import { Compartment, RangeSetBuilder, Prec, ChangeSet, EditorSelection } from '@codemirror/state';
 	import { defaultKeymap, history, historyKeymap, undo, redo } from '@codemirror/commands';
@@ -317,6 +318,25 @@
 				autocompletion({ override: [litFulfor] }),
 				EditorView.lineWrapping,
 				hybridRom.of([lagMerkePlugin(hybrid), beskytt]),
+				// innliming av riktekst (22.12): docx/web-utklipp (text/html)
+				// konverteres til markdown-lite slik at fet/kursiv/lister/hevet
+				// overlever; plain tekst (også rå markdown) limes urørt
+				EditorView.domEventHandlers({
+					paste(hendelse, vis) {
+						const cd = hendelse.clipboardData;
+						if (!cd) return false;
+						const html = cd.getData('text/html');
+						const plain = cd.getData('text/plain');
+						// ren markdown/plain: klargjorLim returnerer plain urørt,
+						// da lar vi CM6 lime selv (riktig undo/flerlinjers)
+						let md;
+						try { md = klargjorLim(html, plain); } catch { return false; }
+						if (!md || md === plain) return false;
+						hendelse.preventDefault();
+						vis.dispatch(vis.state.replaceSelection(md), { scrollIntoView: true, userEvent: 'input.paste' });
+						return true;
+					}
+				}),
 				EditorView.theme({
 					'&': { fontFamily: "Georgia, 'Times New Roman', serif", fontSize: '14.5px', lineHeight: '1.6', background: 'transparent' },
 				'.cm-scroller': { fontFamily: "Georgia, 'Times New Roman', serif" },
