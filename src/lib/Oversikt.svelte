@@ -386,6 +386,17 @@ function leddTekst(it) {
 							<span class="m-deler-navn m-deler-ledd-navn">
 								<span class="m-deler-navn-tekst ovr-led-tekst" onclick={() => tilRedigering(si)} role="button" tabindex="0"
 									onkeydown={(e) => { if (e.key === 'Enter') tilRedigering(si); }}>{leddTekst(it)}</span>
+								{#if (it.alts ?? []).length > 1}
+									<!-- 22.12: varianter/alternativer synlige og byttbare her, også
+									     etter opprettelsen (f.eks. Bakke <-> Gyland, nattverd-variant) -->
+									<span class="ovr-varianter">
+										{#each it.alts as va, vi (vi)}
+											<button type="button" class="ovr-variant" class:aktiv={it.selAlt === vi}
+												title="Bruk varianten «{va.label}» i denne gudstjenesten"
+												onclick={() => { it.selAlt = vi; markDirty(); }}>{va.label}</button>
+										{/each}
+									</span>
+								{/if}
 							</span>
 							<span></span>
 							<span class="ovr-type-badge">{typeEtikett(it)}</span>

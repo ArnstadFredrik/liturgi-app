@@ -3,7 +3,7 @@
 	// nummer og/eller tittel og hent alle tekstene i ÉN registrering.
 	import { app, markDirty } from '$lib/store.svelte.js';
 	import { salmeAlts, salmeTittelLik, formaterSalme } from '$lib/lit.js';
-	import { bibUserList } from '$lib/fileio.svelte.js';
+	import { bibUserList, saveCurrentToDisk } from '$lib/fileio.svelte.js';
 	import { mdi } from '$lib/mdi.js';
 	import { toast } from 'svelte-sonner';
 
@@ -104,6 +104,9 @@
 				it.selAlt = bok !== -1 ? bok : 0;
 			}
 			markDirty();
+			// still lagre til fil umiddelbart (autolagringen kommer ellers først
+			// etter 2 s) — salmetekstene skal aldri være 'ikke hentet' ved neste åpning
+			if (o?.filePath) saveCurrentToDisk(true);
 			toast.success('Hentet «' + r.tittel + '»');
 		} finally {
 			henter = false;
@@ -176,7 +179,11 @@
 					feil.push((rad.it.heading || '') + ': ' + (res.error ?? 'ukjent feil'));
 				}
 			}
-			if (antall) markDirty();
+			if (antall) {
+				markDirty();
+				// still lagre til fil umiddelbart (se hent-én over)
+				if (o?.filePath) saveCurrentToDisk(true);
+			}
 			ferdigMelding = feil.length ? `Hentet ${antall} — feil: ${feil.join('; ')}` : `Hentet ${antall} ${antall === 1 ? 'salme' : 'salmer'}`;
 			if (feil.length) toast.warning(ferdigMelding);
 			else toast.success(ferdigMelding);

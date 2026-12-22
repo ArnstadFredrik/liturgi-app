@@ -680,7 +680,16 @@ export async function opprettFraService(svc, { dato, navn } = {}) {
 	// er endret — ellers henter «på nytt» den GAMLE dagens tekster
 	if (s.date !== (svc.date ?? '')) s.kirkeaar = null;
 	app.services.push(s);
-	// vedleggsfilene: kopi til tmp-mappen, ferdig før dokumentet åpnes
+	// 22.12: kopien registreres i «Åpne gudstjenester» med en gang (path: null
+	// til den lagres) — før måtte den lagres først og åpnes fra Sist brukt
+	if (isElectron) {
+		if (!s.__åpenId) Object.defineProperty(s, '__åpenId', { value: uid(), enumerable: false });
+		if (!app.åpneTjenester.some((x) => x.åpenId === s.__åpenId)) {
+			app.åpneTjenester.push({ obj: s, name: s.name, path: null, åpenId: s.__åpenId, dirty: true });
+		}
+		window.liturgi?.setDirty?.(true);
+	}
+
 	const filer = [];
 	for (const sec of (s.sections ?? [])) for (const it of (sec.items ?? [])) for (const v of (it.vedlegg ?? [])) if (v.fil) filer.push(v.fil);
 	if (filer.length && svc.filePath && window.liturgi?.vedleggKopiTilTmp) {
