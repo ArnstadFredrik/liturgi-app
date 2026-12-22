@@ -319,13 +319,45 @@ export function salmeAlts(formatted) {
 	return { text: hode, alts };
 }
 
+/**
+ * 22.12 (brukerrapport): salmedatabasen bruker '*'-merker rundt lite brukte
+ * ord med forklaringen i bunnen, også pakket i '*…*'. Eksportens flyt-
+ * logikk tolker linjer med odde antall '*' som åpne kursivblokker og slår
+ * da sammen versene til ett avsnitt. Saniteringen bevarer STRUKTUREN:
+ *   - '*ord*' i verset -> 'ord^{*}' (hevet stjerne = referansemerket beholdes)
+ *   - forklaringslinjer i bunnen (starter med '*') -> 'FOTNOTE | …'-linje
+ *   - gjenstående enlige '*' fjernes
+ * Etter dette har linjene aldri odde '*'-tall, og renderingen (cm6/visning/
+ * eksport) går ikke i stykker. */
+export function saniterSalmeStjerner(linjer) {
+	let t = linjer.join('\n');
+	// inline-par på samme linje: '*ord*' -> 'ord^{*}' ('**' røres ikke)
+	t = t.replace(/(^|[^*\n])\*([^*\n]+)\*(?!\*)/g, (m, f, ord) => f + ord + '^{*}');
+	return t.split('\n').map((l) => {
+		const tr = l.trim();
+		// salmedb pakker noen ganger refreng-markøren i '*': '*refreng*' —
+		// IKKE en forklaringslinje: gi den ren tilbake til refreng-deteksjonen
+		if (/^\*+\s*\(?(refreng|omkved)\)?\s*:?\s*\*+$/i.test(tr)) {
+			return tr.replace(/\*/g, '');
+		}
+		if (/^\*/.test(tr)) {
+			// forklaringslinje i bunnen: '* ord = forklaring' / '*…*'
+			const inn = tr.replace(/^\*+/, '').replace(/\*+$/, '').replace(/\^\{\*\}/g, '').trim();
+			return inn ? 'FOTNOTE | ' + inn : '';
+		}
+		// gjenstående enlige stjerner (uavsluttede merker) fjernes —
+		// men bevar den hevede referansestjernen '^{*}'
+		return l.replace(/\^\{\*\}/g, '\u0001STJERNE\u0001').replace(/\*/g, '').replace('\u0001STJERNE\u0001', '^ {*}').replace('^ {*}', '^{*}');
+	});
+}
+
 /** Formater rå salmetekst fra gudstjeneste.no: T/M/O-hodet øverst og ©-linjene
  *  på slutten blir @COPYRIGHT-linjer (salmeinfo), «Refreng»-blokker pakkes i
  *  {{refreng}}…{{/refreng}} (kursiv; både «Refreng»- og «Omkved»-linjer), og tospråklige salmer får språkseksjonene
  *  (Bokmål / Sørsamisk / …) som ## -overskrifter. */
 export function formaterSalme(raa) {
 	if (!raa) return raa ?? '';
-	const linjer = String(raa).replace(/\r\n/g, '\n').split('\n');
+	const linjer = saniterSalmeStjerner(String(raa).replace(/\r\n/g, '\n').split('\n'));
 	const ut = [];
 	let i = 0;
 	// hodet: T:/M:/O:-linjer helt på toppen
@@ -351,7 +383,8 @@ export function formaterSalme(raa) {
 	let iRef = false;
 	for (; i < linjer.length; i++) {
 		const t = linjer[i].trim();
-		if (!iRef && /^\(?(refreng|omkved)\)?:?$/i.test(t)) {
+		// NB: '\u2026^{*}' tillatt bak — salmedb-pakker noen ganger 'refreng' i '*'
+		if (!iRef && /^\(?(refreng|omkved)\)?:?\s*(\^\{\*\})?$/i.test(t)) {
 			// bare markøren — «Refreng»-teksten vises som badge i redigeringen
 			ut.push('{{refreng}}');
 			iRef = true;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formaterSalme, salmeAlts } from '../../src/lib/lit.js';
+import { formaterSalme, salmeAlts, saniterSalmeStjerner } from '../../src/lib/lit.js';
 
 test('formaterSalme: både Refreng- og Omkved-linjer pakkes i {{refreng}}', () => {
 	const raa = [
@@ -74,4 +74,47 @@ test('formaterSalme: NOS13-flerspråklig salme — hodeløs primårseksjon får 
 	assert.ok(d.text.startsWith('@COPYRIGHT'), d.text); // hodet = kun copyright
 	// idempotent (## -linjene røres ikke av re-run)
 	assert.equal(formaterSalme(f), f);
+});
+
+// --- '*'-merker fra salmedatabasen (22.12) ---
+test('saniterSalmeStjerner: "*ord*" i verset -> ord + hevet referansestjerne', () => {
+	const ut = saniterSalmeStjerner(['Det hev *ei* rose sprunge.']);
+	assert.deepEqual(ut, ['Det hev ei^{*} rose sprunge.']);
+});
+
+test('saniterSalmeStjerner: forklaringslinje i bunnen -> FOTNOTE-linje', () => {
+	const ut = saniterSalmeStjerner([
+		'Det hev ei rose sprunge.',
+		'* *ei* = ho som eig rosehagen*',
+	]);
+	assert.equal(ut[1], 'FOTNOTE | ei = ho som eig rosehagen');
+});
+
+test('saniterSalmeStjerner: enlige stjerner fjernes (uavsluttede merker)', () => {
+	const ut = saniterSalmeStjerner(['og *det hev eit namn']);
+	assert.equal(ut[0], 'og det hev eit namn');
+});
+
+test('formaterSalme: salme med ordforklaringer renderes uten odde *-tall', () => {
+	const raa = [
+		'T: Tekstforfatter',
+		'Det hev *ei* rose sprunge.',
+		'',
+		'* Forklaring: ei = den som',
+	].join('\n');
+	const f = formaterSalme(raa);
+	// ingen linjer med odde antall '*' (eksportens flyt-logikk slår ellers sammen versene)
+	for (const linje of f.split('\n')) {
+		// '^{*}' (hevet referansestjerne) er et ferdig lukket merke — teller ikke
+		const antall = (linje.replace(/\^\{\*\}/g, '').match(/\*/g) || []).length;
+		assert.equal(antall % 2, 0, 'odde * på linjen: ' + linje);
+	}
+	assert.ok(f.includes('ei^{*}'), 'referansestjerne beholdt');
+	assert.ok(f.includes('FOTNOTE | Forklaring: ei = den som'), 'forklaring som fotnote');
+});
+
+test('formaterSalme: "*refreng*"-markør fra salmedb gjenkjennes fortsatt', () => {
+	const raa = ['Vers 1', '*refreng*', 'Herreful herlighet'].join('\n');
+	const f = formaterSalme(raa);
+	assert.ok(f.includes('{{refreng}}'), 'refreng-blokk åpnet: ' + JSON.stringify(f));
 });

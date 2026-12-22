@@ -65,7 +65,13 @@ export function flytAvsnitt(text, opts = {}) {
 	// flytes sammen med neste linje, så kursivmarkeringen ikke blir liggende rå
 	const linjer2 = out.join('\n').split('\n');
 	for (let i = 0; i < linjer2.length - 1; i++) {
-		if (((linjer2[i].match(/\*/g) || []).length % 2) === 1) {
+		// 22.12: aldri slå sammen over en TOM linje — det er en avsnittsgrense
+		// (salmedb-bruk: '*'-markør ved ord + forklaring i bunnen ga ellers ett
+		// italic-avsnitt av alle versene)
+		if (!linjer2[i + 1].trim() || !linjer2[i].trim()) continue;
+		// '^{*}' (hevet referansestjerne fra salmedb-saniteringen) teller ikke —
+		// den er et ferdig lukket merke
+		if (((linjer2[i].replace(/\^\{\*\}/g, '').match(/\*/g) || []).length % 2) === 1) {
 			linjer2[i] += ' ' + linjer2[i + 1];
 			linjer2.splice(i + 1, 1);
 			i--;
