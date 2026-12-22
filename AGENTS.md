@@ -106,6 +106,10 @@ UI-språk er norsk (bokmål). Versjon i `package.json`; release via tag → DMG/
 - Tag `v*` → `release.yml` (matrix mac/win/linux) + `publiser`-jobb som setter
   electron-builder-utkastene ut av draft (`gh release edit --draft=false
   --latest`). Linux-pakking krever `author` i package.json. Node 22.
+  **Versjonsdisiplin**: `package.json` bumpes til samme versjon som taggen
+  i samme runde — `__APP_VERSJON__` (oppdateringssjekken i byggene) leser
+  `pkg.version` via vite.config, og en tag uten bump gir feil versjon i
+  byggene (skjedde med v0.0.9/v0.0.10, rettet 22.12).
 - Web: `GH_PAGES=1`-bygg + `404.html`-kopi → GitHub Pages.
 - Homebrew-tap oppdateres av release.
 
