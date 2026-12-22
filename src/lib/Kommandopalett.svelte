@@ -271,9 +271,27 @@
 
 	// det aktive nivået: stak-topp hvis et underutvalg er åpent, ellers rota
 	let nivaa = $derived.by(() => {
-		if (!stak.length) return rotItems();
+		if (!stak.length) {
+			const rot = rotItems();
+			// 22.12: med søketekst flates ALLE leddene inn i rot-søket, så
+			// fuzzy-treff på lednavn går direkte uten å navigere gjennom
+			// 'Gå til ledd'-hoveddelene (hoveddelene er fortsatt i rota)
+			if (q.trim() && app.current && app.kind === 'service') return rot.concat(gaaTilLeddFlat());
+			return rot;
+		}
 		return stak[stak.length - 1].items ?? [];
 	});
+	/** alle ledd flatt (rot-søk) — samme kjor som undermenyen 'Gå til ledd' */
+	function gaaTilLeddFlat() {
+		return (app.current?.sections ?? []).flatMap((s, si) =>
+			(s.items ?? []).map((it, ii) => ({
+				id: 'ledd-flat-' + it.id,
+				navn: leddLabel(it),
+				kategori: 'gå til ledd · ' + (s.title ?? 'Hoveddel') + (it.enabled === false ? ' (valgt bort)' : ''),
+				enabled: () => true,
+				kjor: () => window.__gaaTilLedd?.(si, ii),
+			})));
+	}
 	let filtrert = $derived.by(() => sokMedPos(nivaa, q)); // [{item, pos}] pos = tegnindekser i navnet (utheving)
 
 	// hvis lista krymper under valgt-indeksen: valgtClamp gjøres ved nivåbytte

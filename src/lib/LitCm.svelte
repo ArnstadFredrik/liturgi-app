@@ -14,6 +14,7 @@ import { klargjorLim } from './innliming.js';
 	import { defaultKeymap, history, historyKeymap, undo, redo } from '@codemirror/commands';
 	import { autocompletion } from '@codemirror/autocomplete';
 	import { litFulfor } from './cm6-fulfor.js';
+	import { ROLLER_UNIKE } from './lit-widgets.js';
 	import { litDekorasjoner, litHybridMerker, justerMotSkjul } from './lit-widgets.js';
 	import { vim } from '@replit/codemirror-vim';
 	import { registrerEx, vimTilstand, kjorEx, fangMeldinger } from './cm6-ex.js';
@@ -274,7 +275,37 @@ import { klargjorLim } from './innliming.js';
 		vert && vert.addEventListener('keydown', fangKolon, true);
 		vert && vert.addEventListener('keydown', fangZ, true);
 		const oppdater = EditorView.updateListener.of((u) => {
-			if (u.docChanged) value = u.state.doc.toString();
+			if (u.docChanged) {
+				value = u.state.doc.toString();
+				// 22.12: skriver brukeren selv '|' etter et rolle-prefiks ('Prest |')
+				// på linjen, lukkes rollen automatisk ({{r}}Prest |{{/r}}) — før
+				// måtte menyen aksepteres manuelt, ellers ble '|' stående som rå
+				// tekst uten rolle (brukerrapport: 'Prest |' ga bare sort tekst).
+				// Vim normal berøres ikke (ingen docChanged på bevegelser).
+				u.changes.iterChangedRanges((fra, til) => {
+					const lin = u.state.doc.lineAt(Math.min(fra, u.state.doc.length));
+					const t = lin.text;
+					const m = t.match(/^([A-Z][A-Za-z\/]{0,8}) \|\s*$/);
+					if (!m || t.startsWith('{{r}}')) return;
+					if (!ROLLER_UNIKE.includes(m[1])) return;
+					const v2 = u.view;
+					// setTimeout (ikke rAF): rAF står i bakgrunnsfaner
+					setTimeout(() => {
+						try {
+							if (!v2 || v2.isDestroyed) return;
+							const l = v2.state.doc.lineAt(Math.min(fra, v2.state.doc.length));
+							if (!/^([A-Z][A-Za-z\/]{0,8}) \|\s*$/.test(l.text)) return;
+							// caret rett etter '|' inne i rammen: '{{r}}' (4) + 'Rolle |'
+							const caret = l.from + 4 + Math.min(m[1].length + 2, l.text.length);
+							v2.dispatch({
+								changes: { from: l.from, to: l.to, insert: '{{r}}' + l.text + '{{/r}}' },
+								selection: { anchor: caret },
+								userEvent: 'input.rolle-auto',
+							});
+						} catch {}
+					});
+				});
+			}
 			const v = vimTilstand(u.view);
 			if (v.modus && v.modus !== modus) modus = v.modus;
 			if (v.melding !== melding) melding = v.melding;
@@ -460,6 +491,12 @@ import { klargjorLim } from './innliming.js';
 			};
 	}
 
+	// test/konsoll-hook (22.12): eksponer view for feilsøk og automatiserte tester
+	// (getter — view tildeles først når redigeringen monterer CM6)
+	if (typeof window !== 'undefined') {
+		try { delete window.__cmView; } catch {}
+		Object.defineProperty(window, '__cmView', { get: () => view, configurable: true });
+	}
 	onDestroy(() => { try { vert && vert.removeEventListener('keydown', fangKolon, true);
 		vert && vert.removeEventListener('keydown', fangZ, true); } catch {} try { view && !view.isDestroyed && view.destroy(); } catch {} view = null; });
 
