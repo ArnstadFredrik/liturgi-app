@@ -210,20 +210,18 @@
 	}
 
 	function gaaTilLeddRoot() {
+		// 22.12 (brukerrapport): søket i 'Gå til ledd' traff bare hoveddelene —
+		// leddene ligger nå FLATT med hoveddelen i kategorien, så fuzzy-søket
+		// treffer leddene direkte (sekvensen vises i kategorien)
 		const sec = app.current?.sections ?? [];
-		return sec.map((s, si) => ({
-			id: 'sec-' + si,
-			navn: s.title ?? ('Seksjon ' + (si + 1)),
-			kategori: 'gå til seksjon',
-			enabled: () => true,
-			under: () => (s.items ?? []).map((it, ii) => ({
+		return sec.flatMap((s, si) =>
+			(s.items ?? []).map((it, ii) => ({
 				id: 'ledd-' + it.id,
 				navn: leddLabel(it),
-				kategori: 'gå til ledd' + (it.enabled === false ? ' (valgt bort)' : ''),
+				kategori: (s.title ?? 'Hoveddel') + ' · gå til ledd' + (it.enabled === false ? ' (valgt bort)' : ''),
 				enabled: () => true,
 				kjor: () => window.__gaaTilLedd?.(si, ii),
-			})),
-		}));
+			})));
 	}
 
 	// ------------- rotnivået (samme handlinger som mac-menylinjen) -------------

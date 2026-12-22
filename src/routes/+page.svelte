@@ -292,6 +292,10 @@
 			return;
 		}
 		const el = document.getElementById('ledd-' + it.id);
+		// vakt: LitCms caret-cenen (scrollIntoView center) må ikke overrule
+		// navigasjons-rullet det neste sekundet
+		window.__navMaal = it.id;
+		setTimeout(() => { delete window.__navMaal; }, 900);
 		const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		if (el) el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
 		else gotoSec(si);

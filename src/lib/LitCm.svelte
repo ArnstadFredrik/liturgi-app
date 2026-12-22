@@ -317,7 +317,7 @@ import { klargjorLim } from './innliming.js';
 			// dispatch inne i oppdateringen (og looper ikke: neste update
 			// har selectionSet = false).
 			if (foorsteSel) { foorsteSel = false; }
-			else if (u.selectionSet && !u.docChanged && !u.transactions.some((t) => t.effects.some((e) => e.is(EditorView.scrollIntoView)))) {
+			else if (u.selectionSet && !u.docChanged && !window.__navMaal && !u.transactions.some((t) => t.effects.some((e) => e.is(EditorView.scrollIntoView)))) {
 				const head = u.state.selection.main.head;
 				const cr = u.view.coordsAtPos(head);
 				// boksen scroller p\u00e5 SIDEN (#main), ikke internt \u2014 synlighet

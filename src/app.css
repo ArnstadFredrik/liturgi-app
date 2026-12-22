@@ -1177,7 +1177,7 @@ textarea {
 	border: 1px solid var(--border); border-radius: 12px; padding: 3px 10px; cursor: pointer;
 }
 #toc a:hover { color: var(--text); border-color: var(--accent); }
-.section[id] { scroll-margin-top: 90px; }
+.section[id] { scroll-margin-top: calc(var(--nav-h, 60px) + 16vh); }
 .sec-items { min-height: 20px; }
 /* drag-and-drop */
 /* drag-and-drop */

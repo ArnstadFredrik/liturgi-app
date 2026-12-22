@@ -401,6 +401,10 @@ function leddTekst(it) {
 	 *  (under navnen), enkeltledd (ii satt) rulles til øvre halvdel */
 	function tilRedigering(si, ii = null) {
 		app.visning = 'editor';
+		if (ii != null) {
+			const it = app.current?.sections?.[si]?.items?.[ii];
+			if (it) { window.__navMaal = it.id; setTimeout(() => { delete window.__navMaal; }, 900); }
+		}
 		setTimeout(() => {
 			if (ii != null) {
 				const it = app.current?.sections?.[si]?.items?.[ii];

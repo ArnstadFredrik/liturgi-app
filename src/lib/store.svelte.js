@@ -636,6 +636,11 @@ export function createService(name, date, tplId, include, kirkeaar, tekster, val
 		if (!s.__åpenId) Object.defineProperty(s, '__åpenId', { value: uid(), enumerable: false });
 		app.current = s;
 		app.kind = 'service';
+		// 22.12 (brukerrapport): visningen må UT av modulen den ble opprettet
+		// fra — fra Innstillinger forble visningen 'innstillinger' og
+		// modul-headeren hang igjen (Innstillinger + dens faner) mens
+		// gudstjenesten var åpen i innholdet
+		app.visning = 'editor';
 		app.dirty = true;
 		window.liturgi?.setDirty?.(true);
 		if (!app.åpneTjenester.some((x) => x.åpenId === s.__åpenId)) {
