@@ -564,7 +564,13 @@
 					{@const aapen = !!tocAapen[i]}
 					<li class="toc-sec" class:aapen>
 						<button class="toc-chev" title={aapen ? 'Skjul leddene' : 'Vis leddene i avsnittet'}
-							onclick={(e) => { e.stopPropagation(); tocAapen[i] = !tocAapen[i]; }}>
+							onclick={(e) => {
+								e.stopPropagation();
+								// 22.12: trekkspill — åpne en hoveddel lukker de andre
+								const ny = !tocAapen[i];
+								if (ny) for (const k of Object.keys(tocAapen)) delete tocAapen[k];
+								tocAapen[i] = ny;
+							}}>
 							{@html mdi(aapen ? 'chevron-down' : 'chevron-right', 14)}
 						</button>
 						<span class="nm" onclick={() => gotoSec(i)} role="button" tabindex="0"
