@@ -404,7 +404,10 @@ import { fly } from 'svelte/transition';
 			const luft = kort ? kort.offsetHeight + 8 : 58;
 			// M4: i fullscreen kleber verktøylinjen under inline-hodet (hode
 			// ≈ 63 px med 44 px Ferdig-knapp) i stedet for modul-headerens 56
-			const minTop = fullskjerm ? 72 : 56;
+			// 22.12 (brukerrapport): Ferdig i fastsonen forsvant bak modul-headeren
+			// — minTop leses fra faktisk --nav-h (to-linjers header > 56 px)
+			const navH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 56;
+			const minTop = fullskjerm ? Math.max(72, navH + 8) : navH + 4;
 			const top = Math.max(boks.top - luft, minTop); // aldri over modul-headeren/hodet
 			fastPos = { top, left: boks.left, width: boks.width };
 		} catch { fastPos = null; }
@@ -441,26 +444,30 @@ import { fly } from 'svelte/transition';
 			// effecten under (måling etter render).
 			const kortet = vert.querySelector('.cmt-flyt');
 			const KH = kortet ? kortet.offsetHeight + 12 : 62;
+			// 22.12 (brukerrapport): Ferdig i kortets høyre kant havnet utenfor
+			// leddrammen — clamp mot kortets EKTE målte bredde, ikke antatt 260
+			const kortW = kortet ? kortet.offsetWidth : 260;
 			const selTop = k.top - boks.top, selBunn = k.bottom - boks.top;
 			const top = flytSide === 'under' ? selBunn + 12 : selTop - KH;
-			const left = Math.max(0, Math.min(k.left - boks.left, boks.width - 260));
+			const left = Math.max(0, Math.min(k.left - boks.left, Math.max(0, boks.width - kortW - 8)));
 			flytPos = { top, left };
 		} catch { flytPos = null; }
 	}
 	function korrigerFlytPos() {
-		// etter render: mål kortet og utvalgsrect-en — hvis de berører hverandre,
-		// bytt side og rekalkuler (én vei: over → under)
+		// etter render: mål kortet og utvalgsrect-en — rekalkuler posisjonen
+		// (kortets ekte bredde/høyde finnes først nå), og bytt side hvis
+		// kortet berører utvalget (én vei: over → under)
 		try {
-			if (!flytende || !harUtvalg || !vert || flytSide === 'under') return;
+			if (!flytende || !harUtvalg || !vert) return;
 			const kortet = vert.querySelector('.cmt-flyt');
 			const api2 = cm6ref && cm6ref.cmApi ? cm6ref.cmApi() : null;
 			const k = api2 && api2.koord ? api2.koord() : null;
 			if (!kortet || !k) return;
 			const kr = kortet.getBoundingClientRect();
-			if (!(kr.bottom < k.top - 2 || kr.top > k.bottom + 2)) {
+			if (flytSide === 'over' && !(kr.bottom < k.top - 2 || kr.top > k.bottom + 2)) {
 				flytSide = 'under';
-				oppdaterFlytPos();
 			}
+			oppdaterFlytPos();
 		} catch {}
 	}
 	$effect(() => {

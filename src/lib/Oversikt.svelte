@@ -163,11 +163,19 @@
 			const grupper = (tsec.delGrupper ?? tpl.delGrupper ?? []).filter((g) => merker.has(g));
 			if (!grupper.length) continue;
 			const sec = (app.current?.sections ?? []).find((s) => s.title === tsec.title);
+			// 22.12: aktiv variant — første gruppe som faktisk finnes i dokumentet
+			// (tplId -> mal-leddets delGruppe); fallback mal-seksjonens delGruppe,
+			// og til slutt første gruppe i listen
 			let valgt = null;
 			if (sec) {
 				for (const it of sec.items ?? []) {
 					const ml = (tsec.items ?? []).find((x) => x.id === it.tplId);
-					if (ml?.delGruppe) { valgt = ml.delGruppe; break; }
+					if (ml?.delGruppe && grupper.includes(ml.delGruppe)) { valgt = ml.delGruppe; break; }
+				}
+				if (!valgt) {
+					// ingen gruppe-merkede funnet (f.eks. gammelt dokument): sesjonen
+					// kom fra malen med dens delGruppe — ellers ingen aktiv merking
+					valgt = tsec.delGruppe ?? null;
 				}
 			} else {
 				valgt = tsec.delGruppe ?? grupper[0];
@@ -516,7 +524,7 @@ function leddTekst(it) {
 							<DraHandel onstart={(e) => startDragLed(e, si, ii)} onend={nullstillDrag} aktiv={!!dragLed}
 								klasse="m-deler-drag ovr-drag ovr-ledd-drag" storrelse={13} title="Dra for å flytte leddet" />
 							<span class="m-deler-navn m-deler-ledd-navn">
-								<span class="m-deler-navn-tekst ovr-led-tekst" onclick={() => tilRedigering(si)} role="button" tabindex="0"
+								<span class="m-deler-navn-tekst ovr-led-tekst" onclick={() => tilRedigering(si, ii)} role="button" tabindex="0"
 									onkeydown={(e) => { if (e.key === 'Enter') tilRedigering(si, ii); }}>{leddTekst(it)}</span>
 							</span>
 							<span></span>

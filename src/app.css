@@ -1177,7 +1177,12 @@ textarea {
 	border: 1px solid var(--border); border-radius: 12px; padding: 3px 10px; cursor: pointer;
 }
 #toc a:hover { color: var(--text); border-color: var(--accent); }
-.section[id] { scroll-margin-top: calc(var(--nav-h, 60px) + 16vh); }
+/* 22.12 (brukerrapport): navigering til ledd (toc/oversikt/kommando-
+   senter) må lande UNDER headeren med god luft — offset = 200% større
+   enn nav-headeren (3× nav-h), for både hoveddel- og ledd-ankre */
+.section[id], .item[id], [id^='sec-'], [id^='ledd-'] {
+	scroll-margin-top: calc(var(--nav-h, 60px) * 3);
+}
 .sec-items { min-height: 20px; }
 /* drag-and-drop */
 /* drag-and-drop */
@@ -1327,13 +1332,26 @@ textarea {
 .ovr-led-tekst { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .ovr-led-tekst:hover { color: var(--foreground); }
 .ovr-led.borte .ovr-led-tekst { opacity: 0.45; text-decoration: line-through; text-decoration-color: var(--muted); }
-/* variant-chips i oversikten (22.12): bytt alts-variant per ledd */
-.ovr-varianter { display: inline-flex; gap: 4px; margin-left: 8px; flex-wrap: wrap; }
-.ovr-variant {
-	border: 1px solid var(--border); border-radius: 999px; background: none;
-	font: inherit; font-size: 11.5px; padding: 1px 9px; color: var(--muted); cursor: pointer;
+/* Gudstjenestevalg (22.12): alternativer/variasjoner i oversikten */
+.ovr-gjevalg .ovr-valgledd-meny {
+	min-width: 270px; max-width: min(430px, 90vw);
+	padding: 6px; box-shadow: 0 6px 22px rgba(60, 40, 20, 0.16);
 }
-.ovr-variant.aktiv { background: color-mix(in srgb, var(--accent, #c0392b) 14%, transparent); color: var(--accent); border-color: color-mix(in srgb, var(--accent, #c0392b) 40%, transparent); font-weight: 600; }
+.ovr-valg-gruppe {
+	display: flex; align-items: center; justify-content: space-between; gap: 14px;
+	padding: 8px 10px; border-radius: 8px;
+}
+.ovr-valg-gruppe:hover { background: var(--hover, rgba(0, 0, 0, 0.04)); }
+.ovr-valg-gruppe + .ovr-valg-gruppe { border-top: 1px solid var(--border); }
+.ovr-valg-navn { font-size: 12.5px; font-weight: 700; color: var(--text); }
+.ovr-varianter { display: inline-flex; gap: 5px; margin-left: 8px; flex-wrap: wrap; }
+.ovr-variant {
+	border: 1px solid var(--border); border-radius: 999px; background: var(--panel2, #f6f1e7);
+	font: inherit; font-size: 12px; padding: 3px 12px; color: var(--muted); cursor: pointer;
+	transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.ovr-variant:hover { border-color: var(--accent, #c0392b); color: var(--accent); }
+.ovr-variant.aktiv { background: var(--accent, #c0392b); color: #f6f1e7; border-color: var(--accent, #c0392b); font-weight: 700; }
 .ovr-led-ikke { margin-left: 8px; font-size: 11.5px; font-weight: 600; color: var(--muted); border: 1px solid var(--border); border-radius: 99px; padding: 1px 8px; flex: none; }
 .ovr-drag { color: var(--muted); cursor: grab; display: flex; align-items: center; justify-content: center; padding: 3px 0; border-radius: 6px; touch-action: none; flex: none; }
 .ovr-drag:active { cursor: grabbing; }
