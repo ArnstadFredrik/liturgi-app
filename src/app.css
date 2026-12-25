@@ -1734,6 +1734,14 @@ html.electron .toc-toggle { top: 5px; right: 12px; }
 #modal.bred { height: min(640px, 82vh); }
 #modal h3 { margin: 0; }
 #modal label { display: flex; flex-direction: column; gap: 3px; }
+/* 22.12: vim-markør i gudstjenestevisningen — outline rundt leddet
+   som behandles (j/k-navigasjon) */
+.item.vim-mark, .cmt-boks.vim-mark {
+	outline: 2px solid var(--accent, #c0392b);
+	outline-offset: 3px;
+	border-radius: 8px;
+}
+
 /* 22.12: pill-rammen (målform m.m.) rammer bare alternativene, ikke full bredde */
 #modal label > .fb-visning-velger { align-self: flex-start; }
 #modal select, #modal input, #modal textarea {

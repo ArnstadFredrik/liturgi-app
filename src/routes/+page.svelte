@@ -66,11 +66,15 @@
 			vimLeddIdx = idx;
 			const x = ledd[idx];
 			window.__gaaTilLedd(x.si, x.ii);
+			// 22.12: markør-leddet outline'es så det er tydelig hvilket ledd
+			// som behandles (j/k går ledd for ledd igjennom hele gudstjenesten)
+			setTimeout(() => vimFremhev(document.getElementById('ledd-' + x.it.id)), 60);
 		} else if (key === 'l' || key === 'Enter') {
 			e.preventDefault();
 			const x = ledd[vimLeddIdx >= 0 ? vimLeddIdx : 0];
 			if (!x) return;
 			window.__gaaTilLedd(x.si, x.ii);
+			vimFremhev(null); // redigering tar over — fjern markør-outlinen
 			setTimeout(() => {
 				const el = document.getElementById('ledd-' + x.it.id);
 				const boks = el?.querySelector('.cmt-boks');
@@ -86,6 +90,17 @@
 	}
 	/** vim-navigasjon i visningen: siste ledd j/k landet på (-1 = ingen) */
 	let vimLeddIdx = $state(-1);
+	let vimMarkEl = null; // DOM-noden med markør-outlinen (ureaktiv)
+	/** Fremhev vim-markør-leddet med outline; null fjerner det. */
+	function vimFremhev(el) {
+		if (vimMarkEl) vimMarkEl.classList.remove('vim-mark');
+		vimMarkEl = el ?? null;
+		el?.classList.add('vim-mark');
+	}
+	// bytte visning/tjeneste rydder markøren
+	$effect(() => {
+		if (app.visning !== 'editor' || !app.current) vimFremhev(null);
+	});
 	import Kirkeaar from '$lib/Kirkeaar.svelte';
 
 	/** P5/840: i små vinduer går sidemenyen til uttrekk og starter lukket;
