@@ -133,7 +133,11 @@
 		if (m?.type === 'newService') {
 			const t = app.templates.find((x) => x.id === tplId);
 			if (!t || malType(t) !== nyType || !kanBrukes(t) || malFormFor(t) !== malForm) tplId = preselectMal(app.templates.filter((x) => malType(x) === nyType && kanBrukes(x) && malFormFor(x) === malForm));
-			oppdaterJordpaaGrupper(); // 22.12: varianter følger også forhåndsvalgt/favoritt-mal
+			// 22.12: varianter følger også forhåndsvalgt/favoritt-mal. setTimeout(
+			// ikke direkte) — oppdaterJordpaaGrupper leser jordpaa og skriver
+			// jordpaa/jordpaaGrupper/valgLedd; direkte kall i en $effect ga en
+			// selvrefererende uendelig Svelte-loop som frøs appen
+			setTimeout(() => oppdaterJordpaaGrupper(), 0);
 			// målformen må finnes blant typens maler — ellers bytt til første tilgjengelige
 			if (tilgjengeligeMålformer.length && !tilgjengeligeMålformer.includes(malForm)) {
 				malForm = tilgjengeligeMålformer[0];
@@ -194,7 +198,7 @@
 				// malen forhåndsvalges fra riktig type-liste (IKKE app.templates[0], som kan være
 				// en gravferdsmal — originalene lastes først og rekkefølgen er ikke garantert)
 				tplId = preselectMal(app.templates.filter((t) => malType(t) === forhType && kanBrukes(t)));
-				oppdaterJordpaaGrupper();
+				setTimeout(() => oppdaterJordpaaGrupper(), 0);
 				altPaa = {};
 				manuellK = null;
 			}
