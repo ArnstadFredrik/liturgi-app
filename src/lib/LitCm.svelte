@@ -73,16 +73,10 @@ import { klargjorLim } from './innliming.js';
 			// HYBRID: cursor får stå på REVEALED tokens (raw-teksten er redigerbar
 			// der) — snap-filtret bruker samme reveal-sone som bygg() (seleksjonen
 			// ± 1). WYSIWYG: merkene er alltid skjult — cursor løftes alltid ut.
-			const s0 = (tr.selection || tr.startState.selection).main;
-			// 22.12: reveal-sonen dekker OGSÅ destinasjonen — slik kan markøren
-			// NAVIGERE INN i merkene (hopp direkte inn i en token åpner
-			// konstruksjonen rå i stedet for å løfte markøren ut)
-			const nh = tr.selection ? tr.selection.main : s0;
-			const rf = Math.min(s0.from, nh.from), rt = Math.max(s0.to, nh.to);
-			const reveal = hybridModus
-				? [{ from: Math.max(0, rf - 1), to: Math.min(tekst.length, rt + 1) }]
-				: null;
-			const skjul = litHybridMerker(tekst, -1, true, reveal)
+			// 22.12: hybrid = ren tekst — ingen reveal-soner; markøren holder
+			// seg på synlig tekst (tokenene er usynlige og redigeres via
+			// verktøylinjen), så navigasjon går fritt igjennom rollemerkene
+			const skjul = litHybridMerker(tekst, -1, true, null, hybridModus)
 				.filter((m) => m.klasse === 'lit-skjul').map((m) => ({ from: m.from, to: m.to }));
 			if (!skjul.length) return tr;
 			// markør inne i skjult område → ut til kanten i bevegelsesretningen
@@ -182,10 +176,12 @@ import { klargjorLim } from './innliming.js';
 		// synlig tekst, vim-off ivaretas av atomicRanges + snap).
 		// HYBRID: reveal-on-cursor med nedtonede merker — konstruksjoner
 		// seleksjonen berører vises rå (merker dimmet, tekst uendret stil).
-		const reveal = hybridModus
-			? [{ from: Math.max(0, sel.from - 1), to: Math.min(tekst.length, sel.to + 1) }]
-			: null;
-		const nm = litHybridMerker(tekst, -1, true, reveal);
+		// 22.12: HYBRID = ren, stilsatt tekst — tokenene/chipsene skjules
+		// HELT (lik wysiwyg), innholdet beholder sin mark-styling
+		// (lit-rolle nedtonet m.m.). Ingen cursor-reveal: navigasjon går
+		// fritt gjennom den synlige teksten, tokenene redigeres via
+		// verktøylinjen.
+		const nm = litHybridMerker(tekst, -1, true, null, hybridModus);
 // NB: Decoration.set(arr, true) tillater overlapping; RangeSetBuilder
 		// kastet for linjenivå-mark (@NOTAT/BIBELREF-linjer) + innvendige skjul
 		// (try/catch tyste og klippet skjul-dekorene — derav synlige merker).

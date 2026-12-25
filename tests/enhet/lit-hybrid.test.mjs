@@ -88,3 +88,19 @@ it('multilinje fet og kursiv formateres over linjeskift (22.12)', () => {
 	assert.ok(fet.some((x) => t.slice(x.from, x.to).includes('\n')), 'fet over linjer: ' + JSON.stringify(fet));
 	assert.ok(kur.some((x) => t.slice(x.from, x.to).includes('\n')), 'kursiv over linjer: ' + JSON.stringify(kur));
 });
+
+it('hybrid utenChips: chips skjult, ren stilsatt tekst (22.12)', () => {
+	const t = '@NOTAT | Husk \u00e5 ringe\nBIBELREF | 2 Kor 5\n- punkt\n{{r}}Prest |{{/r}}\n**fet**';
+	const hyb = litHybridMerker(t, -1, true, null, true);
+	assert.ok(!hyb.some((m) => m.chip), 'ingen chip-felter i hybrid: ' + JSON.stringify(hyb.filter((m) => m.chip)));
+	// prefiksene (BIBELREF | / @NOTAT | / - / {{r}}-tokens) er skjult
+	const skj = hyb.filter((m) => m.klasse === 'lit-skjul');
+	assert.ok(skj.length >= 5, 'prefikser/tokens skjult: ' + skj.length);
+	// innholdet er stilsatt (rolle nedtonet, fet)
+	assert.ok(hyb.some((m) => m.klasse === 'lit-notat'), 'notat-stil');
+	assert.ok(hyb.some((m) => m.klasse === 'lit-rolle'), 'rolle-stil');
+	assert.ok(hyb.some((m) => m.klasse === 'lit-fet'), 'fet-stil');
+	// wysiwyg beholder chips
+	const wy = litHybridMerker(t, -1, true, null, false);
+	assert.ok(wy.some((m) => m.chip), 'chips i wysiwyg');
+});

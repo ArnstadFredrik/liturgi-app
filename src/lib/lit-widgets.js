@@ -139,7 +139,11 @@ export function litDekorasjoner(tekst) {
  *  beholdes; for aktiv linje brukes hele rå-områdene som i vanlig visning.
  *  Verdier: {from, to, klasse} for markering og {from, to, skjul:true} for
  *  teksten som skal skjules (Decoration.replace). */
-export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false, reveal = null) {
+/** utenChips (22.12, hybrid): ingen chips — bare ren, stilsatt tekst.
+ *  Tokenene/prefiksene skjules som før, men chip-badgene (notat/bibelref/
+ *  fotnote/liste/refreng) utelates; innholdet beholder sin mark-styling
+ *  (lit-rolle sin nedtonede farge m.m.). */
+export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false, reveal = null, utenChips = false) {
 	const ut = [];
 	if (!tekst) return ut;
 	// R1 (reveal-on-cursor, jf. docs/cm6-riktekst-plan.md): en lit-skjul-dekor
@@ -173,7 +177,7 @@ export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false, reveal 
 			// aktiv linje: hele råområdet synes (som vanlig inline) — ingen chip her
 			ut.push(...litInline(linje, off));
 		} else {
-			const ch = litChip(linje, off, slutt);
+			const ch = utenChips ? null : litChip(linje, off, slutt);
 			if (ch) ut.push(ch);
 			// overskrift: '#'-prefixet skjules, teksten beholder lit-overskrift
 			const om = linje.match(/^\s{0,3}#{1,6}\s/);
@@ -217,10 +221,12 @@ export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false, reveal 
 			if (rm) {
 				if (!rm[1]) {
 					// åpning: skjul linjen + newline; chip først på neste linje
-					ut.push({ from: off, to: Math.min(slutt + 1, tekst.length), klasse: 'lit-skjul', chip: 'Refreng ↓', cklasse: 'lit-refreng', tittel: 'Refreng' });
+					const chip = utenChips ? undefined : { chip: 'Refreng ↓', cklasse: 'lit-refreng', tittel: 'Refreng' };
+					ut.push({ from: off, to: Math.min(slutt + 1, tekst.length), klasse: 'lit-skjul', ...chip });
 				} else {
 					// lukking: skjul foregående newline + linjen; chip sist på forrige linje
-					ut.push({ from: Math.max(0, off - 1), to: slutt, klasse: 'lit-skjul', chip: 'Refreng slutt ↑', cklasse: 'lit-refreng', tittel: 'Refreng slutt' });
+					const chip = utenChips ? undefined : { chip: 'Refreng slutt ↑', cklasse: 'lit-refreng', tittel: 'Refreng slutt' };
+					ut.push({ from: Math.max(0, off - 1), to: slutt, klasse: 'lit-skjul', ...chip });
 				}
 			}
 			// fet: skjul begge '**', stil innholdet lit-fet
