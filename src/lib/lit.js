@@ -88,7 +88,7 @@ function mdInline(t) {
 	return t
 		.replace(/\^\{([^}]+)\}/g, '<sup class="vers">$1</sup>')
 		.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-		.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
+		.replace(/(^|[^*])\*([^*]+?)\*/g, '$1<em>$2</em>') // kursiv kan spenne over linjer (22.12)
 		// inline bibelreferanse: {{bibelref}}…{{/bibelref}} — samme stil som
 		// BIBELREF-linjen, men inline (liten dempet tekst)
 		.replace(/\{\{bibelref\}\}([\s\S]*?)\{\{\/bibelref\}\}/g, (m, x) => '<span class="bibelref-inline">' + x + '</span>');

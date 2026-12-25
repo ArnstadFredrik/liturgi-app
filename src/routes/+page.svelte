@@ -39,8 +39,49 @@
 		if ((e.metaKey || e.ctrlKey) && e.altKey && e.code === 'Backslash') {
 			e.preventDefault();
 			veksleToc();
+			return;
+		}
+		// 22.12: vim-bindinger i gudstjenestevisningen (kun når vim-modus er
+		// aktiv og ingen editor/input har fokus) — j/k flytter mellom leddene,
+		// l/enter går inn i leddet, '/' åpner leddsøket, ':' åpner
+		// kommandosenteret.
+		if (!app.vimAktiv || app.visning !== 'editor') return;
+		const m = e.target?.closest?.('.cm-editor, input, textarea, select, [contenteditable]');
+		if (m) return;
+		if (e.metaKey || e.ctrlKey || e.altKey) return;
+		// flat liste over synlige ledd (si, ii)
+		const ledd = (app.current?.sections ?? []).flatMap((sec, s2) => (sec.items ?? []).map((it, i2) => ({ si: s2, ii: i2, it })).filter((x) => !x.it.skjul));
+		if (!ledd.length) return;
+		const key = e.key;
+		if (key === 'j' || key === 'k') {
+			e.preventDefault();
+			// nærmeste ledd fra nåværende scrollpos: behold vim-markøret (vimLedd)
+			let idx = vimLeddIdx;
+			if (idx < 0) idx = key === 'j' ? 0 : ledd.length - 1;
+			else idx = Math.max(0, Math.min(ledd.length - 1, idx + (key === 'j' ? 1 : -1)));
+			vimLeddIdx = idx;
+			const x = ledd[idx];
+			window.__gaaTilLedd(x.si, x.ii);
+		} else if (key === 'l' || key === 'Enter') {
+			e.preventDefault();
+			const x = ledd[vimLeddIdx >= 0 ? vimLeddIdx : 0];
+			if (!x) return;
+			window.__gaaTilLedd(x.si, x.ii);
+			setTimeout(() => {
+				const el = document.getElementById('ledd-' + x.it.id);
+				const boks = el?.querySelector('.cmt-boks');
+				boks?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+			}, 60);
+		} else if (key === '/') {
+			e.preventDefault();
+			window.dispatchEvent(new CustomEvent('apen-palett', { detail: { forhand: '' } }));
+		} else if (key === ':') {
+			e.preventDefault();
+			window.dispatchEvent(new CustomEvent('apen-palett', { detail: { forhand: '' } }));
 		}
 	}
+	/** vim-navigasjon i visningen: siste ledd j/k landet på (-1 = ingen) */
+	let vimLeddIdx = $state(-1);
 	import Kirkeaar from '$lib/Kirkeaar.svelte';
 
 	/** P5/840: i små vinduer går sidemenyen til uttrekk og starter lukket;

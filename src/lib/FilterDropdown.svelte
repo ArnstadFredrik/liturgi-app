@@ -42,7 +42,7 @@
 				</label>
 			{/each}
 			{#if selected.length}
-				<button type="button" class="filter-dd-tom" onclick={() => (selected = [])}>T\u00f8m</button>
+				<button type="button" class="filter-dd-tom" onclick={() => (selected = [])}>Tøm</button>
 			{/if}
 		</div>
 	{/if}

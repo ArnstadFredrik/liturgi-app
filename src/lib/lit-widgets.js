@@ -80,13 +80,15 @@ export function litRolleSpans(linje, off = 0) {
 	return ut;
 }
 
-/** Inline-merker i EN linje (fet/kursiv/hevet versnummer). */
+/** Inline-merker (fet/kursiv/hevet versnummer). Fet og kursiv kan spenne
+ *  over flere linjer (22.12) — kall gjerne på hele teksten; litDekorasjoner
+ *  håndterer kombinasjonen med linje-nivå-merkene. */
 export function litInline(tekst, off = 0) {
 	const ut = [];
-	for (const m of tekst.matchAll(/\*\*([^*\n]+)\*\*/g)) {
+	for (const m of tekst.matchAll(/\*\*([^*]+?)\*\*/g)) {
 		ut.push({ from: off + m.index, to: off + m.index + m[0].length, klasse: 'lit-fet' });
 	}
-	for (const m of tekst.matchAll(/(?<!\*)\*([^*\n]+?)\*(?!\*)/g)) {
+	for (const m of tekst.matchAll(/(?<!\*)\*([^*]+?)\*(?!\*)/g)) {
 		const fra = off + m.index, til = fra + m[0].length;
 		const iFet = ut.some((u) => fra >= u.from && til <= u.to);
 		if (!iFet) ut.push({ from: fra, to: til, klasse: 'lit-kursiv' });
@@ -108,7 +110,14 @@ export function litDekorasjoner(tekst) {
 	for (const linje of linjer) {
 		const slutt = off + linje.length;
 		const merket = ut.some((u) => u.from >= off && u.to <= slutt && uskip.has(u.klasse));
-		if (!merket) ut.push(...litInline(linje, off), ...litRolleSpans(linje, off));
+		if (!merket) {
+			// 22.12: inline-merker på hele teksten først (fangede som spenner
+			// over linjer får ikke dobbelt-merker fra linje-passet)
+			for (const i of litInline(tekst, 0)) {
+				if (!ut.some((u) => u.from === i.from && u.to === i.to && u.klasse === i.klasse)) ut.push(i);
+			}
+			ut.push(...litRolleSpans(linje, off));
+		}
 		off = slutt + 1;
 	}
 	ut.sort((x, y) => x.from - y.from || y.to - x.to);

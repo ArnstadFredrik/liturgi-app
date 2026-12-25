@@ -444,19 +444,6 @@ import { onMount } from 'svelte';
 	<div class="ka-kropp">
 		<div class="ka-hoved">
 
-		{#if mellomDager.length > 1}
-			<div class="ka-mellom">
-				<h3>Dager frem til kommende søndag</h3>
-				{#each mellomDager as dag (dag.date + dag.name)}
-					<button class="ka-dag" class:erSoendag={dag.erSoendag} class:valgt={valgtDag?.date === dag.date && valgtDag?.name === dag.name} onclick={() => hentDag(dag)}>
-						<span class="ka-prikk" style={fargeHex(dag.colorCode) ? `background:${fargeHex(dag.colorCode)}` : ''} aria-hidden="true"></span>
-						<span class="ka-dag-dato">{dag.date} · {ukedag(dag.date)}</span>
-						<span class="ka-dag-navn">{dag.name}</span>
-					</button>
-				{/each}
-			</div>
-		{/if}
-
 		{#if valgtDag}
 			<div class="ka-valgt">
 				{#if valgtDag.prayer}

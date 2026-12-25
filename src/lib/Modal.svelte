@@ -141,6 +141,12 @@
 			}
 		}
 	});
+	// 22.12: varianter (delGrupper) følger malen OGSÅ ved forhåndsvalgt/
+	// favoritt-mal — ikke bare ved manuell endring i selecten
+	$effect(() => {
+		void tplId;
+		oppdaterJordpaaGrupper();
+	});
 	let valgte = $state([]);
 	let valgteFjern = $state([]); // fjernFlere: indekser krysset av for sletting
 	let visAlt = $state(0); // fjernFlere: hvilket alternativ vises i høyre kolonne

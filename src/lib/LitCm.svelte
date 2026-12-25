@@ -74,8 +74,13 @@ import { klargjorLim } from './innliming.js';
 			// der) — snap-filtret bruker samme reveal-sone som bygg() (seleksjonen
 			// ± 1). WYSIWYG: merkene er alltid skjult — cursor løftes alltid ut.
 			const s0 = (tr.selection || tr.startState.selection).main;
+			// 22.12: reveal-sonen dekker OGSÅ destinasjonen — slik kan markøren
+			// NAVIGERE INN i merkene (hopp direkte inn i en token åpner
+			// konstruksjonen rå i stedet for å løfte markøren ut)
+			const nh = tr.selection ? tr.selection.main : s0;
+			const rf = Math.min(s0.from, nh.from), rt = Math.max(s0.to, nh.to);
 			const reveal = hybridModus
-				? [{ from: Math.max(0, s0.from - 1), to: Math.min(tekst.length, s0.to + 1) }]
+				? [{ from: Math.max(0, rf - 1), to: Math.min(tekst.length, rt + 1) }]
 				: null;
 			const skjul = litHybridMerker(tekst, -1, true, reveal)
 				.filter((m) => m.klasse === 'lit-skjul').map((m) => ({ from: m.from, to: m.to }));

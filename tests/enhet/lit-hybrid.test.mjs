@@ -3,6 +3,7 @@
  * Detaljene kommer fra lit-widgets.js; her kontraktskopien av analysen.
  */
 import assert from 'node:assert/strict';
+import { test as it } from 'node:test';
 import { litHybridMerker, litDekorasjoner } from '../../src/lib/lit-widgets.js';
 
 const tekst = [
@@ -78,3 +79,12 @@ console.log('wysiwyg-prefixes: OK');
   assert.ok(rl && rw.slice(rl.from, rl.to) === 'L |', 'L | får lit-rolle');
 }
 console.log('rolle-spans: OK');
+
+it('multilinje fet og kursiv formateres over linjeskift (22.12)', () => {
+	const t = 'Første **fet over\nto linjer** her. *kursiv over\nlinjer* slutt.';
+	const m = litDekorasjoner(t);
+	const fet = m.filter((x) => x.klasse === 'lit-fet');
+	const kur = m.filter((x) => x.klasse === 'lit-kursiv');
+	assert.ok(fet.some((x) => t.slice(x.from, x.to).includes('\n')), 'fet over linjer: ' + JSON.stringify(fet));
+	assert.ok(kur.some((x) => t.slice(x.from, x.to).includes('\n')), 'kursiv over linjer: ' + JSON.stringify(kur));
+});

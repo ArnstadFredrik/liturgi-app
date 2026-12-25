@@ -41,8 +41,17 @@ export default defineConfig({
 	// Bygg-advarselen "chunk over 500 kB" eksportbibliotekene pt langt ned i
 	// egne chunks (de lastes bare når eksporten brukes) — layouten er ellers uendret
 	build: {
-		chunkSizeWarningLimit: 700, // eksportbibliotekene (pptxgenjs/jsPDF/docx/pdf.js) ligger i egne chunks, største er ~660 kB
+		// 22.12: hoved-chunken er ~1,2 MB (CM6 + autocomplete + vim + appens
+		// redigeringskjerne — lastes sammen ved redigering uansett; videre
+		// splitting gir liten gevinst og mer rekkefølge-risiko)
+		chunkSizeWarningLimit: 1300,
 		rollupOptions: {
+			// 22.12: demp den kjente, harmløse "use client"-advarselen fra
+			// web-haptics (React-direktivet gjelder ikke i denne appen)
+			onwarn(warning, warn) {
+				if (warning.code === 'MODULE_LEVEL_DIRECTIVE' && String(warning.message ?? '').includes('use client')) return;
+				warn(warning);
+			},
 			output: {
 				manualChunks(id) {
 					if (!id.includes('node_modules')) return undefined;
