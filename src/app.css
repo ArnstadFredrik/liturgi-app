@@ -131,12 +131,19 @@ button { font-family: -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-s
 	z-index: 40;
 }
 .filter-dd-rad {
-	display: flex; align-items: center; gap: 8px;
+	display: flex; align-items: flex-start; gap: 8px;
 	font-size: 13px;
 	padding: 6px 9px;
 	border-radius: 6px;
 	cursor: pointer;
 }
+/* NB: #modal label setter flex-direction: column — raden må være rad
+   (check align venstre), med kategori/navn stablet i tekst-kolonnen */
+#modal label.filter-dd-rad { flex-direction: row; align-items: flex-start; }
+.filter-dd-rad input[type='checkbox'] { flex: none; margin: 2px 0 0; accent-color: var(--accent); }
+.filter-dd-tekst { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.filter-dd-kat { font-size: 10.5px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--muted, #7a6a58); }
+.filter-dd-navn { overflow-wrap: anywhere; }
 .filter-dd-rad:hover { background: var(--sidebar-hover); }
 .filter-dd-tom {
 	width: 100%;
@@ -1332,6 +1339,17 @@ textarea {
 .ovr-led-tekst { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .ovr-led-tekst:hover { color: var(--foreground); }
 .ovr-led.borte .ovr-led-tekst { opacity: 0.45; text-decoration: line-through; text-decoration-color: var(--muted); }
+/* 22.12: variant-pill-segment i Ny gudstjeneste (enten/eller) — pill-formet
+   valg i stedet for av/på-brytere (nav-slider-aktig) */
+.m-variant-seg { display: inline-flex; gap: 6px; flex-wrap: wrap; align-self: flex-start; }
+.m-variant-pill {
+	border: 1px solid var(--border); border-radius: 999px; background: var(--panel2, #f6f1e7);
+	font: inherit; font-size: 13px; padding: 6px 16px; color: var(--muted); cursor: pointer;
+	transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.m-variant-pill:hover { border-color: var(--accent, #c0392b); color: var(--accent); }
+.m-variant-pill.sel { background: var(--accent, #c0392b); color: #f6f1e7; border-color: var(--accent, #c0392b); font-weight: 700; }
+
 /* Gudstjenestevalg (22.12): alternativer/variasjoner i oversikten */
 .ovr-gjevalg .ovr-valgledd-meny {
 	min-width: 270px; max-width: min(430px, 90vw);
@@ -1716,7 +1734,28 @@ html.electron .toc-toggle { top: 5px; right: 12px; }
 #modal.bred { height: min(640px, 82vh); }
 #modal h3 { margin: 0; }
 #modal label { display: flex; flex-direction: column; gap: 4px; }
-#modal select, #modal input { background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px; font-size: 14px; width: 100%; }
+/* 22.12: pill-rammen (målform m.m.) rammer bare alternativene, ikke full bredde */
+#modal label > .fb-visning-velger { align-self: flex-start; }
+#modal select, #modal input, #modal textarea {
+	background: var(--panel2); color: var(--text);
+	border: 1px solid var(--border); border-radius: 8px;
+	padding: 8px 10px; font-size: 14px; width: 100%; font-family: inherit;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+/* fokus: accent-ring (shadcn-ring-mønsteret) */
+#modal input:focus, #modal select:focus, #modal textarea:focus {
+	outline: none; border-color: var(--accent, #c0392b);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #c0392b) 16%, transparent);
+}
+/* select: egen pil (native-select-mønsteret) */
+#modal select {
+	appearance: none; -webkit-appearance: none;
+	padding-right: 30px;
+	background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='%237a6a58'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+	background-repeat: no-repeat; background-position: right 9px center;
+}
+#modal input[type='date'] { min-height: 36px; }
+#modal input::placeholder, #modal textarea::placeholder { color: var(--muted, #7a6a58); opacity: 1; }
 #ed-meta .link-btn, .link-btn {
 	background: none; border: none; color: var(--accent);
 	cursor: pointer; font-size: 12px; padding: 0; text-decoration: underline;

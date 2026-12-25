@@ -40,7 +40,7 @@
 	let date = $state(isNS ? (pres?.date ?? nextSundayISO()) : (mInit?.dato ?? ''));
 	let kopiDato = $state('');
 	let malForm = $state((pres?.malForm ?? localStorage.getItem('opprettMalForm') ?? 'bokmål').toLowerCase());
-	let tplId = $state(isNS ? (pres?.tplId ?? app.templates.find((t) => malType(t) === forhType && kanBrukes(t) && malFormFor(t) === malForm)?.id ?? '') : '');
+	let tplId = $state(isNS ? (pres?.tplId ?? preselectMal(app.templates.filter((t) => malType(t) === forhType && kanBrukes(t) && malFormFor(t) === malForm))) : '');
 	// Ny lokal mal: base = 'tom' | id på malen som utgangspunkt
 	let nyMalBase = $state(mInit?.type === 'nyMal' ? 'tom' : '');
 	let altValgte = $state(mInit?.type === 'alternativ' ? [...(mInit.valgte ?? [])] : []);
@@ -86,6 +86,12 @@
 		return t.kanGudstjeneste !== false && t.wip !== true;
 	}
 
+	/** 22.12: favoritter først — preselect den første favoritt-malen, ellers
+	 *  den første i lista (dropdownen viser allerede Favoritter-gruppen øverst). */
+	function preselectMal(liste) {
+		return (liste.find((t) => erMalFavoritt(t.name)) ?? liste[0])?.id ?? '';
+	}
+
 	// $derived.by: Svelte 5 robust reaktivitet (stale $state + $effect-kombinasjonen
 	// feilet ved type-bytt: mal-listen ble stående tom ved retur til gudstjeneste)
 	let malerForType = $state(app.templates.filter((t) => malType(t) === nyType && kanBrukes(t) && malFormFor(t) === malForm));
@@ -126,7 +132,7 @@
 	$effect(() => {
 		if (m?.type === 'newService') {
 			const t = app.templates.find((x) => x.id === tplId);
-			if (!t || malType(t) !== nyType || !kanBrukes(t) || malFormFor(t) !== malForm) tplId = app.templates.find((x) => malType(x) === nyType && kanBrukes(x) && malFormFor(x) === malForm)?.id ?? '';
+			if (!t || malType(t) !== nyType || !kanBrukes(t) || malFormFor(t) !== malForm) tplId = preselectMal(app.templates.filter((x) => malType(x) === nyType && kanBrukes(x) && malFormFor(x) === malForm));
 			// målformen må finnes blant typens maler — ellers bytt til første tilgjengelige
 			if (tilgjengeligeMålformer.length && !tilgjengeligeMålformer.includes(malForm)) {
 				malForm = tilgjengeligeMålformer[0];
@@ -186,7 +192,7 @@
 				date = nextSundayISO();
 				// malen forhåndsvalges fra riktig type-liste (IKKE app.templates[0], som kan være
 				// en gravferdsmal — originalene lastes først og rekkefølgen er ikke garantert)
-				tplId = (app.templates.find((t) => malType(t) === forhType && kanBrukes(t)))?.id ?? '';
+				tplId = preselectMal(app.templates.filter((t) => malType(t) === forhType && kanBrukes(t)));
 				altPaa = {};
 				manuellK = null;
 			}
@@ -410,7 +416,7 @@
 	function velgType(type) {
 		nyType = type;
 		malerForType = app.templates.filter((t) => malType(t) === type && kanBrukes(t) && malFormFor(t) === malForm);
-		tplId = malerForType[0]?.id ?? ''; // preselect før øvrige effekter
+		tplId = preselectMal(malerForType); // preselect før øvrige effekter (favoritter først)
 		// del-gruppene er pr valgt mal — uansett type (gudstjeneste-maler kan
 		// også ha del-grupper; mangler de, vises ingen del-gruppe-valg)
 		oppdaterJordpaaGrupper();
@@ -988,13 +994,13 @@
 						<!-- del-gruppe pr valgt mal (radio-enten/eller) — vises bare når
 						     malen faktisk har del-grupper -->
 						<div class="m-chk m-chk-jord">
-							<span class="m-jordpaa-label">Variant:</span>
-							{#each jordpaaGrupper as g, gi (g)}
-								<button type="button" class="avpaa" role="radio" aria-checked={jordpaa === g} onclick={() => { jordpaa = g; }}>
-									<span class="avpaa-tekst">{g[0].toUpperCase() + g.slice(1)}</span>
-									<span class="avpaa-bryter" aria-hidden="true"><span class="avpaa-klump"></span></span>
-								</button>
-							{/each}
+							<span class="m-jordpaa-label">Variant</span>
+							<div class="m-variant-seg" role="radiogroup" aria-label="Variant">
+								{#each jordpaaGrupper as g, gi (g)}
+									<button type="button" class="m-variant-pill" class:sel={jordpaa === g} role="radio" aria-checked={jordpaa === g}
+										onclick={() => { jordpaa = g; }} title="Bruker {g}-varianten av hoveddelen">{g[0].toUpperCase() + g.slice(1)}</button>
+								{/each}
+							</div>
 						</div>
 						<p class="m-kirkeaar muted">Bare delene uten del-gruppe eller med den valgte gruppen tas med.</p>
 					{/if}
@@ -1003,13 +1009,13 @@
 						     (bind:group, kun én av to kan være på) -->
 						{#if jordpaaGrupper.length}
 						<div class="m-chk m-chk-jord">
-							<span class="m-jordpaa-label">Variant:</span>
-							{#each jordpaaGrupper as g, gi (g)}
-								<button type="button" class="avpaa" role="radio" aria-checked={jordpaa === g} onclick={() => { jordpaa = g; }}>
-									<span class="avpaa-tekst">{g[0].toUpperCase() + g.slice(1)}</span>
-									<span class="avpaa-bryter" aria-hidden="true"><span class="avpaa-klump"></span></span>
-								</button>
-							{/each}
+							<span class="m-jordpaa-label">Variant</span>
+							<div class="m-variant-seg" role="radiogroup" aria-label="Variant">
+								{#each jordpaaGrupper as g, gi (g)}
+									<button type="button" class="m-variant-pill" class:sel={jordpaa === g} role="radio" aria-checked={jordpaa === g}
+										onclick={() => { jordpaa = g; }} title="Bruker {g}-varianten av hoveddelen">{g[0].toUpperCase() + g.slice(1)}</button>
+								{/each}
+							</div>
 						</div>
 						<p class="m-kirkeaar muted">Gravferdsordningen bruker ikke kirkeårsdag, bibelteksthenting eller dåp/nattverd-valg. Bare den valgte jordpåkastelsesdelen tas med.</p>
 						{/if}
@@ -1017,7 +1023,7 @@
 				{#if valgLeddListe().length}
 					<div class="m-chk m-chk-valgledd">
 						<span class="m-jordpaa-label">Valgfrie ledd</span>
-						<FilterDropdown label="Velg ledd …" options={valgLeddListe().map((vl) => ({ verdi: vl.id, navn: vl.sec + ' · ' + vl.navn }))} bind:selected={valgLedd} />
+						<FilterDropdown label="Velg ledd …" options={valgLeddListe().map((vl) => ({ verdi: vl.id, navn: vl.navn, kategori: vl.sec }))} bind:selected={valgLedd} />
 						<span class="m-valgledd-info" title="Forhåndsvalgt etter malens standardvalg — originalmaler har alle valgfrie ledd med som standard. Juster fritt her; du kan også velge dem etterpå i gudstjenestens Oversikt.">{@html mdi('information-outline', 14)}</span>
 					</div>
 				{/if}

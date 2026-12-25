@@ -34,7 +34,11 @@
 			{#each options as o (o.verdi)}
 				<label class="filter-dd-rad">
 					<input type="checkbox" checked={selected.includes(o.verdi)} onchange={() => veksle(o.verdi)} />
-					<span>{o.navn}</span>
+					<!-- 22.12: kategori (hoveddel) på egen linje over leddnavnet -->
+					<span class="filter-dd-tekst">
+						{#if o.kategori}<span class="filter-dd-kat">{o.kategori}</span>{/if}
+						<span class="filter-dd-navn">{o.navn}</span>
+					</span>
 				</label>
 			{/each}
 			{#if selected.length}
