@@ -105,21 +105,30 @@ export function litDekorasjoner(tekst) {
 	if (!tekst) return [];
 	const ut = [...litMerker(tekst)];
 	const uskip = new Set(['lit-notat', 'lit-overskrift', 'lit-liste', 'lit-refreng']);
+	// 22.12: inline-merker på hele teksten ÉN gang (fet/kursiv kan spenne over
+	// linjer) — det gamle per-linje-kallet ble O(n²) og frøs appen på store
+	// ledd (460 ms per kall på et 200-linjers ledd)
+	const alle = litInline(tekst, 0);
 	const linjer = tekst.split('\n');
 	let off = 0;
 	for (const linje of linjer) {
 		const slutt = off + linje.length;
 		const merket = ut.some((u) => u.from >= off && u.to <= slutt && uskip.has(u.klasse));
 		if (!merket) {
-			// 22.12: inline-merker på hele teksten først (fangede som spenner
-			// over linjer får ikke dobbelt-merker fra linje-passet)
-			for (const i of litInline(tekst, 0)) {
-				if (!ut.some((u) => u.from === i.from && u.to === i.to && u.klasse === i.klasse)) ut.push(i);
+			for (const i of alle) {
+				// bare merker som ligger innenfor denne linjen (linje-nivå-atferden)
+				if (i.from >= off && i.to <= slutt && !ut.some((u) => u.from === i.from && u.to === i.to && u.klasse === i.klasse)) ut.push(i);
 			}
 			ut.push(...litRolleSpans(linje, off));
 		}
 		off = slutt + 1;
 	}
+	// multiline-merker (spenner over linjer) legges til til slutt — de gjelder
+	// ikke én linje og kolliderer ikke med uskip-linjenes unntak
+	for (const i of alle) {
+		if (tekst.slice(i.from, i.to).includes('\n') && !ut.some((u) => u.from === i.from && u.to === i.to && u.klasse === i.klasse)) ut.push(i);
+	}
+
 	ut.sort((x, y) => x.from - y.from || y.to - x.to);
 	return ut;
 }

@@ -133,6 +133,7 @@
 		if (m?.type === 'newService') {
 			const t = app.templates.find((x) => x.id === tplId);
 			if (!t || malType(t) !== nyType || !kanBrukes(t) || malFormFor(t) !== malForm) tplId = preselectMal(app.templates.filter((x) => malType(x) === nyType && kanBrukes(x) && malFormFor(x) === malForm));
+			oppdaterJordpaaGrupper(); // 22.12: varianter følger også forhåndsvalgt/favoritt-mal
 			// målformen må finnes blant typens maler — ellers bytt til første tilgjengelige
 			if (tilgjengeligeMålformer.length && !tilgjengeligeMålformer.includes(malForm)) {
 				malForm = tilgjengeligeMålformer[0];
@@ -140,12 +141,6 @@
 				tplId = malerForType[0]?.id ?? '';
 			}
 		}
-	});
-	// 22.12: varianter (delGrupper) følger malen OGSÅ ved forhåndsvalgt/
-	// favoritt-mal — ikke bare ved manuell endring i selecten
-	$effect(() => {
-		void tplId;
-		oppdaterJordpaaGrupper();
 	});
 	let valgte = $state([]);
 	let valgteFjern = $state([]); // fjernFlere: indekser krysset av for sletting
@@ -199,6 +194,7 @@
 				// malen forhåndsvalges fra riktig type-liste (IKKE app.templates[0], som kan være
 				// en gravferdsmal — originalene lastes først og rekkefølgen er ikke garantert)
 				tplId = preselectMal(app.templates.filter((t) => malType(t) === forhType && kanBrukes(t)));
+				oppdaterJordpaaGrupper();
 				altPaa = {};
 				manuellK = null;
 			}
