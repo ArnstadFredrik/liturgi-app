@@ -47,6 +47,10 @@
 		// kommandosenteret.
 		if (!app.vimAktiv || app.visning !== 'editor') return;
 		const m = e.target?.closest?.('.cm-editor, input, textarea, select, [contenteditable]');
+		// 22.12: aktiv cm6-redigering — ':' og '/' skal IKKE åpne
+		// kommandosenteret før redigeringen er avsluttet (Ferdig); ':' er
+		// vim-ex-gården i CM6-selve og j/k/l skal ikke styre visningen
+		if (document.querySelector('.cmt-boks.redigerer')) return;
 		if (m) return;
 		if (e.metaKey || e.ctrlKey || e.altKey) return;
 		// flat liste over synlige ledd (si, ii)
