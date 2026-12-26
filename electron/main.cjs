@@ -73,7 +73,7 @@ ipcMain.handle('mypresenter:send', async (_e, { pakke, url }) => {
 			if (r && r.id && ventende.has(String(r.id))) {
 				const v = ventende.get(String(r.id));
 				ventende.delete(String(r.id));
-				if (r.error) v.kast(new Error(v.navn + ': ' + r.error));
+				if (r.error) v.kast(new Error(v.navn + ': ' + (typeof r.error === 'string' ? r.error : JSON.stringify(r.error))));
 				else v.lose(r);
 			}
 		});
@@ -102,8 +102,16 @@ ipcMain.handle('mypresenter:send', async (_e, { pakke, url }) => {
 				? { ...cards[it.presentation.name], operator_note: it.note || '' }
 				: { id: crypto.randomUUID(), placeholder: it.placeholder, operator_note: it.note || '' })),
 		}));
-		const done = await ask({ editRundown: { replace: { name: pakke.name, date: pakke.date || undefined, segments } } });
-		logg.push('Rundown opprettet: ' + pakke.name);
+		let done;
+		try {
+			done = await ask({ editRundown: { replace: { name: pakke.name, date: pakke.date || undefined, segments } } });
+			logg.push('Rundown opprettet: ' + pakke.name + ' (id ' + (done.done?.id ?? '?') + ')');
+		} catch (e) {
+			// 22.12: rå responsen med i loggen — 'REJECTED'/valideringsfeil fra
+			// kjernen må være lesbare for å kunne rette payloaden
+			logg.push('editRundown FEILET: ' + e.message);
+			throw e;
+		}
 		try { await ask({ live: { selectRundown: done.done.id } }); logg.push('Valgt i myPresenter'); } catch { logg.push('(valg av rundown hoppet over)'); }
 		try { ws.close(); } catch { /* allerede lukket */ }
 		return { ok: true, logg, rundownId: done.done?.id ?? null };
