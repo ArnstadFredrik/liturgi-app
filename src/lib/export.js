@@ -245,6 +245,26 @@ function lagGruppeMapper() {
 
 /** Flat oversikt for eksport: [{heading, text, instr, empty}]
  *  valg.visAvsnittstitler === false → hoveddel-overskriftene (h2) utelates. */
+/** 22.12 «Kort refreng»: senere refrenger som er TEKST-identiske med et
+ *  tidligere refreng erstattes med kursiv 'Refreng'. Sammenligningen er rå
+ *  kilde-tekst (inkludert linjeskift) — samme ord med ulik brytning er ULIK,
+ *  og et avvikende siste refreng beholdes. */
+export function kortRefreng(tekst) {
+	const s = tekst ?? '';
+	if (!s.includes('{{refreng}}')) return s;
+	const sett = new Set();
+	return s.replace(/\{\{refreng\}\}([\s\S]*?)\{\{\/refreng\}\}/g, (m, innhold) => {
+		if (sett.has(innhold)) return '{{refreng}}Refreng{{/refreng}}';
+		sett.add(innhold);
+		return m;
+	});
+}
+/** salmeTekst med kort-refreng-valget (valg.kortRefreng) brukt på. */
+function salmeTekstEks(it, valg) {
+	const t = salmeTekst(it);
+	return valg?.kortRefreng ? kortRefreng(t) : t;
+}
+
 export function buildOutline(svc, showInstr, valg = {}) {
 	const out = [];
 	let vedPn = 0;
@@ -357,7 +377,7 @@ export function buildOutline(svc, showInstr, valg = {}) {
 			const harOverskriftNaa = head && it.__visOverskrift !== false;
 			const lysUtenHode = !harOverskriftNaa && lys ? lys.map((x) => x.n) : null;
 			if (it.type === 'salme') {
-				const stRaa = salmeTekst(it);
+				const stRaa = salmeTekstEks(it, valg);
 				const st = showInstr ? stRaa : stripNotat(stRaa); // instruksjonsmarkering (@NOTAT) i salmeteksten følger innstillingsbryteren
 					if (st) { // tom salmeplass rendres ikke (forhåndsvisningen/PDF viser ikke plassholderen)
 					// et avsnitt per slidegruppe (gruppene per vers, samme deling som pptx):
@@ -1107,7 +1127,7 @@ export function byggSlidePlan(svc, valg = {}) {
 			const heading = (it.heading || '') + (it.type === 'salme' && (it.salmeNr || it.salmeTittel)
 				? (it.heading ? ': ' : '') + [it.salmeNr, it.salmeTittel].filter(Boolean).join(' ') : '');
 			const notat = it.pptNotat ?? heading;
-			const salmeVis = showInstr ? salmeTekst(it) : stripNotat(salmeTekst(it)); // @NOTAT i salmeteksten følger innstillingsbryteren
+			const salmeVis = showInstr ? salmeTekstEks(it, valg) : stripNotat(salmeTekstEks(it, valg)); // @NOTAT i salmeteksten følger innstillingsbryteren
 			if (it.type === 'salme' && salmeVis) {
 				if (it.__visInnhold === false) {
 					emitVedleggFoer(it, nokkel);
@@ -1965,7 +1985,7 @@ export function buildPdfBase64(svc, showInstr, valg = {}) {
 			// @r — hele linjen som rolle
 			let tekst = '';
 			const erPlassholder = (t) => /^\[(Skriv tekst her|Velg alternativ|Salme: settes inn)\]$/.test((t ?? '').trim());
-			if (it.type === 'salme') tekst = erPlassholder(salmeTekst(it)) ? '' : ((showInstr ?? true) ? salmeTekst(it) : stripNotat(salmeTekst(it))); // @NOTAT i salmeteksten følger innstillingsbryteren
+			if (it.type === 'salme') tekst = erPlassholder(salmeTekstEks(it, valg)) ? '' : ((showInstr ?? true) ? salmeTekstEks(it, valg) : stripNotat(salmeTekstEks(it, valg))); // @NOTAT i salmeteksten følger innstillingsbryteren
 			else if (it.selAlt == null && it.alts?.length) tekst = '';
 			else {
 				tekst = (showInstr ?? true) ? leddTekst(it) : stripNotat(leddTekst(it));

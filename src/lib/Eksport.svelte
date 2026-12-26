@@ -412,6 +412,7 @@ function lagreMeny(e) {
 				{ label: 'Tittelslide', checked: chk(getInnst('visTittel', true)), action: () => window.__eksMeny('eks:tittelslide') },
 				{ label: 'Instruksjoner', checked: chk(getInnst('instr', true)), action: () => window.__eksMeny('eks:instr') },
 				{ label: 'Salmeinfo', checked: chk(getInnst('salmeinfo', true)), action: () => window.__eksMeny('eks:salmeinfo') },
+				{ label: 'Kort refreng', checked: chk(getInnst('kortRefreng', false)), action: () => window.__eksMeny('eks:kortRefreng') },
 				{ label: 'Lys bakgrunn', checked: chk(getInnst('lysBakgrunn', false)), action: () => window.__eksMeny('eks:lys') },
 					{ label: 'Lysbildemanus (formatvalg)', checked: chk(formater.lysManus), action: () => settFormater('lysManus', !formater.lysManus) },
 				'sep',
@@ -428,6 +429,7 @@ function lagreMeny(e) {
 				{ label: 'Korte titler', checked: chk(getInnst('korteTitler', false)), action: () => window.__eksMeny('eks:korteTitler') },
 				{ label: 'Instruksjoner', checked: chk(getInnst('instr', true)), action: () => window.__eksMeny('eks:instr') },
 				{ label: 'Salmeinfo', checked: chk(getInnst('salmeinfo', true)), action: () => window.__eksMeny('eks:salmeinfo') },
+				{ label: 'Kort refreng', checked: chk(getInnst('kortRefreng', false)), action: () => window.__eksMeny('eks:kortRefreng') },
 				'sep',
 				{ label: 'Format', submenu: [
 					{ label: 'A4', checked: getInnst('storrelse', 'A5') === 'A4', action: () => window.__eksMeny('eks:format:A4') },
@@ -468,6 +470,7 @@ function lagreMeny(e) {
 		else if (nk === 'korteTitler') setInnst('korteTitler', !getInnst('korteTitler', false));
 		else if (nk === 'instr') setInnst('instr', !getInnst('instr', true));
 		else if (nk === 'salmeinfo') setInnst('salmeinfo', !getInnst('salmeinfo', true));
+		else if (nk === 'kortRefreng') setInnst('kortRefreng', !getInnst('kortRefreng', false));
 		else if (nk === 'format') setInnst('storrelse', v);
 		else if (nk === 'kolonner') setInnst('kolonner', +v);
 		else if (nk === 'marger') setInnst('marger', v);
@@ -482,8 +485,8 @@ function lagreMeny(e) {
 	// menylinje-tilstand: valgene (sjekkbokser/radioer i Eksportvalg-menyen)
 	$effect(() => {
 		app.eksMenyTilstand = aktiv === 'Skjerm'
-			? { skjerm: true, leddtitler: getInnst('leddtitler', false), blank: getInnst('tomSlide', 'av') !== 'av', tittelslide: getInnst('visTittel', true), instr: getInnst('instr', true), salmeinfo: getInnst('salmeinfo', true), lys: getInnst('lysBakgrunn', false), justering: getInnst('justering', 'center') }
-			: { tittel: getInnst('tittel', true), avsnitt: getInnst('visAvsnittstitler', true), korteTitler: getInnst('korteTitler', false), instr: getInnst('instr', true), salmeinfo: getInnst('salmeinfo', true), format: getInnst('storrelse', 'A5'), kolonner: getInnst('kolonner', 1), marger: getInnst('marger', 'normal'), avstand: getInnst('avstand', 'normal') };
+			? { skjerm: true, leddtitler: getInnst('leddtitler', false), blank: getInnst('tomSlide', 'av') !== 'av', tittelslide: getInnst('visTittel', true), instr: getInnst('instr', true), salmeinfo: getInnst('salmeinfo', true), kortRefreng: getInnst('kortRefreng', false), lys: getInnst('lysBakgrunn', false), justering: getInnst('justering', 'center') }
+			: { tittel: getInnst('tittel', true), avsnitt: getInnst('visAvsnittstitler', true), korteTitler: getInnst('korteTitler', false), instr: getInnst('instr', true), salmeinfo: getInnst('salmeinfo', true), kortRefreng: getInnst('kortRefreng', false), format: getInnst('storrelse', 'A5'), kolonner: getInnst('kolonner', 1), marger: getInnst('marger', 'normal'), avstand: getInnst('avstand', 'normal') };
 	});
 	// kommandosenter: profiler + eksportkjøring (fra paletten)
 	window.__eksProfilInfo = () => ({ aktiv, profiler: [...profiler] });
@@ -518,7 +521,7 @@ function lagreMeny(e) {
 		if (aktiv === 'Skjerm') { pdfSider = []; rendrerStatus = ''; return; }
 		if (!o || (app.kind !== 'service' && app.kind !== 'template')) { pdfSider = []; rendrerStatus = ''; return; }
 		try {
-			const valg = { storrelse: getInnst('storrelse', 'A5'), kolonner: getInnst('kolonner', aktiv === 'Menighet' ? 2 : 1), vedleggThumb: getInnst('vedleggThumb', false), marger: getInnst('marger', aktiv === 'Menighet' ? 'smal' : 'normal'), tittel: getInnst('tittel', true), visAvsnittstitler: getInnst('visAvsnittstitler', true), avstand: getInnst('avstand', 'normal'), skriftSkala: { hoveddel: 1, ledd: 1, tekst: 1, ...skrift } };
+			const valg = { storrelse: getInnst('storrelse', 'A5'), kolonner: getInnst('kolonner', aktiv === 'Menighet' ? 2 : 1), vedleggThumb: getInnst('vedleggThumb', false), marger: getInnst('marger', aktiv === 'Menighet' ? 'smal' : 'normal'), tittel: getInnst('tittel', true), visAvsnittstitler: getInnst('visAvsnittstitler', true), avstand: getInnst('avstand', 'normal'), kortRefreng: getInnst('kortRefreng', false), skriftSkala: { hoveddel: 1, ledd: 1, tekst: 1, ...skrift } };
 			// NB: les RESULTATET, aldri pdfSider-state her — effekten skriver pdfSider,
 			// så å lese den i samme effekt gir en uendelig effekt-loop.
 			// bilde-data til forhåndsvisningen (ppData leses → re-rendrer når lastet)
@@ -1447,6 +1450,7 @@ function lagreMeny(e) {
 				marger: getInnstP(profil, 'marger', profil === 'Menighet' ? 'smal' : 'normal'),
 				visAvsnittstitler: getInnstP(profil, 'visAvsnittstitler', true),
 				avstand: getInnstP(profil, 'avstand', 'normal'),
+				kortRefreng: getInnstP(profil, 'kortRefreng', false),
 				skriftSkala: { hoveddel: 1, ledd: 1, tekst: 1, ...(o?.eksportInnst?.[profil]?.skriftSkala ?? {}) }
 			}, isElectron);
 			if (res) {
@@ -1466,6 +1470,7 @@ function lagreMeny(e) {
 						tittel: getInnstP(profil, 'tittel', true),
 						visAvsnittstitler: getInnstP(profil, 'visAvsnittstitler', true),
 						avstand: getInnstP(profil, 'avstand', 'normal'),
+						kortRefreng: getInnstP(profil, 'kortRefreng', false),
 						skriftSkala: { hoveddel: 1, ledd: 1, tekst: 1, ...(o?.eksportInnst?.[profil]?.skriftSkala ?? {}) }
 					});
 			const r = await window.liturgi.lagrePdf(base64, base + '.pdf', o.filePath);
@@ -1493,6 +1498,7 @@ function lagreMeny(e) {
 			visLeddtitler: getInnstP('Skjerm', 'leddtitler', false),
 			justering: getInnstP('Skjerm', 'justering', 'center'),
 			lysBakgrunn: getInnstP('Skjerm', 'lysBakgrunn', false),
+			kortRefreng: getInnstP('Skjerm', 'kortRefreng', false),
 			// vedlegs-filer som ikke kom med i eksporten: melding i stedet for stillhet
 			paaVedleggFeil: (feil) => toast.warning('Ikke med i eksporten — ' + feil.join('; '))
 		}, isElectron);
@@ -1538,6 +1544,7 @@ function lagreMeny(e) {
 					tittel: getInnst('tittel', true),
 					visAvsnittstitler: getInnstP('Medarbeider', 'visAvsnittstitler', true),
 					avstand: getInnstP('Medarbeider', 'avstand', 'normal'),
+					kortRefreng: getInnstP('Medarbeider', 'kortRefreng', false),
 					skriftSkala: { hoveddel: 1, ledd: 1, tekst: 1, ...(o?.eksportInnst?.['Medarbeider']?.skriftSkala ?? {}) },
 					lysbildeTall: tall,
 					// vedleggene følger med også i manuset (samme som Medarbeider-utskriften)
