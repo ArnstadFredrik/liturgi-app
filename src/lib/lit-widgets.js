@@ -153,7 +153,9 @@ export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false, reveal 
 	// (cm-md-revealed) i stedet for å skjules — silkdowns «parent range»-
 	// regel: bare det enkelte tokenet synlig gir kontekstløs markup.
 	const soner = reveal || [];
-	const berorer = (fra, til) => soner.some((r) => fra <= r.to && til >= r.from);
+	// strict overlap: kanten (pos == r.to) regnes ikke som 'innenfor' — ellers
+	// avsløres et multiline-par av markøren rett ETTER det
+	const berorer = (fra, til) => soner.some((r) => fra < r.to && til > r.from);
 	const vist = new Set();
 	const visRa = (fra, til) => {
 		const n = fra + '>' + til;
@@ -169,6 +171,41 @@ export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false, reveal 
 	};
 	ut.push(...litMerker(tekst));
 	const linjer = tekst.split('\n');
+	// 22.12: refreng-blokkers konstr-rekker — hele blokken ({{refreng}}-linjens
+	// start til {{/refreng}}-linjens slutt) er reveal-enheten, slik at markøren
+	// hvor som helst INNENFOR multiline-blokken viser begge tokens rå
+	const refKonstr = new Map();
+	{
+		let åpen = -1, start = 0;
+		let o2 = 0;
+		for (let li2 = 0; li2 < linjer.length; li2++) {
+			const l2 = linjer[li2], s2 = o2 + l2.length;
+			if (/^\s*\{\{\s*refreng\s*\}\}\s*$/.test(l2)) { åpen = li2; start = o2; }
+			else if (åpen >= 0 && /^\s*\{\{\s*\/refreng\s*\}\}\s*$/.test(l2)) {
+				refKonstr.set(åpen, { fra: start, til: s2 });
+				refKonstr.set(li2, { fra: start, til: s2 });
+				åpen = -1;
+			}
+			o2 = s2 + 1;
+		}
+	}
+	// 22.12: fet/kursiv kan spenne over flere linjer — skjul rails med
+	// konstr = hele paret (markør hvor som helst i paret viser begge
+	// railsene rå), stil innholdet. Hel-tekst-pass, ikke per linje.
+	// (legacy aktivLinje-modus, !wysiwyg: aktiv linje viser rå syntaks
+	// via litInline — global-pass hopper da over de linjene)
+	if (wysiwyg || aktivLinje < 0) for (const m of tekst.matchAll(/\*\*([^*]+?)\*\*/g)) {
+		const a = m.index, b = a + m[0].length, s2 = a + 2, e2 = b - 2;
+		skjul(a, s2, a, b);
+		skjul(e2, b, a, b);
+		ut.push({ from: s2, to: e2, klasse: 'lit-fet' });
+	}
+	if (wysiwyg || aktivLinje < 0) for (const m of tekst.matchAll(/(?<!\*)\*([^*]+?)\*(?!\*)/g)) {
+		const f2 = m.index, l2 = f2 + m[0].length;
+		skjul(f2, f2 + 1, f2, l2);
+		skjul(l2 - 1, l2, f2, l2);
+		ut.push({ from: f2 + 1, to: l2 - 1, klasse: 'lit-kursiv' });
+	}
 	let off = 0;
 	for (let li = 0; li < linjer.length; li++) {
 		const linje = linjer[li];
@@ -221,33 +258,38 @@ export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false, reveal 
 			if (rm) {
 				// 22.12: refreng-tokenene følger hybrid-reveal-sonen som andre
 				// merker — direkte lit-skjul her omgikk revealen, så tokenene
-				// forsvant TOTALT i hybrid (aldri rå på markørlinjen)
+				// forsvant TOTALT i hybrid (aldri rå på markørlinjen). Konstr =
+				// hele blokken: markør hvor som helst inni refrenget viser
+				// begge tokens rå (multiline-reveal, Obsidian-stil)
+				const kon = refKonstr.get(li) ?? { fra: off, til: slutt };
 				if (!rm[1]) {
 					// åpning: skjul linjen + newline; chip først på neste linje
 					const fra = off, til = Math.min(slutt + 1, tekst.length);
-					if (berorer(fra, til)) visRa(fra, til);
+					if (berorer(kon.fra, kon.til)) visRa(fra, til);
 					else ut.push({ from: fra, to: til, klasse: 'lit-skjul', ...(utenChips ? {} : { chip: 'Refreng ↓', cklasse: 'lit-refreng', tittel: 'Refreng' }) });
 				} else {
 					// lukking: skjul foregående newline + linjen; chip sist på forrige linje
 					const fra = Math.max(0, off - 1), til = slutt;
-					if (berorer(fra, til)) visRa(fra, til);
+					if (berorer(kon.fra, kon.til)) visRa(fra, til);
 					else ut.push({ from: fra, to: til, klasse: 'lit-skjul', ...(utenChips ? {} : { chip: 'Refreng slutt ↑', cklasse: 'lit-refreng', tittel: 'Refreng slutt' }) });
 				}
 			}
-			// fet: skjul begge '**', stil innholdet lit-fet
-			for (const m of linje.matchAll(/\*\*([^*\n]+)\*\*/g)) {
-				const s2 = m.index + 2, e2 = m.index + m[0].length - 2;
-				const pSlutt = off + m.index + m[0].length;
-				skjul(off + m.index, off + s2, off + m.index, pSlutt);
-				skjul(off + e2, pSlutt, off + m.index, pSlutt);
-				ut.push({ from: off + s2, to: off + e2, klasse: 'lit-fet' });
-			}
-			// kursiv: skjul begge '*', stil innholdet lit-kursiv
-			for (const m of linje.matchAll(/(?<!\*)\*([^*\n]+?)\*(?!\*)/g)) {
-				const f2 = m.index, l2 = f2 + m[0].length;
-				skjul(off + f2, off + f2 + 1, off + f2, off + l2);
-				skjul(off + l2 - 1, off + l2, off + f2, off + l2);
-				ut.push({ from: off + f2 + 1, to: off + l2 - 1, klasse: 'lit-kursiv' });
+			// legacy aktivLinje-modus (!wysiwyg, aktivLinje >= 0): fet/kursiv
+			// per linje som f00f8r (moderne modi bruker hel-tekst-passet over)
+			if (!(wysiwyg || aktivLinje < 0)) {
+				for (const m of linje.matchAll(/\*\*([^*\n]+)\*\*/g)) {
+					const s2 = m.index + 2, e2 = m.index + m[0].length - 2;
+					const pSlutt = off + m.index + m[0].length;
+					skjul(off + m.index, off + s2, off + m.index, pSlutt);
+					skjul(off + e2, pSlutt, off + m.index, pSlutt);
+					ut.push({ from: off + s2, to: off + e2, klasse: 'lit-fet' });
+				}
+				for (const m of linje.matchAll(/(?<!\*)\*([^*\n]+?)\*(?!\*)/g)) {
+					const f2 = m.index, l2 = f2 + m[0].length;
+					skjul(off + f2, off + f2 + 1, off + f2, off + l2);
+					skjul(off + l2 - 1, off + l2, off + f2, off + l2);
+					ut.push({ from: off + f2 + 1, to: off + l2 - 1, klasse: 'lit-kursiv' });
+				}
 			}
 			// rolle-innpakninger: skjul wrappers, stil det indre (konstr = hele {{r}}…{{/r}})
 			for (const m of litRolleSpans(linje, off)) {
