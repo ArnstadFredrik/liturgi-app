@@ -47,6 +47,71 @@ ipcMain.handle('eksport:lagre-pdf', (_e, { base64, filnavn, sti }) => {
 	}
 });
 
+// ---------- myPresenter: send gudstjenesten rett til det lokale API-et ----------
+// Kjører i HOVEDPROSSEN: Node sin WebSocket (undici) sender ingen Origin-header,
+// så den slipper gjennom kjernens 403-regel som stopper nettlesere
+// (api/src/server.rs avviser alle WS-håndtrykk med Origin).
+ipcMain.handle('mypresenter:send', async (_e, { pakke, url }) => {
+	const logg = [];
+	try {
+		if (!pakke || !Array.isArray(pakke.songs) || !Array.isArray(pakke.segments)) {
+			return { ok: false, error: 'Ugyldig pakke' };
+		}
+		const adresse = url || 'ws://127.0.0.1:4710';
+		const ws = new WebSocket(adresse);
+		const ventende = new Map();
+		let n = 0;
+		logg.push('Kobler til ' + adresse);
+		await new Promise((lose, kast) => {
+			const tidsavbrudd = setTimeout(() => kast(new Error('Tidsavbrudd — svarer myPresenter på ' + adresse + '?')), 15000);
+			ws.addEventListener('open', () => { clearTimeout(tidsavbrudd); lose(); });
+			ws.addEventListener('error', () => { clearTimeout(tidsavbrudd); kast(new Error('Klarte ikke koble til ' + adresse)); });
+		});
+		ws.addEventListener('message', (m) => {
+			let meld; try { meld = JSON.parse(String(m.data)); } catch { return; }
+			const r = meld.response;
+			if (r && r.id && ventende.has(String(r.id))) {
+				const v = ventende.get(String(r.id));
+				ventende.delete(String(r.id));
+				if (r.error) v.kast(new Error(v.navn + ': ' + r.error));
+				else v.lose(r);
+			}
+		});
+		function ask(body) {
+			return new Promise((lose, kast) => {
+				const id = String(++n);
+				ventende.set(id, { lose, kast, navn: Object.keys(body)[0] });
+				ws.send(JSON.stringify({ request: { id, ...body } }));
+			});
+		}
+		ws.send(JSON.stringify({ hello: { protocolMajor: 1, protocolMinor: 84, client: 'liturgi-app' } }));
+		logg.push('Koblet til');
+		const cards = {};
+		for (const sang of pakke.songs) {
+			const pr = await ask({ proposeSong: { text: sang.text, name: sang.name, linesPerSlide: pakke.linesPerSlide || 2, library: 'Song' } });
+			const p = pr.songProposal.presentation;
+			p.id = p.id || crypto.randomUUID();
+			await ask({ editPresentation: { id: p.id, ops: [{ replace: p }] } });
+			cards[sang.name] = { id: crypto.randomUUID(), presentation: { name: sang.name, presentationId: p.id, libraryCategory: 'Song' } };
+			logg.push('Salme importert: ' + sang.name);
+		}
+		const segments = pakke.segments.map((s) => ({
+			id: crypto.randomUUID(),
+			name: s.name,
+			items: s.items.map((it) => (it.presentation
+				? { ...cards[it.presentation.name], operator_note: it.note || '' }
+				: { id: crypto.randomUUID(), placeholder: it.placeholder, operator_note: it.note || '' })),
+		}));
+		const done = await ask({ editRundown: { replace: { name: pakke.name, date: pakke.date || undefined, segments } } });
+		logg.push('Rundown opprettet: ' + pakke.name);
+		try { await ask({ live: { selectRundown: done.done.id } }); logg.push('Valgt i myPresenter'); } catch { logg.push('(valg av rundown hoppet over)'); }
+		try { ws.close(); } catch { /* allerede lukket */ }
+		return { ok: true, logg, rundownId: done.done?.id ?? null };
+	} catch (err) {
+		return { ok: false, error: String(err?.message ?? err), logg };
+	}
+});
+
 ipcMain.handle('liturgi:save-file', async (_e, payload) => {
 	try {
 		const { defaultName = 'gudstjeneste.liturgi', json, testPath, filters: velgFilters } = payload ?? {};

@@ -513,6 +513,30 @@ function lagreMeny(e) {
 		}
 		return n;
 	}
+	/** 'Send til myPresenter': uten filer — hovedprosessen snakker rett med
+	 *  det lokale API-et (Node-WS uten Origin-header slipper gjennom 403-regelen). */
+	async function sendTilMypresenter() {
+		if (!window.liturgi?.mypresenterSend) {
+			toast.error('Send til myPresenter krever Electron-appen (nettleseren er blokkert av myPresenter). Bruk pakkefilene.');
+			return;
+		}
+		try {
+			const m = await import('$lib/mypresenter.js');
+			const kopi = klonMedValg(o, 'Skjerm');
+			const pakke = m.byggMypresenterPakke(kopi, salmeTekst);
+			eksporterer = true;
+			const r = await window.liturgi.mypresenterSend(pakke, 'ws://127.0.0.1:4710');
+			if (r.ok) {
+				toast.success('Sendt til myPresenter: ' + pakke.songs.length + ' salmer, rundown «' + pakke.name + '» opprettet' + (r.rundownId ? '' : ''));
+			} else {
+				toast.error('Klarte ikke sende: ' + (r.error ?? 'ukjent feil'));
+			}
+		} catch (e) {
+			toast.error('Klarte ikke sende til myPresenter: ' + (e?.message ?? e));
+		} finally {
+			eksporterer = false;
+		}
+	}
 	window.__eksMeny = (id) => {
 		// format 'eks:<nokkel>' (bryter) eller 'eks:<nokkel>:<verdi>' (valg)
 		const [, nk, v] = id.split(':');
@@ -2053,6 +2077,9 @@ function lagreMeny(e) {
 						{eksporterer ? 'Eksporterer …' : 'Eksportér alle profilene'}
 					</button>
 					<button onclick={eksporterKunAktiv} disabled={eksporterer}>Eksportér kun «{aktiv}»</button>
+					{#if __DEV_MODE__}
+					<button class="wide link-btn" title="Sender gudstjenesten rett til myPresenter sitt lokale API (ws://127.0.0.1:4710) — ingen filer. Krever at myPresenter kjører på denne maskinen." onclick={sendTilMypresenter} disabled={eksporterer}>{@html mdi('upload', 14)} Send til myPresenter</button>
+					{/if}
 					<button class="eks-lagre" title="Lagre dokumentet (.liturgi) og mal-kopien" onclick={(e) => lagreMeny(e)}>{@html mdi('download', 14)} Lagre {@html mdi('chevron-down', 12)}</button>
 				</div>
 			</div>

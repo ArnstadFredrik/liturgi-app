@@ -42,6 +42,7 @@ contextBridge.exposeInMainWorld('liturgi', {
 	onNotatOppdater: (cb) => ipcRenderer.on('notat:oppdater', (_e, t) => cb(t)),
 	notatKlar: () => ipcRenderer.send('notat:klar'), // be om (re)levering av innholdet
 	lagrePdf: (base64, filnavn, sti) => ipcRenderer.invoke('eksport:lagre-pdf', { base64, filnavn, sti }),
+	mypresenterSend: (pakke, url) => ipcRenderer.invoke('mypresenter:send', { pakke, url }),
 	// lokale maler som filer i ~/.config/Liturgi/maler
 	listTemplates: () => ipcRenderer.invoke('tpl:list'),
 	konverterMal: () => ipcRenderer.invoke('mal:konverter'),
