@@ -31,8 +31,8 @@
 	let pptSlides = $state([]); // [{ big, tekstStorrelse, tittelStorrelse, deler }]
 	// formater = GLOBALS for eksporten (hele eksporten, alle profiler):
 	// word/pdf/pptx + lysbildemanus. Blanke sider er Skjerm-profilens eget valg.
-	let formater = $state({ word: true, pptx: false, pdf: false, lysManus: false });
-	let appFormater = $state({ word: true, pptx: false, pdf: false, lysManus: false }); // app-standard (DB)
+	let formater = $state({ word: true, pptx: false, pdf: false, lysManus: false, mp: false, mpPy: false });
+	let appFormater = $state({ word: true, pptx: false, pdf: false, lysManus: false, mp: false, mpPy: false }); // app-standard (DB)
 	let appInnst = $state(null); // app-standard for profil-innstillingene (DB, kun nye dokumenter)
 	// ALLE eksportinnstillingene lagres per profil i o.eksportInnst[profil]
 	// (instr, salmeinfo, tomSlide, visTittel, tekstSkala, tittelSkala, ekstra,
@@ -478,20 +478,29 @@ function lagreMeny(e) {
 		setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 		a.remove();
 	}
+	/** Fil-telling-stil som Word/PDF-greinene: returnerer antall filer. */
+	async function eksporterMypresenterFiler() {
+		if (!__DEV_MODE__ || (!formater.mp && !formater.mpPy)) return 0;
+		const m = await import('$lib/mypresenter.js');
+		const kopi = klonMedValg(o, aktiv);
+		const pakke = m.byggMypresenterPakke(kopi, salmeTekst);
+		const base = baseNavn(aktiv);
+		let n = 0;
+		if (formater.mp) {
+			lastNedFil(base + '.html', m.mypresenterHtml(pakke), 'text/html');
+			n++;
+		}
+		if (formater.mpPy) {
+			lastNedFil(base + '.json', JSON.stringify(pakke, null, 2), 'application/json');
+			lastNedFil(base + '_push.py', m.mypresenterPython(), 'text/x-python');
+			n += 2;
+		}
+		return n;
+	}
 	async function eksporterMypresenter(form) {
-		if (!__DEV_MODE__) return;
 		try {
-			const m = await import('$lib/mypresenter.js');
-			const kopi = klonMedValg(o, aktiv);
-			const pakke = m.byggMypresenterPakke(kopi, salmeTekst);
-			if (form === 'html') {
-				lastNedFil(baseNavn(aktiv) + '.html', m.mypresenterHtml(pakke), 'text/html');
-				toast.success('myPresenter-pakke (.html) lastet ned — åpne den på kirke-PC-en');
-			} else {
-				lastNedFil(baseNavn(aktiv) + '.json', JSON.stringify(pakke, null, 2), 'application/json');
-				lastNedFil(baseNavn(aktiv) + '_push.py', m.mypresenterPython(), 'text/x-python');
-				toast.success('myPresenter-pakke (.json + .py) lastet ned — kjør .py-filen på kirke-PC-en');
-			}
+			const n = await eksporterMypresenterFiler();
+			if (n) toast.success(form === 'html' ? 'myPresenter-pakke (.html) lastet ned — åpne den på kirke-PC-en' : 'myPresenter-pakke (.json + .py) lastet ned — kjør .py-filen på kirke-PC-en');
 		} catch (e) {
 			toast.error('Klarte ikke lage myPresenter-pakken: ' + (e?.message ?? e));
 		}
@@ -1617,6 +1626,8 @@ function lagreMeny(e) {
 				if (p === 'Skjerm' && !formater.pptx) continue; // PPTX kun når formatet er valgt
 				n += await eksporterProfil(p);
 			}
+			// myPresenter-pakken er ikke profil-basert: én pakke per gudstjeneste
+			if (__DEV_MODE__ && (formater.mp || formater.mpPy)) n += await eksporterMypresenterFiler();
 			if (n) toast.success(n === 1 ? 'Eksportert 1 fil' : 'Eksportert ' + n + ' filer');
 		} catch (e) {
 			toast.error('Klarte ikke eksportere: ' + e.message);
@@ -1629,7 +1640,8 @@ function lagreMeny(e) {
 		if (!o) return;
 		eksporterer = true;
 		try {
-			const n = await eksporterProfil(aktiv);
+			let n = await eksporterProfil(aktiv);
+			if (__DEV_MODE__ && (formater.mp || formater.mpPy)) n += await eksporterMypresenterFiler();
 			if (n) toast.success('Eksportert «' + aktiv + '»');
 		} catch (e) {
 			toast.error('Klarte ikke eksportere: ' + e.message);
@@ -2020,6 +2032,10 @@ function lagreMeny(e) {
 					<label class="eksport-chk"><input type="checkbox" checked={formater.word} onchange={(e) => settFormater('word', e.currentTarget.checked)} /> Word (.docx)</label>
 					<label class="eksport-chk"><input type="checkbox" checked={formater.pdf} onchange={(e) => settFormater('pdf', e.currentTarget.checked)} /> PDF (til filsystemet)</label>
 					<label class="eksport-chk"><input type="checkbox" checked={formater.pptx} onchange={(e) => settFormater('pptx', e.currentTarget.checked)} /> PowerPoint (skjerm)</label>
+					{#if __DEV_MODE__}
+					<label class="eksport-chk" title="myPresenter-pakke: self-contained .html-fil som dobbeltklikkes på kirke-PC-en og selv pusher gudstjenesten til det lokale API-et (ws://127.0.0.1:4710)"><input type="checkbox" checked={formater.mp} onchange={(e) => settFormater('mp', e.currentTarget.checked)} /> myPresenter (.html)</label>
+					<label class="eksport-chk" title="myPresenter-pakke som .json + Python-runner (stdlib, ingen pip) — kjør .py-filen på kirke-PC-en"><input type="checkbox" checked={formater.mpPy} onchange={(e) => settFormater('mpPy', e.currentTarget.checked)} /> myPresenter (.json + .py)</label>
+					{/if}
 					<button class="wide link-btn" title="Lagre formatvalgene som app-standard (blir med i nye gudstjenester)" onclick={lagreStandardFormater}>Sett standard format</button>
 					<button class="wide link-btn" title="Lagre alle profilenes eksportinnstillinger (typografi, sideoppsett, valg) som app-standard — blir arvet av NYE gudstjenester. Manuelle slides og leddvalg følger ikke med." onclick={lagreStandardInnst}>Sett standard innstillinger</button>
 				</div>
