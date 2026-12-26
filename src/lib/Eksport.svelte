@@ -462,6 +462,40 @@ function lagreMeny(e) {
 		]);
 	}
 
+	// myPresenter-eksport (DEV kun): .liturgi -> pakke for myPresenters lokale API
+	function lastNedFil(navn, innhold, mime) {
+		if (window.liturgi?.saveFile) {
+			const ending = navn.split('.').pop();
+			window.liturgi.saveFile({ defaultName: navn, json: innhold, filters: [{ name: ending.toUpperCase(), extensions: [ending] }] });
+			return;
+		}
+		const blob = new Blob([innhold], { type: mime });
+		const a = document.createElement('a');
+		a.href = URL.createObjectURL(blob);
+		a.download = navn;
+		document.body.appendChild(a);
+		a.click();
+		setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+		a.remove();
+	}
+	async function eksporterMypresenter(form) {
+		if (!__DEV_MODE__) return;
+		try {
+			const m = await import('$lib/mypresenter.js');
+			const kopi = klonMedValg(o, aktiv);
+			const pakke = m.byggMypresenterPakke(kopi, salmeTekst);
+			if (form === 'html') {
+				lastNedFil(baseNavn(aktiv) + '.html', m.mypresenterHtml(pakke), 'text/html');
+				toast.success('myPresenter-pakke (.html) lastet ned — åpne den på kirke-PC-en');
+			} else {
+				lastNedFil(baseNavn(aktiv) + '.json', JSON.stringify(pakke, null, 2), 'application/json');
+				lastNedFil(baseNavn(aktiv) + '_push.py', m.mypresenterPython(), 'text/x-python');
+				toast.success('myPresenter-pakke (.json + .py) lastet ned — kjør .py-filen på kirke-PC-en');
+			}
+		} catch (e) {
+			toast.error('Klarte ikke lage myPresenter-pakken: ' + (e?.message ?? e));
+		}
+	}
 	window.__eksMeny = (id) => {
 		// format 'eks:<nokkel>' (bryter) eller 'eks:<nokkel>:<verdi>' (valg)
 		const [, nk, v] = id.split(':');
@@ -1998,6 +2032,14 @@ function lagreMeny(e) {
 					<button onclick={eksporterKunAktiv} disabled={eksporterer}>Eksportér kun «{aktiv}»</button>
 					<button class="eks-lagre" title="Lagre dokumentet (.liturgi) og mal-kopien" onclick={(e) => lagreMeny(e)}>{@html mdi('download', 14)} Lagre {@html mdi('chevron-down', 12)}</button>
 				</div>
+				{#if __DEV_MODE__}
+				<div class="biblio-kort">
+					<div class="eksport-handling">
+						<button class="wide link-btn" title="Pakke til myPresenter (blackshrub/myPresenter): åpnes på kirke-PC-en og pusher gudstjenesten til det lokale API-et (ws://127.0.0.1:4710)" onclick={() => eksporterMypresenter('html')}>myPresenter-pakke (.html)</button>
+						<button class="wide link-btn" title="Samme pakke som .json + Python-runner (stdlib) — kjør .py-filen på kirke-PC-en" onclick={() => eksporterMypresenter('json')}>myPresenter-pakke (.json + .py)</button>
+					</div>
+				</div>
+				{/if}
 			</div>
 		</aside>
 	{/if}
