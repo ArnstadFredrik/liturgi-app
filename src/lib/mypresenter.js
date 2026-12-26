@@ -99,61 +99,78 @@ function skriv(linje, klasse) {
 	if (klasse) logg.className = klasse;
 }
 function uuid() { return 'mp-' + Math.random().toString(36).slice(2, 10) + '-' + Date.now().toString(36); }
-knapp.onclick = function () {
+var forsok = 0, ferdig = false, aktiv = null;
+function ask(ws, ventende, body) {
+	return new Promise(function (lose, kast) {
+		var id = String(++ventende.n);
+		ventende.map[id] = { lose: lose, kast: kast, navn: Object.keys(body)[0] };
+		ws.send(JSON.stringify({ request: { id: id, ...body } }));
+	});
+}
+async function kjor(ws, ventende) {
+	var cards = {};
+	for (const sang of pakke.songs) {
+		const pr = await ask(ws, ventende, { proposeSong: { text: sang.text, name: sang.name, linesPerSlide: pakke.linesPerSlide || 2, library: 'Song' } });
+		const p = pr.songProposal.presentation;
+		p.id = p.id || uuid();
+		await ask(ws, ventende, { editPresentation: { id: p.id, ops: [{ replace: p }] } });
+		cards[sang.name] = { id: uuid(), presentation: { name: sang.name, presentationId: p.id, libraryCategory: 'Song' } };
+		skriv('Salme importert: ' + sang.name);
+	}
+	const segments = pakke.segments.map(function (s) {
+		return { id: uuid(), name: s.name, items: s.items.map(function (it) {
+			if (it.presentation) return Object.assign({}, cards[it.presentation.name], { operator_note: it.note || '' });
+			return { id: uuid(), placeholder: it.placeholder, operator_note: it.note || '' };
+		}) };
+	});
+	const done = await ask(ws, ventende, { editRundown: { replace: { name: pakke.name, date: pakke.date || undefined, segments: segments } } });
+	skriv('Rundown opprettet: ' + pakke.name);
+	try { await ask(ws, ventende, { live: { selectRundown: done.done.id } }); skriv('Valgt i myPresenter'); } catch (e) { skriv('(valg av rundown hoppet over: ' + e.message + ')'); }
+	ferdig = true;
+	skriv('FERDIG — gudstjenesten ligger i myPresenter. Du kan lukke dette vinduet.', 'ok');
+}
+function kobleTil() {
+	if (ferdig) return;
+	if (aktiv) { try { aktiv.close(); } catch {} }
 	knapp.disabled = true;
-	logg.textContent = '';
-	logg.className = '';
 	var url = document.getElementById('url').value.trim() || 'ws://127.0.0.1:4710';
 	var ws;
-	try { ws = new WebSocket(url); } catch (e) { skriv('Klarte ikke koble til: ' + e.message, 'feil'); knapp.disabled = false; return; }
-	var n = 0, ventende = {};
-	function ask(body) {
-		return new Promise(function (lose, kast) {
-			var id = String(++n);
-			ventende[id] = { lose: lose, kast: kast, navn: Object.keys(body)[0] };
-			ws.send(JSON.stringify({ request: { id: id, ...body } }));
-		});
-	}
+	try { ws = new WebSocket(url); } catch (e) { skriv('Ugyldig URL: ' + e.message, 'feil'); knapp.disabled = false; return; }
+	aktiv = ws;
+	var ventende = { n: 0, map: {} };
 	ws.onmessage = function (e) {
 		var m; try { m = JSON.parse(e.data); } catch { return; }
 		var r = m.response;
-		if (r && r.id && ventende[r.id]) {
-			var v = ventende[r.id]; delete ventende[r.id];
+		if (r && r.id && ventende.map[r.id]) {
+			var v = ventende.map[r.id]; delete ventende.map[r.id];
 			if (r.error) v.kast(new Error(v.navn + ': ' + r.error));
 			else v.lose(r);
 		}
 	};
-	ws.onerror = function () { skriv('Feil mot ' + url + ' — kj\u00f8rer myPresenter p\u00e5 denne maskinen?', 'feil'); knapp.disabled = false; };
-	ws.onclose = function () { if (Object.keys(ventende).length) skriv('Tilkoblingen lukket', 'feil'); knapp.disabled = false; };
+	ws.onerror = function () {};
+	ws.onclose = function () {
+		if (ferdig) { knapp.disabled = false; return; }
+		// selvkjørende: prøv igjen automatisk mens myPresenter ikke svarer ennå
+		forsok++;
+		if (forsok === 1 || forsok % 5 === 0) skriv('Venter på myPresenter (' + url + ') — forsøk ' + forsok + ' … start myPresenter, så fortsetter importen av seg selv.');
+		setTimeout(kobleTil, 2000);
+	};
 	ws.onopen = async function () {
+		forsok = 0;
 		ws.send(JSON.stringify({ hello: { protocolMajor: 1, protocolMinor: 84, client: 'liturgi-app' } }));
 		skriv('Koblet til ' + url);
 		try {
-			var cards = {};
-			for (const sang of pakke.songs) {
-				const pr = await ask({ proposeSong: { text: sang.text, name: sang.name, linesPerSlide: pakke.linesPerSlide || 2, library: 'Song' } });
-				const p = pr.songProposal.presentation;
-				p.id = p.id || uuid();
-				await ask({ editPresentation: { id: p.id, ops: [{ replace: p }] } });
-				cards[sang.name] = { id: uuid(), presentation: { name: sang.name, presentationId: p.id, libraryCategory: 'Song' } };
-				skriv('Salme importert: ' + sang.name);
-			}
-			const segments = pakke.segments.map(function (s) {
-				return { id: uuid(), name: s.name, items: s.items.map(function (it) {
-					if (it.presentation) return Object.assign({}, cards[it.presentation.name], { operator_note: it.note || '' });
-					return { id: uuid(), placeholder: it.placeholder, operator_note: it.note || '' };
-				}) };
-			});
-			const done = await ask({ editRundown: { replace: { name: pakke.name, date: pakke.date || undefined, segments: segments } } });
-			skriv('Rundown opprettet: ' + pakke.name);
-			try { await ask({ live: { selectRundown: done.done.id } }); skriv('Valgt i myPresenter'); } catch (e) { skriv('(valg av rundown hoppet over: ' + e.message + ')'); }
-			skriv('FERDIG — gudstjenesten ligger i myPresenter.', 'ok');
+			await kjor(ws, ventende);
 		} catch (e) {
 			skriv('Avbrutt: ' + e.message, 'feil');
 		}
 		knapp.disabled = false;
 	};
-};`;
+}
+knapp.onclick = function () { logg.textContent = ''; logg.className = ''; kobleTil(); };
+// SELVKJØRENDE: importen starter så snart filen åpnes og myPresenter svarer
+kobleTil();
+`;
 }
 
 /** Self-contained .html-pusher: payload innebygd som JSON + pusher-JS. */
@@ -178,7 +195,7 @@ export function mypresenterHtml(pakke, url = 'ws://127.0.0.1:4710') {
 <h1>myPresenter-pakke</h1>
 <p>${pakke.name}${pakke.date ? ' · ' + pakke.date : ''} — ${pakke.songs.length} salmer, ${pakke.segments.length} deler.</p>
 <p><label>myPresenter-API: <input id="url" value="${url}" /></label> <button id="push">Send til myPresenter</button></p>
-<pre id="logg">\u00c5pne myPresenter p\u00e5 denne maskinen, deretter \u00abSend\u00bb.</pre>
+<pre id="logg">Selvkj\u00f8rende: kobler til myPresenter p\u00e5 denne maskinen og importerer automatisk. (myPresenter m\u00e5 v\u00e6re startet; pr\u00f8ver hvert 2. sekund.)</pre>
 <script type="application/json" id="pakke">${payload}</script>
 <script>
 (function () {
