@@ -104,10 +104,21 @@ import { klargjorLim } from './innliming.js';
 				// ut på grunnlag av gamle koordinater (brukerrapport: rolle-
 				// fullføring på tom linje over en rollelinje flyttet markøren til
 				// rollemerket på neste linje og mistet endringen).
-				const selSkjul = tr.docChanged
-					? litHybridMerker(tr.newDoc.toString(), -1, true)
-						.filter((m) => m.klasse === 'lit-skjul').map((m) => ({ from: m.from, to: m.to }))
-					: skjul;
+				// 22.12: OGSÅ ved docChanged må reveal-sonen (markør-linjen,
+				// Obsidian-stil) og utenChips være med — ellers ble alle tokens
+				// i skjul-listen etter ENDRINGER og markøren løftes ut av de
+				// rå merkene på markørlinjen (manuell sletting/navigering i
+				// tokens stoppet etter første tastetrykk)
+				const selSkjul = (() => {
+					if (!tr.docChanged) return skjul;
+					const nyLen = tr.newDoc.length;
+					const posNy = tr.selection ? tr.selection.main.head : 0;
+					const linNy = tr.newDoc.lineAt(Math.max(0, Math.min(posNy, nyLen)));
+					const lG = tr.startState.doc.lineAt(Math.min(tr.startState.selection.main.head, tekst.length));
+					const soner = [{ from: Math.min(lG.from, linNy.from), to: Math.max(lG.to, linNy.to) }];
+					return litHybridMerker(tr.newDoc.toString(), -1, true, soner, hybridModus)
+						.filter((m) => m.klasse === 'lit-skjul').map((m) => ({ from: m.from, to: m.to }));
+				})();
 				const gammel = tr.startState.selection.main.head;
 				let endret = false;
 				nyeRanges = tr.selection.ranges.map((r) => {
