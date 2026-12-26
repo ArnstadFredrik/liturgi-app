@@ -73,10 +73,14 @@ import { klargjorLim } from './innliming.js';
 			// HYBRID: cursor får stå på REVEALED tokens (raw-teksten er redigerbar
 			// der) — snap-filtret bruker samme reveal-sone som bygg() (seleksjonen
 			// ± 1). WYSIWYG: merkene er alltid skjult — cursor løftes alltid ut.
-			// 22.12: hybrid = ren tekst — ingen reveal-soner; markøren holder
-			// seg på synlig tekst (tokenene er usynlige og redigeres via
-			// verktøylinjen), så navigasjon går fritt igjennom rollemerkene
-			const skjul = litHybridMerker(tekst, -1, true, null, hybridModus)
+			// 22.12: reveal = markør-linjen (Obsidian-stil) — gammel og ny
+			// linje dekkes, så hopp inn/ut av merkede linjer lander riktig
+			const docLen = tr.startState.doc.length;
+			const s0 = tr.startState.selection.main;
+			const lA = tr.startState.doc.lineAt(Math.min(s0.head, docLen));
+			const lB = tr.selection ? tr.startState.doc.lineAt(Math.min(tr.selection.main.head ?? tr.selection.main.from, docLen)) : lA;
+			const reveal = [{ from: Math.min(lA.from, lB.from), to: Math.max(lA.to, lB.to) }];
+			const skjul = litHybridMerker(tekst, -1, true, reveal, hybridModus)
 				.filter((m) => m.klasse === 'lit-skjul').map((m) => ({ from: m.from, to: m.to }));
 			if (!skjul.length) return tr;
 			// markør inne i skjult område → ut til kanten i bevegelsesretningen
@@ -176,12 +180,14 @@ import { klargjorLim } from './innliming.js';
 		// synlig tekst, vim-off ivaretas av atomicRanges + snap).
 		// HYBRID: reveal-on-cursor med nedtonede merker — konstruksjoner
 		// seleksjonen berører vises rå (merker dimmet, tekst uendret stil).
-		// 22.12: HYBRID = ren, stilsatt tekst — tokenene/chipsene skjules
-		// HELT (lik wysiwyg), innholdet beholder sin mark-styling
-		// (lit-rolle nedtonet m.m.). Ingen cursor-reveal: navigasjon går
-		// fritt gjennom den synlige teksten, tokenene redigeres via
-		// verktøylinjen.
-		const nm = litHybridMerker(tekst, -1, true, null, hybridModus);
+		// 22.12 (brukeravklaring): HYBRID = Obsidian live-preview — alle
+		// tokenene skjules (ren, stilsatt tekst), MEN på linjen markøren
+		// står på vises merkene rå og nedtonet (cm-md-revealed). Chips
+		// vises aldri i hybrid (utenChips). Tekst-formateringen beholdes
+		// overalt (fet/kursiv/rolle-farge uansett aktiv linje).
+		const linjeNaa = state.doc.lineAt(Math.min(sel.head, state.doc.length));
+		const reveal = [{ from: linjeNaa.from, to: linjeNaa.to }];
+		const nm = litHybridMerker(tekst, -1, true, reveal, hybridModus);
 // NB: Decoration.set(arr, true) tillater overlapping; RangeSetBuilder
 		// kastet for linjenivå-mark (@NOTAT/BIBELREF-linjer) + innvendige skjul
 		// (try/catch tyste og klippet skjul-dekorene — derav synlige merker).
