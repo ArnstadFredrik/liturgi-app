@@ -481,10 +481,11 @@ function lagreMeny(e) {
 	/** Fil-telling-stil som Word/PDF-greinene: returnerer antall filer. */
 	async function eksporterMypresenterFiler() {
 		if (!__DEV_MODE__ || (!formater.mp && !formater.mpPy)) return 0;
+		// Skjerm-profilen er kilden (skjermplanen er myPresenter-territoriet)
 		const m = await import('$lib/mypresenter.js');
-		const kopi = klonMedValg(o, aktiv);
+		const kopi = klonMedValg(o, 'Skjerm');
 		const pakke = m.byggMypresenterPakke(kopi, salmeTekst);
-		const base = baseNavn(aktiv);
+		const base = baseNavn('Skjerm');
 		let n = 0;
 		if (formater.mp) {
 			lastNedFil(base + '.html', m.mypresenterHtml(pakke), 'text/html');
@@ -496,14 +497,6 @@ function lagreMeny(e) {
 			n += 2;
 		}
 		return n;
-	}
-	async function eksporterMypresenter(form) {
-		try {
-			const n = await eksporterMypresenterFiler();
-			if (n) toast.success(form === 'html' ? 'myPresenter-pakke (.html) lastet ned — åpne den på kirke-PC-en' : 'myPresenter-pakke (.json + .py) lastet ned — kjør .py-filen på kirke-PC-en');
-		} catch (e) {
-			toast.error('Klarte ikke lage myPresenter-pakken: ' + (e?.message ?? e));
-		}
 	}
 	window.__eksMeny = (id) => {
 		// format 'eks:<nokkel>' (bryter) eller 'eks:<nokkel>:<verdi>' (valg)
@@ -2048,14 +2041,6 @@ function lagreMeny(e) {
 					<button onclick={eksporterKunAktiv} disabled={eksporterer}>Eksportér kun «{aktiv}»</button>
 					<button class="eks-lagre" title="Lagre dokumentet (.liturgi) og mal-kopien" onclick={(e) => lagreMeny(e)}>{@html mdi('download', 14)} Lagre {@html mdi('chevron-down', 12)}</button>
 				</div>
-				{#if __DEV_MODE__}
-				<div class="biblio-kort">
-					<div class="eksport-handling">
-						<button class="wide link-btn" title="Pakke til myPresenter (blackshrub/myPresenter): åpnes på kirke-PC-en og pusher gudstjenesten til det lokale API-et (ws://127.0.0.1:4710)" onclick={() => eksporterMypresenter('html')}>myPresenter-pakke (.html)</button>
-						<button class="wide link-btn" title="Samme pakke som .json + Python-runner (stdlib) — kjør .py-filen på kirke-PC-en" onclick={() => eksporterMypresenter('json')}>myPresenter-pakke (.json + .py)</button>
-					</div>
-				</div>
-				{/if}
 			</div>
 		</aside>
 	{/if}
