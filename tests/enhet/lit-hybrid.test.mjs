@@ -104,3 +104,19 @@ it('hybrid utenChips: chips skjult, ren stilsatt tekst (22.12)', () => {
 	const wy = litHybridMerker(t, -1, true, null, false);
 	assert.ok(wy.some((m) => m.chip), 'chips i wysiwyg');
 });
+
+it('hybrid: refreng-tokens rå på markørlinjen (reveal), skjult ellers (22.12)', () => {
+	const t = '{{refreng}}\nRefreng-linje\n{{/refreng}}\n\nVers';
+	// markør på token-linjen (0-10): tokenet vises rå (cm-md-revealed)
+	const hyb = litHybridMerker(t, -1, true, [{ from: 0, to: 10 }], true);
+	assert.ok(hyb.some((m) => m.klasse === 'cm-md-revealed' && m.from <= 0 && m.to >= 10), 'token-linje rå i reveal-sonen: ' + JSON.stringify(hyb));
+	// markør ellers: tokenene skjult (linjeskift inkludert), ingen chip i hybrid
+	const hyb2 = litHybridMerker(t, -1, true, [{ from: t.indexOf('Vers'), to: t.length }], true);
+	const skj = hyb2.filter((m) => m.klasse === 'lit-skjul');
+	assert.ok(skj.length >= 2, 'åpnings- og lukkingstoken skjult: ' + JSON.stringify(skj));
+	assert.ok(skj.every((m) => m.to > m.from), 'skjul-områdene krysser linjeskiftene');
+	assert.ok(!hyb2.some((m) => m.chip), 'ingen chip i hybrid');
+	// wysiwyg beholder chips
+	const wy = litHybridMerker(t, -1, true, [{ from: t.indexOf('Vers'), to: t.length }], false);
+	assert.ok(wy.some((m) => m.chip), 'chips i wysiwyg');
+});
