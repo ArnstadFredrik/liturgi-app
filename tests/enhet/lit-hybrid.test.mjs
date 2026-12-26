@@ -120,3 +120,18 @@ it('hybrid: refreng-tokens rå på markørlinjen (reveal), skjult ellers (22.12)
 	const wy = litHybridMerker(t, -1, true, [{ from: t.indexOf('Vers'), to: t.length }], false);
 	assert.ok(wy.some((m) => m.chip), 'chips i wysiwyg');
 });
+
+it('hybrid: ufullstendig refreng-par = begge ender ren tekst (22.12)', () => {
+	// begynt sletting av åpningen: verken åpning eller lukking skjules
+	const t2 = '{{refre\nRefreng-linje\n{{/refreng}}\n\nVers';
+	const b = litHybridMerker(t2, -1, true, [{ from: 40, to: 44 }], true);
+	assert.ok(!b.some((m) => m.klasse === 'lit-skjul' || m.klasse === 'cm-md-revealed'), 'ingen skjul/reveal ved ufullstendig åpning: ' + JSON.stringify(b));
+	// begynt sletting av lukkingen: samme
+	const t3 = '{{refreng}}\nRefreng-linje\n{{/refre\n\nVers';
+	const c = litHybridMerker(t3, -1, true, [{ from: 40, to: 44 }], true);
+	assert.ok(!c.some((m) => m.klasse === 'lit-skjul' || m.klasse === 'cm-md-revealed'), 'ingen skjul/reveal ved ufullstendig lukking');
+	// komplett par: fortsatt skjult/reveal som før
+	const t1 = '{{refreng}}\nRefreng-linje\n{{/refreng}}\n\nVers';
+	const a = litHybridMerker(t1, -1, true, [{ from: 40, to: 44 }], true);
+	assert.equal(a.filter((m) => m.klasse === 'lit-skjul').length, 2, 'komplett par: begge tokens skjult');
+});

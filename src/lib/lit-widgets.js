@@ -255,13 +255,15 @@ export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false, reveal 
 			// Egen chip-linje ga 2 ekstra linjer i redigering vs visning
 			// (teksten hoppet mellom aktiv og inaktiv, rapportert 22.12).
 			const rm = linje.match(/^\s*\{\{\s*(\/?)\s*refreng\s*\}\}\s*$/);
-			if (rm) {
+			if (rm && refKonstr.has(li)) {
 				// 22.12: refreng-tokenene følger hybrid-reveal-sonen som andre
 				// merker — direkte lit-skjul her omgikk revealen, så tokenene
 				// forsvant TOTALT i hybrid (aldri rå på markørlinjen). Konstr =
 				// hele blokken: markør hvor som helst inni refrenget viser
-				// begge tokens rå (multiline-reveal, Obsidian-stil)
-				const kon = refKonstr.get(li) ?? { fra: off, til: slutt };
+				// begge tokens rå (multiline-reveal, Obsidian-stil).
+				// UFULLSTENDIG PAR (begynt sletting av en ende): begge ender
+				// er ren tekst — refKonstr har bare parrede token-linjer
+				const kon = refKonstr.get(li);
 				if (!rm[1]) {
 					// åpning: skjul linjen + newline; chip først på neste linje
 					const fra = off, til = Math.min(slutt + 1, tekst.length);
