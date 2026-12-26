@@ -99,7 +99,15 @@ function skriv(linje, klasse) {
 	if (klasse) logg.className = klasse;
 }
 function uuid() { return 'mp-' + Math.random().toString(36).slice(2, 10) + '-' + Date.now().toString(36); }
-var forsok = 0, ferdig = false, aktiv = null;
+// kandidat-URLer: den oppgitte først, så vanlige alternativer (innstallert
+// app: 4710 — demo: 4790; 'Settings' i myPresenter viser API-adressen)
+var kandidater = [];
+function kandidatListe() {
+	var egne = document.getElementById('url').value.trim().replace(/\\/$/, '');
+	var liste = [egne, 'ws://127.0.0.1:4710', 'ws://127.0.0.1:4790', 'ws://localhost:4710', 'ws://localhost:4790'];
+	return liste.filter(function (u, i) { return u && liste.indexOf(u) === i; });
+}
+var forsok = 0, ferdig = false, aktiv = null, indeks = 0, feilPort = false;
 function ask(ws, ventende, body) {
 	return new Promise(function (lose, kast) {
 		var id = String(++ventende.n);
@@ -133,7 +141,9 @@ function kobleTil() {
 	if (ferdig) return;
 	if (aktiv) { try { aktiv.close(); } catch {} }
 	knapp.disabled = true;
-	var url = document.getElementById('url').value.trim() || 'ws://127.0.0.1:4710';
+	var liste = kandidatListe();
+	if (indeks >= liste.length) { indeks = 0; feilPort = true; }
+	var url = liste[indeks];
 	var ws;
 	try { ws = new WebSocket(url); } catch (e) { skriv('Ugyldig URL: ' + e.message, 'feil'); knapp.disabled = false; return; }
 	aktiv = ws;
@@ -150,15 +160,24 @@ function kobleTil() {
 	ws.onerror = function () {};
 	ws.onclose = function () {
 		if (ferdig) { knapp.disabled = false; return; }
-		// selvkjørende: prøv igjen automatisk mens myPresenter ikke svarer ennå
+		// 'bad response' = noe svarer på porten, men ikke WebSocket: bytt kandidat
+		indeks++;
 		forsok++;
-		if (forsok === 1 || forsok % 5 === 0) skriv('Venter på myPresenter (' + url + ') — forsøk ' + forsok + ' … start myPresenter, så fortsetter importen av seg selv.');
+		if (indeks >= liste.length) {
+			indeks = 0;
+			if (!feilPort) {
+				feilPort = true;
+				skriv('Fant ikke myPresenter-API-et på noen av: ' + liste.join(', '), 'feil');
+				skriv('Kjører myPresenter på denne maskinen? Sjekk API-adressen i myPresenter: Innstillinger viser API address (typisk ws://127.0.0.1:4710; demoen bruker ws://127.0.0.1:4790) — skriv den inn i feltet over. Prøver igjen …', 'feil');
+			}
+		}
+		if (forsok === 1 || forsok % 5 === 0) skriv('Venter på myPresenter — forsøk ' + forsok + ' … start myPresenter, så fortsetter importen av seg selv.');
 		setTimeout(kobleTil, 2000);
 	};
 	ws.onopen = async function () {
-		forsok = 0;
-		ws.send(JSON.stringify({ hello: { protocolMajor: 1, protocolMinor: 84, client: 'liturgi-app' } }));
+		forsok = 0; feilPort = false;
 		skriv('Koblet til ' + url);
+		ws.send(JSON.stringify({ hello: { protocolMajor: 1, protocolMinor: 84, client: 'liturgi-app' } }));
 		try {
 			await kjor(ws, ventende);
 		} catch (e) {
@@ -167,7 +186,7 @@ function kobleTil() {
 		knapp.disabled = false;
 	};
 }
-knapp.onclick = function () { logg.textContent = ''; logg.className = ''; kobleTil(); };
+knapp.onclick = function () { logg.textContent = ''; logg.className = ''; indeks = 0; feilPort = false; kobleTil(); };
 // SELVKJØRENDE: importen starter så snart filen åpnes og myPresenter svarer
 kobleTil();
 `;
