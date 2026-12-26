@@ -192,37 +192,26 @@ kobleTil();
 `;
 }
 
-/** Self-contained .html-pusher: payload innebygd som JSON + pusher-JS. */
-export function mypresenterHtml(pakke, url = 'ws://127.0.0.1:4710') {
-	const payload = JSON.stringify(pakke).replace(/<\//g, '<\\/');
-	return `<!doctype html>
-<html lang="no">
-<head>
-<meta charset="utf-8" />
-<title>myPresenter-pakke: ${pakke.name}</title>
-<style>
-	body { font-family: Georgia, serif; background: #f6f1e7; color: #3a2e22; max-width: 640px; margin: 40px auto; padding: 0 16px; }
-	h1 { font-size: 20px; }
-	button { font: inherit; background: #c0392b; color: #fff; border: 0; border-radius: 8px; padding: 10px 18px; cursor: pointer; }
-	button:disabled { opacity: 0.5; }
-	input { font: inherit; padding: 8px; border: 1px solid #d8d0c0; border-radius: 8px; width: 300px; }
-	pre { background: #fff; border: 1px solid #d8d0c0; border-radius: 8px; padding: 12px; max-height: 340px; overflow: auto; font-size: 12.5px; white-space: pre-wrap; }
-	.ok { color: #1d7a3d; } .feil { color: #c0392b; }
-</style>
-</head>
-<body>
-<h1>myPresenter-pakke</h1>
-<p>${pakke.name}${pakke.date ? ' · ' + pakke.date : ''} — ${pakke.songs.length} salmer, ${pakke.segments.length} deler.</p>
-<p><label>myPresenter-API: <input id="url" value="${url}" /></label> <button id="push">Send til myPresenter</button></p>
-<pre id="logg">Selvkj\u00f8rende: kobler til myPresenter p\u00e5 denne maskinen og importerer automatisk. (myPresenter m\u00e5 v\u00e6re startet; pr\u00f8ver hvert 2. sekund.)</pre>
-<script type="application/json" id="pakke">${payload}</script>
-<script>
-(function () {
-${pusherJs()}
-})();
-</script>
-</body>
-</html>`;
+/** Dobbeltklikkbare oppstartsfiler rundt .py-runneren: .bat (Windows) og
+ *  .command (macOS/Linux). myPresenter avviser bevisst nettleser-tilkoblinger
+ *  til det lokale API-et (Origin-header -> 403, api/src/server.rs), så
+ *  runneren må kjøre utenfor nettleseren. */
+export function mypresenterLaunchers(base) {
+	const bat = [
+		'@echo off',
+		'cd /d "%~dp0"',
+		`where py >nul 2>nul && (py "${base}_push.py" "${base}.json") || (python "${base}_push.py" "${base}.json")`,
+		'echo.',
+		'pause',
+	].join('\r\n');
+	const command = [
+		'#!/bin/bash',
+		'cd "$(dirname "$0")"',
+		`python3 "${base}_push.py" "${base}.json" || python "${base}_push.py" "${base}.json"`,
+		'echo',
+		'read -p "Trykk Enter for \u00e5 lukke \u2026"',
+	].join('\n');
+	return { bat, command };
 }
 
 /** Python-runner (stdlib, ingen pip): leser .json-pakken og pusher til lokal API. */

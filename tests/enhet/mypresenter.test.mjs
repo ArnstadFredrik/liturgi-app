@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test as it } from 'node:test';
-import { salmeTilSangtekst, byggMypresenterPakke, mypresenterHtml, mypresenterPython } from '../../src/lib/mypresenter.js';
+import { salmeTilSangtekst, byggMypresenterPakke, mypresenterLaunchers, mypresenterPython } from '../../src/lib/mypresenter.js';
 
 const salmeTekst = (it) => it.text;
 
@@ -50,19 +50,11 @@ it('byggMypresenterPakke: salmer samlet, tekstinhold -> plassholder med note, ut
 	assert.equal(s2.items[0].presentation.name, '123 Herre miskunn', 'gjenbruk samme card-navn');
 });
 
-it('mypresenterHtml: self-contained pusher med payload, ws-URL og API-flyt', () => {
-	const p = byggMypresenterPakke({ name: 'SIM', date: '2026-12-27', sections: [{ title: 'I', items: [{ id: 'x', type: 'tekst', heading: 'L', enabled: true, text: 'tekst' }] }] }, salmeTekst);
-	const html = mypresenterHtml(p);
-	assert.ok(html.startsWith('<!doctype html>'), 'fullstendig dokument');
-	assert.ok(html.includes('ws://127.0.0.1:4710'), 'lokal API-URL');
-	assert.ok(html.includes('proposeSong') && html.includes('editPresentation') && html.includes('editRundown'), 'API-flyten');
-	assert.ok(html.includes('protocolMajor: 1'), 'hello-handshake');
-	assert.ok(html.includes('"name":"SIM"'), 'payload innebygd');
-	const html2 = mypresenterHtml({ ...p, name: '</script>' });
-	assert.ok(html2.includes('<\\/script>'), 'lukkende skript-tagger i payload escaper');
-	assert.ok(!html.includes('VITE_'), 'ingen bygg-varsler');
+it('mypresenterLaunchers: dobbeltklikkbare .bat/.command rundt py-runneren', () => {
+	const l = mypresenterLaunchers('Gudstjeneste-27.12');
+	assert.ok(l.bat.startsWith('@echo off') && l.bat.includes('Gudstjeneste-27.12_push.py'), 'bat kaller runneren');
+	assert.ok(l.command.startsWith('#!/bin/bash') && l.command.includes('python3 "Gudstjeneste-27.12_push.py"'), 'command kaller runneren med python3');
 });
-
 it('mypresenterPython: stdlib-runner med WS-håndshake og samme flyt', () => {
 	const py = mypresenterPython();
 	assert.ok(py.startsWith('#!/usr/bin/env python3'));

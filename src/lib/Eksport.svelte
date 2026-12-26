@@ -487,14 +487,13 @@ function lagreMeny(e) {
 		const pakke = m.byggMypresenterPakke(kopi, salmeTekst);
 		const base = baseNavn('Skjerm');
 		let n = 0;
-		if (formater.mp) {
-			lastNedFil(base + '.html', m.mypresenterHtml(pakke), 'text/html');
-			n++;
-		}
 		if (formater.mpPy) {
 			lastNedFil(base + '.json', JSON.stringify(pakke, null, 2), 'application/json');
 			lastNedFil(base + '_push.py', m.mypresenterPython(), 'text/x-python');
-			n += 2;
+			const l = m.mypresenterLaunchers(base);
+			lastNedFil(base + '_push.bat', l.bat, 'application/octet-stream');
+			lastNedFil(base + '_push.command', l.command, 'application/octet-stream');
+			n += 4;
 		}
 		return n;
 	}
@@ -2026,8 +2025,7 @@ function lagreMeny(e) {
 					<label class="eksport-chk"><input type="checkbox" checked={formater.pdf} onchange={(e) => settFormater('pdf', e.currentTarget.checked)} /> PDF (til filsystemet)</label>
 					<label class="eksport-chk"><input type="checkbox" checked={formater.pptx} onchange={(e) => settFormater('pptx', e.currentTarget.checked)} /> PowerPoint (skjerm)</label>
 					{#if __DEV_MODE__}
-					<label class="eksport-chk" title="myPresenter-pakke: self-contained .html-fil som dobbeltklikkes på kirke-PC-en og selv pusher gudstjenesten til det lokale API-et (ws://127.0.0.1:4710)"><input type="checkbox" checked={formater.mp} onchange={(e) => settFormater('mp', e.currentTarget.checked)} /> myPresenter (.html)</label>
-					<label class="eksport-chk" title="myPresenter-pakke som .json + Python-runner (stdlib, ingen pip) — kjør .py-filen på kirke-PC-en"><input type="checkbox" checked={formater.mpPy} onchange={(e) => settFormater('mpPy', e.currentTarget.checked)} /> myPresenter (.json + .py)</label>
+					<label class="eksport-chk" title="myPresenter-pakke: .json + .py-runner + dobbeltklikkbare oppstartsfiler (Windows .bat / macOS .command). NB: myPresenter avviser bevisst nettleser-tilkoblinger til det lokale API-et (Origin -> 403), derfor kjøres importen via Python på kirke-PC-en"><input type="checkbox" checked={formater.mpPy} onchange={(e) => settFormater('mpPy', e.currentTarget.checked)} /> myPresenter-pakke (.json + .py + oppstart)</label>
 					{/if}
 					<button class="wide link-btn" title="Lagre formatvalgene som app-standard (blir med i nye gudstjenester)" onclick={lagreStandardFormater}>Sett standard format</button>
 					<button class="wide link-btn" title="Lagre alle profilenes eksportinnstillinger (typografi, sideoppsett, valg) som app-standard — blir arvet av NYE gudstjenester. Manuelle slides og leddvalg følger ikke med." onclick={lagreStandardInnst}>Sett standard innstillinger</button>
