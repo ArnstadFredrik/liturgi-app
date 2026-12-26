@@ -479,21 +479,37 @@ function lagreMeny(e) {
 		a.remove();
 	}
 	/** Fil-telling-stil som Word/PDF-greinene: returnerer antall filer. */
+	/** myPresenter-formatet (DEV): fil-telling-stil som Word/PDF-greinene.
+	 *  Lagres STILLE i gudstjeneste-mappen med samme navnekonvensjon
+	 *  (dato - navn - Skjerm) via lagrePdf (base64 -> fil, ingen dialog);
+	 *  i nettleser: vanlig nedlasting. */
 	async function eksporterMypresenterFiler() {
-		if (!__DEV_MODE__ || (!formater.mp && !formater.mpPy)) return 0;
-		// Skjerm-profilen er kilden (skjermplanen er myPresenter-territoriet)
+		if (!__DEV_MODE__ || !formater.mpPy) return 0;
 		const m = await import('$lib/mypresenter.js');
-		const kopi = klonMedValg(o, 'Skjerm');
+		const kopi = klonMedValg(o, 'Skjerm'); // skjermplanen er myPresenter-territoriet
 		const pakke = m.byggMypresenterPakke(kopi, salmeTekst);
 		const base = baseNavn('Skjerm');
+		const filer = [
+			[base + '.json', JSON.stringify(pakke, null, 2), 'application/json'],
+			[base + '_push.py', m.mypresenterPython(), 'text/x-python'],
+			[base + '_push.bat', m.mypresenterLaunchers(base).bat, 'application/octet-stream'],
+			[base + '_push.command', m.mypresenterLaunchers(base).command, 'application/octet-stream'],
+		];
 		let n = 0;
-		if (formater.mpPy) {
-			lastNedFil(base + '.json', JSON.stringify(pakke, null, 2), 'application/json');
-			lastNedFil(base + '_push.py', m.mypresenterPython(), 'text/x-python');
-			const l = m.mypresenterLaunchers(base);
-			lastNedFil(base + '_push.bat', l.bat, 'application/octet-stream');
-			lastNedFil(base + '_push.command', l.command, 'application/octet-stream');
-			n += 4;
+		for (const [navn, innhold, mime] of filer) {
+			try {
+				if (isElectron && window.liturgi?.lagrePdf) {
+					const b64 = btoa(unescape(encodeURIComponent(innhold)));
+					const r = await window.liturgi.lagrePdf(b64, navn, o.filePath);
+					if (r.ok) { n++; continue; }
+					toast.error('Klarte ikke lagre ' + navn + ': ' + (r.error ?? 'ukjent feil'));
+					continue;
+				}
+				lastNedFil(navn, innhold, mime);
+				n++;
+			} catch (e) {
+				toast.error('Klarte ikke lagre ' + navn + ': ' + (e?.message ?? e));
+			}
 		}
 		return n;
 	}
