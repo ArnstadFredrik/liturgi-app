@@ -10,7 +10,7 @@
 	import { EditorView, keymap, lineNumbers, Decoration, ViewPlugin, WidgetType, drawSelection } from '@codemirror/view';
 import { klargjorLim } from './innliming.js';
 	import { EditorState } from '@codemirror/state';
-	import { Compartment, RangeSetBuilder, Prec, ChangeSet, EditorSelection } from '@codemirror/state';
+	import { Compartment, RangeSetBuilder, Prec, ChangeSet, EditorSelection, StateField, StateEffect } from '@codemirror/state';
 	import { defaultKeymap, history, historyKeymap, undo, redo } from '@codemirror/commands';
 	import { autocompletion } from '@codemirror/autocomplete';
 	import { litFulfor } from './cm6-fulfor.js';
@@ -50,7 +50,8 @@ import { klargjorLim } from './innliming.js';
 			// facetten hopper h/l og piltaster over skjulte merker + chips,
 			// og vim-modus (vimMoveByCharacters i cm6-ex.js) følger etter.
 			{
-				decorations: (v2) => v2.sett,
+				// dekorasjonene kommer fra merkeFelt (StateField) — pluginen
+				// eksponerer bare atomicRanges
 				provide: (pl) => EditorView.atomicRanges.of((v2) => {
 					const inst = v2.plugin(pl);
 					return inst ? inst.atomic : Decoration.none;
@@ -58,6 +59,18 @@ import { klargjorLim } from './innliming.js';
 			}
 		);
 	}
+	/** 22.12: dekorasjonene Må komme fra en StateField (statisk facet) —
+ *  ViewPlugin-dynamiske dekorasjoner som krysser linjeskift kaster
+ *  RangeError ('Decorations that replace line breaks may not be
+ *  specified via plugins') ogå tom redigering for salmer med
+ *  {{refreng}}-blokker. atomicRanges går fortsatt via plugin-facet
+ *  (den facetten har ingen blokk-guard). */
+	const merkeFeltFor = (hybridModus) => StateField.define({
+		create: (state) => bygg(state, hybridModus).sett ?? Decoration.none,
+		update: (verdi, tr) => bygg(tr.state, hybridModus).sett ?? Decoration.none,
+		provide: (f) => EditorView.decorations.from(f)
+	});
+	const merkeRom = new Compartment();
 	const merkePlugin = lagMerkePlugin(hybrid);
 	const hybridRom = new Compartment();
 	/** Markørbeskyttelse (fase 9.8): skjulte markører er atommessige —
@@ -366,6 +379,7 @@ import { klargjorLim } from './innliming.js';
 				drawSelection(),
 				autocompletion({ override: [litFulfor] }),
 				EditorView.lineWrapping,
+				merkeRom.of(merkeFeltFor(hybrid)),
 				hybridRom.of([lagMerkePlugin(hybrid), beskytt]),
 				// innliming av riktekst (22.12): docx/web-utklipp (text/html)
 				// konverteres til markdown-lite slik at fet/kursiv/lister/hevet
@@ -520,7 +534,10 @@ import { klargjorLim } from './innliming.js';
 
 	// hybrid-bryter i sanntid
 	$effect(() => {
-		if (view && !view.isDestroyed) view.dispatch({ effects: hybridRom.reconfigure([lagMerkePlugin(hybrid), lagBeskyttelse(hybrid)]) });
+		if (view && !view.isDestroyed) view.dispatch({ effects: [
+			merkeRom.reconfigure(merkeFeltFor(hybrid)),
+			hybridRom.reconfigure([lagMerkePlugin(hybrid), lagBeskyttelse(hybrid)])
+		] });
 	});
 
 	// eksterne verdiendringer (fyllLesning m.m.)
