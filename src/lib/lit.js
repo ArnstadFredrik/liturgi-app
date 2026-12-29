@@ -494,6 +494,56 @@ export function oppdaterSkriftlesningInnledning(it) {
 	return 1;
 }
 
+/* ---------- dynamiske felt i leddtekst (26.12) ----------
+ * Universell mekanisme for dynamisk innhold MIDT I en leddtekst — i motsetning
+ * til dynamiske bibeltekster og dagens bønn, som bytter ut HELE leddet.
+ * Token-syntaks: {{felt:navn}} (navn uten krøller og rør) — feltene og
+ * verdiene deres ligger på dokumentet (o.dynamiske = { navn: verdi }) og
+ * kan endres i Oversikten også etter opprettelsen. Eksportstiene fyller
+ * tokens via klonMedValg; ukjente/ufylte felt blir stående som tokens så
+ * det er lett å se hva som mangler. */
+export const FELT_RE = /\{\{felt:([^{}|]+)\}\}/g;
+
+/** Normalisert feltnavn (trim + lille bokstav — 'Avdøde' === 'avdøde'). */
+export function feltNoekkel(navn) {
+	return String(navn ?? '').trim().toLowerCase();
+}
+
+/** Erstatt {{felt:navn}}-tokens med verdiene i felter (o.dynamiske).
+ *  Ukjente felter står igjen som tokens — synlige, ikke stille borte. */
+export function fyllFelter(tekst, felter) {
+	if (!tekst || !tekst.includes('{{felt:')) return tekst;
+	return tekst.replace(FELT_RE, (m, navn) => {
+		const v = felter?.[feltNoekkel(navn)];
+		return v !== undefined && v !== '' ? v : m;
+	});
+}
+
+/** Unike feltnavn i en tekst (i møterekkefølge). */
+export function dynamiskeFeltNavn(tekst) {
+	if (!tekst) return [];
+	const ut = [];
+	for (const m of String(tekst).matchAll(FELT_RE)) {
+		const k = feltNoekkel(m[1]);
+		if (!ut.includes(k)) ut.push(k);
+	}
+	return ut;
+}
+
+/** Alle feltnavn i et dokument (sections: text/instr/alts/introAlts/avslutningAlts). */
+export function samleFeltNavn(sections) {
+	const ut = [];
+	for (const sec of sections ?? []) {
+		for (const it of sec?.items ?? []) {
+			for (const t of [it.text, it.instr, ...(it.alts ?? []).map((a) => a.text),
+				...(it.introAlts ?? []).map((a) => a.text), ...(it.avslutningAlts ?? []).map((a) => a.text)]) {
+				for (const k of dynamiskeFeltNavn(t)) if (!ut.includes(k)) ut.push(k);
+			}
+		}
+	}
+	return ut;
+}
+
 /** Formattert dato (nb-NO, ukedag + lang dato) for visning ved dato-feltene.
  *  Chromiums date-input følger OS/ nettleser-locale (mm/dd på engelsk);
  *  T12:00:00 unngå tidssone-forskyvning (samme mønster som Kirkeaar.svelte). */

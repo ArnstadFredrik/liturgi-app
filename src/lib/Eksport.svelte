@@ -10,7 +10,7 @@
 	import { tilKode, lesKode, kodeFor, standardFor, skrivKode, nesteKode, speilInnhold } from '$lib/eksport-valg.js';
 	import { prompt } from '$lib/modal.svelte.js';
 	import { openContextMenu } from '$lib/contextmenu.svelte.js';
-	import { litHtml, leddTekst, salmeTekst } from '$lib/lit.js';
+	import { litHtml, leddTekst, salmeTekst, fyllFelter } from '$lib/lit.js';
 	import IkonKnapp from '$lib/IkonKnapp.svelte';
 	import { mdi } from '$lib/mdi.js';
 	import { toast } from 'svelte-sonner';
@@ -1234,6 +1234,8 @@ function lagreMeny(e) {
 		: t.replace(/^@(?:COPYRIGHT|copyright|c)\b ?\|? ?.*$\n?/gm, '')
 				.replace(/^\n+/, '').replace(/\n+$/, '');
 		kopi.sections?.forEach((sec, si) => {
+			// deaktiverte hoveddeler (deaktivert variant, 26.12) kommer ikke med
+			if (sec.enabled === false) { sec.items?.forEach((it) => { it.enabled = false; }); return; }
 			sec.items?.forEach((it, ii) => {
 				const original = svc.sections?.[si]?.items?.[ii];
 				// «Fjern fra gudstjenesten» i kontekstmenyen gjelder også for eksport
@@ -1241,6 +1243,14 @@ function lagreMeny(e) {
 				if (!visSalmeinfo) {
 					it.text = stripSalmeinfo(it.text);
 					if (it.alts?.length) it.alts.forEach((a) => { a.text = stripSalmeinfo(a.text); });
+				}
+				// dynamiske felt (26.12): {{felt:navn}} fylles fra dokumentets verdier
+				if (kopi.dynamiske) {
+					it.text = fyllFelter(it.text, kopi.dynamiske);
+					it.instr = fyllFelter(it.instr, kopi.dynamiske);
+					it.alts?.forEach((a) => { a.text = fyllFelter(a.text, kopi.dynamiske); });
+					it.introAlts?.forEach((a) => { a.text = fyllFelter(a.text, kopi.dynamiske); });
+					it.avslutningAlts?.forEach((a) => { a.text = fyllFelter(a.text, kopi.dynamiske); });
 				}
 				const kode = tilKode(lagret?.[it.id] ?? standardFor(brProfil ?? profil, it));
 				it.enabled = kode !== 'borte';

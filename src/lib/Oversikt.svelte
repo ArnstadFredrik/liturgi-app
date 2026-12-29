@@ -106,6 +106,7 @@
 	   som i «Ny gudstjeneste», tilgjengelig i ettertid — legg til/fjern
 	   dåp og nattverd, bytt variasjon (Bakke/Gyland, Gravferd/Bisettelse). ---- */
 	import { malAlternativer, secAlternativer, filterTemplateItems, byttDelGruppe } from '$lib/deler-logikk.js';
+	import { samleFeltNavn } from '$lib/lit.js';
 	const gjevAlternativer = $derived(tpl ? malAlternativer(tpl) : []);
 	let gjevApen = $state(false);
 	const storBokstav = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
@@ -154,29 +155,34 @@
 		}
 		markDirty(); persist?.();
 	}
-	/** variasjonene: [{ tsec, grupper, valgt }] for seksjoner med del-gruppe-merker */
+	/** variasjonene: [{ tsec, grupper, valgt }] for seksjoner med del-gruppe-merker.
+	 *  26.12 (brukerrapport): seksjoner som deler tittel ('Jordpåkastelse' finnes
+	 *  som gravferd- OG bisettelse-variant) slås sammen til ÉN rad med ALLE
+	 *  gruppe-variantene — før fikk hver rad bare sin egen gruppe, så 'Bisettelse'
+	 *  var umulig å velge etter opprettelsen. */
 	function gjevVarianter() {
 		if (!tpl) return [];
 		const ut = [];
+		const grupperPrTittel = new Map(); // tittel -> { tsec, merker: Set }
 		for (const tsec of tpl.sections ?? []) {
-			const merker = new Set(tsec.delGruppe ? [tsec.delGruppe] : (tsec.items ?? []).map((it) => it.delGruppe).filter(Boolean));
-			const grupper = (tsec.delGrupper ?? tpl.delGrupper ?? []).filter((g) => merker.has(g));
+			const m = tsec.delGruppe ?? ((tsec.items ?? []).map((it) => it.delGruppe).filter(Boolean)[0] ?? null);
+			if (!m) continue;
+			if (!grupperPrTittel.has(tsec.title)) grupperPrTittel.set(tsec.title, { tsec, merker: new Set() });
+			grupperPrTittel.get(tsec.title).merker.add(m);
+		}
+		for (const { tsec, merker } of grupperPrTittel.values()) {
+			const grupper = (tpl.delGrupper ?? []).filter((g) => merker.has(g));
 			if (!grupper.length) continue;
-			const sec = (app.current?.sections ?? []).find((s) => s.title === tsec.title);
-			// 22.12: aktiv variant — første gruppe som faktisk finnes i dokumentet
-			// (tplId -> mal-leddets delGruppe); fallback mal-seksjonens delGruppe,
-			// og til slutt første gruppe i listen
+			// aktiv variant: delGruppen til den synlige (enabled !== false)
+			// dokument-seksjonen med denne tittelen
+			const aktiv = (app.current.sections ?? []).find((sc) => sc.title === tsec.title && sc.enabled !== false);
 			let valgt = null;
-			if (sec) {
-				for (const it of sec.items ?? []) {
+			if (aktiv) {
+				for (const it of aktiv.items ?? []) {
 					const ml = (tsec.items ?? []).find((x) => x.id === it.tplId);
 					if (ml?.delGruppe && grupper.includes(ml.delGruppe)) { valgt = ml.delGruppe; break; }
 				}
-				if (!valgt) {
-					// ingen gruppe-merkede funnet (f.eks. gammelt dokument): sesjonen
-					// kom fra malen med dens delGruppe — ellers ingen aktiv merking
-					valgt = tsec.delGruppe ?? null;
-				}
+				if (!valgt) valgt = aktiv.delGruppe ?? tsec.delGruppe ?? null;
 			} else {
 				valgt = tsec.delGruppe ?? grupper[0];
 			}
@@ -184,22 +190,51 @@
 		}
 		return ut;
 	}
+	/** mal-seksjonene med GITT tittel (kan være flere: 'Jordpåkastelse' finnes
+	 *  både som gravferd- og bisettelse-variant i gravferds-malen). */
+	function malSeksjonerMedTittel(tittel) {
+		return (tpl?.sections ?? []).filter((s) => s.title === tittel);
+	}
+	/** dokument-seksjonen som stammer fra mal-seksjonen (tplId-matching —
+	 *  titler kan være dupliserte mellom varianter). */
+	function seksjonForMalTsec(tsec) {
+		const ids = new Set((tsec.items ?? []).map((x) => x.id));
+		return app.current.sections.find((sec) => (sec.items ?? []).some((it) => it.tplId && ids.has(it.tplId)));
+	}
 	function settGruppe(tsecTittel, gruppe) {
-		const tsec = (tpl?.sections ?? []).find((s) => s.title === tsecTittel);
-		if (!tsec) return;
-		const sec = app.current.sections.find((s) => s.title === tsecTittel);
+		const tsecs = malSeksjonerMedTittel(tsecTittel);
+		if (!tsecs.length) return;
+		const tsec = tsecs.find((s) => s.delGruppe === gruppe) ?? tsecs[0];
+		// andre variant-seksjoner med samme tittel: deaktiveres (blir liggende i
+		// filen som deaktivert variant — ikke slettet)
+		for (const annen of tsecs) {
+			if (annen === tsec) continue;
+			const doks = app.current.sections.find((s) => s.title === tsecTittel && s.delGruppe === annen.delGruppe);
+			if (doks) doks.enabled = false;
+		}
+		const sec = seksjonForMalTsec(tsec) ?? app.current.sections.find((s) => s.title === tsecTittel && s.delGruppe === gruppe);
 		if (sec) {
 			// 22.12 (brukerrapport): KIRURGISK bytte — bare de gruppe-merkede
 			// leddene byttes; bibeltekster, egne inngresser og redigeringer i
 			// nøytrale ledd beholdes (før ble hele hoveddelen erstattet)
 			sec.items = byttDelGruppe(sec.items, tsec.items, gruppe, instantiate);
 			sec.delGruppe = tsec.delGruppe ?? sec.delGruppe;
+			sec.enabled = true;
 		} else {
 			settInnSeksjon(tsec, gruppe);
 		}
 		markDirty(); persist?.();
 	}
 
+	// ---------- dynamiske felt (26.12): {{felt:navn}} i leddtekster ----------
+	const dynFeltNavn = $derived(samleFeltNavn(app.current?.sections));
+	let dynApen = $state(false);
+	const dynFeltListe = $derived(dynFeltNavn.map((k) => ({ k, verdi: app.current?.dynamiske?.[k] ?? '' })));
+	function setDynFelt(k, v) {
+		if (!app.current) return;
+		app.current.dynamiske = { ...(app.current.dynamiske ?? {}), [k]: v };
+		markDirty(); persist?.();
+	}
 	// lenkede hoveddeler fornyes fra malene hver gang Oversikten besøkes
 	$effect(() => {
 		if (app.visning === 'oversikt' && app.kind === 'service') {
@@ -451,7 +486,7 @@ function leddTekst(it) {
 							<span>{storBokstav(t)}</span>
 						</label>
 					{/each}
-					{#each gjevVarianter() as v (v.tsec.title)}
+					{#each gjevVarianter() as v (v.tsec.title + '#' + (v.tsec.delGruppe ?? v.grupper[0] ?? ''))}
 						<div class="ovr-valgledd-rad ovr-valg-gruppe">
 							<span class="ovr-valg-navn">{v.tsec.title}</span>
 							<span class="ovr-varianter">
@@ -462,6 +497,25 @@ function leddTekst(it) {
 								{/each}
 							</span>
 						</div>
+					{/each}
+				</div>
+			{/if}
+		</div>
+		{/if}
+		{#if dynFeltNavn.length}
+		<div class="ovr-valgledd">
+			<button class="ovr-vis-led" class:aktiv={dynApen} onclick={() => (dynApen = !dynApen)} title="Dynamiske felt i leddene (f.eks. navn på avdøde) — endres her, følger med i eksportene">
+				{@html mdi('pencil', 14)}
+				<span>Dynamiske felt</span>
+				{@html mdi('chevron-down', 12)}
+			</button>
+			{#if dynApen}
+				<div class="ovr-valgledd-meny" role="group">
+					{#each dynFeltListe as f (f.k)}
+						<label class="ovr-valgledd-rad">
+							<span>{f.k}</span>
+							<input value={f.verdi} oninput={(e) => setDynFelt(f.k, e.currentTarget.value)} placeholder="Verdi for «{f.k}»" />
+						</label>
 					{/each}
 				</div>
 			{/if}
@@ -493,7 +547,7 @@ function leddTekst(it) {
 		<div class="m-deler-tabell ovr-deler-tabell">
 			<div class="m-deler-rad m-deler-head"><span></span><span>Hoveddel</span><span>Ledd</span><span>Type</span><span></span><span></span></div>
 			{#each app.current.sections as sec, si (si)}
-				<div class="m-deler-rad ovr-sec-rad" role="presentation" class:deler-dragging={dragSeksjon === si}
+				<div class="m-deler-rad ovr-sec-rad" role="presentation" class:borte={sec.enabled === false} class:deler-dragging={dragSeksjon === si}
 					class:drag-target={overSeksjon === si && overSeksjonFor && dragSeksjon !== null}
 					class:drag-target-etter={overSeksjon === si && !overSeksjonFor && dragSeksjon !== null}
 					ondragover={(e) => { if (dragLed) dragOverSeksjonLed(e, si); else dragOverSeksjon(e, si); }}
@@ -505,6 +559,7 @@ function leddTekst(it) {
 						<span class="m-deler-navn-tekst ovr-navn" onclick={() => tilRedigering(si)} role="button" tabindex="0"
 							onkeydown={(e) => { if (e.key === 'Enter') tilRedigering(si); }}>{sec.title}</span>
 						{#if sec.__lenket}<span class="ovr-lenket" title="Koblet til malen — innholdet fornyes ved åpning">{@html mdi('link-variant', 11)} lenket</span>{/if}
+						{#if sec.enabled === false}<span class="ovr-lenket" title="Deaktivert variant — ligger i filen og kan hentes frem fra Gudstjenestevalg">deaktivert</span>{/if}
 					</span>
 					<span class="ovr-antall">{sec.items?.length ?? 0} ledd</span>
 					<span></span>

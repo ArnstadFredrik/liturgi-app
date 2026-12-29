@@ -616,7 +616,7 @@ export function saveAsTemplate(name) {
 	persist();
 }
 
-export function createService(name, date, tplId, include, kirkeaar, tekster, valgLedd = null, valgtGruppe = null) {
+export function createService(name, date, tplId, include, kirkeaar, tekster, valgLedd = null, valgtGruppe = null, navneValg = null) {
 	const tpl = app.templates.find((t) => t.id === tplId);
 	if (!tpl) return null;
 	const s = newServiceFromTemplate(tpl, include, valgLedd, valgtGruppe);
@@ -630,6 +630,11 @@ export function createService(name, date, tplId, include, kirkeaar, tekster, val
 	const navneDeler = [date, typeNavn, kirkeaar?.name].filter(Boolean);
 	s.name = name || (navneDeler.length > 1 ? navneDeler.join(' - ') : tpl.name);
 	s.date = date;
+	// dynamiske felter (26.12): verdiene fra 'Kirke og avdøde'-navnemåten
+	// (o.dynamiske fyller {{felt:...}}-tokens i leddtekstene, kan endres i Oversikten)
+	s.dynamiske = navneValg?.maate === 'kirkeAvdoed'
+		? { 'avdøde': navneValg.avdoede ?? '', 'kirke': navneValg.kirke ?? '' }
+		: {};
 	applyKirkeaar(s, kirkeaar, tekster);
 	// gravferdens tekstgruppe-ledd: dynamisk innledning («Det står skrevet i …»)
 	// — MÅ kjøre før isElectron-tidligreturen, ellers fikk tjenester opprettet

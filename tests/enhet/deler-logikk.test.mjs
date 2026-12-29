@@ -148,8 +148,10 @@ test('byttDelGruppe: nøytrale ledd beholdes som SAMME objekter (bibeltekster/eg
 	assert.ok(ut.includes(dok[0]), 'redigert innledning beholdt');
 	assert.ok(ut.includes(dok[2]), 'bibeltekst beholdt');
 	assert.ok(ut.includes(dok[3]), 'egen inngress beholdt');
-	// gammel variant (bakke) fjernet
-	assert.ok(!ut.some((x) => x.tplId === 't2'), 'bakke-ledd bort');
+	// gammel variant (bakke): deaktivert, men ligger fortsatt i filen (26.12)
+	const bakke = ut.find((x) => x.tplId === 't2');
+	assert.ok(bakke, 'bakke-ledd ligger fortsatt i filen');
+	assert.equal(bakke.enabled, false, 'bakke-ledd er deaktivert');
 	// ny variant (gyland) lagt ferskt inn
 	const gyland = ut.find((x) => x.tplId === 't3');
 	assert.ok(gyland, 'gyland-ledd inn');

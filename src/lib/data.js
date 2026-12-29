@@ -3839,7 +3839,7 @@ export const BUILTIN_TEMPLATES = [
 						"introAlts": [
 							{
 								"label": "Innledning",
-								"text": "{{r}}L |{{/r}} Nåde være med dere og fred fra Gud vår Far og Herren Jesus Kristus.\nVi er samlet her for å ta avskjed med (navnet nevnes).\n*Sammen vil vi overgi ham/henne i Guds hender [og følge ham/henne til det siste hvilestedet].*"
+								"text": "{{r}}L |{{/r}} Nåde være med dere og fred fra Gud vår Far og Herren Jesus Kristus.\nVi er samlet her i {{felt:kirke}} for å ta avskjed med {{felt:avdøde}}.\n*Sammen vil vi overgi ham/henne i Guds hender [og følge ham/henne til det siste hvilestedet].*"
 							}
 						],
 						"selIntro": 0,
@@ -3892,7 +3892,7 @@ export const BUILTIN_TEMPLATES = [
 						"type": "tekst",
 						"heading": "6 Minneord",
 						"text": "",
-						"instr": "Et kort minneord holdes av liturgen eller av en representant for de pårørende. Det bør inneholde noen biografiske momenter med særlig vekt på hva avdødes liv har betydd for dem som stod ham/henne nær, og for andre livssammenhenger han/hun har stått i.\nHer kan følge korte hilsninger, pålegging av blomster og/eller krans og eventuelt andre minnehandlinger, som opplesning, musikk, lystenning o. a.",
+						"instr": "Et kort minneord holdes av liturgen eller av en representant for de pårørende, etter {{felt:avdøde}} sitt liv. Det bør inneholde noen biografiske momenter med særlig vekt på hva avdødes liv har betydd for dem som stod ham/henne nær, og for andre livssammenhenger han/hun har stått i.\nHer kan følge korte hilsninger, pålegging av blomster og/eller krans og eventuelt andre minnehandlinger, som opplesning, musikk, lystenning o. a.",
 						"alts": [],
 						"optional": false,
 						"selAlt": 0

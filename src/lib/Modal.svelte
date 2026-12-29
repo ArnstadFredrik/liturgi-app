@@ -55,6 +55,12 @@
 	let nyType = $state(forhType);
 	let jordpaa = $state('gravferd'); // valgt del-gruppe (fra malens delGrupper)
 	let valgLedd = $state([]); // valgte valgfrie ledd (mal-ledd-id-er)
+	// navnemåte (26.12): 'navn' = ett navn på tjenesten (som før) |
+	// 'kirkeAvdoed' = skriv navn på kirke/kapell og avdøde — navnet settes
+	// automatisk av den, og verdiene fylles inn som dynamiske felt
+	let navneMaate = $state('navn');
+	let avdoede = $state('');
+	let kirke = $state('');
 	let jordpaaGrupper = $state([]); // malens delGrupper — Dynamiske radioer
 	// delerTabell: åpen dropdown-celle + administrer-visning
 	let apenCelle = $state(null);
@@ -677,20 +683,26 @@
 		else if (m.type === 'vedlegg') closeModal();
 		else if (m.type === 'lukk') { m.ok(); return; } // onLagre lukker selv (kan bli avbrutt av lagre-dialog)
 		else if (m.type === 'newService') {
+			// navnemåte 'kirkeAvdoed': navnet settes av dato + type + avdøde + sted
+			const typeNavnNå = nyType === 'gravferd' ? 'Gravferd' : nyType === 'vigsel' ? 'Vigsel' : 'Gudstjeneste';
+			const navneValg = navneMaate === 'kirkeAvdoed'
+				? { maate: 'kirkeAvdoed', navn: [date, typeNavnNå, avdoede.trim(), kirke.trim()].filter(Boolean).join(' - '), avdoede: avdoede.trim(), kirke: kirke.trim() }
+				: null;
+			const opprettNavn = () => (navneValg ? navneValg.navn : name.trim());
 			const opprett = () => {
 							if (nyType === 'gravferd') {
-					m.ok(name.trim(), date, tplId, { dåp: false, nattverd: false }, null, null, valgLeddSett(), jordpaa);
-					// bare del-gruppe-markert seksjon for valgt sted tas med — tittelen
-					// kan være endret av brukeren (delGruppe settes på avsnittet i malen)
+					m.ok(opprettNavn(), date, tplId, { dåp: false, nattverd: false }, null, null, valgLeddSett(), jordpaa, navneValg);
+					// andre del-gruppe-variant-sections deaktiveres (blir liggende i
+					// filen, kan slås på igjen fra Gudstjenestevalg) — 26.12
 					const cur = app.current;
-					if (cur) cur.sections = cur.sections.filter((s) => !s.delGruppe || s.delGruppe === jordpaa);
+					if (cur) for (const sc of cur.sections) if (sc.delGruppe && sc.delGruppe !== jordpaa) sc.enabled = false;
 				}
-				else m.ok(name.trim(), date, tplId, includeObj(), kirkeaar, tekster, valgLeddSett(), jordpaa);
+				else m.ok(opprettNavn(), date, tplId, includeObj(), kirkeaar, tekster, valgLeddSett(), jordpaa, navneValg);
 				if (app.modal === forrige) closeModal();
 				// del-gruppe pr valgt mal (gjelder alle typer): bare deler uten del-gruppe
 				// eller med den valgte gruppen tas med — hvis malen har del-grupper
 				if (jordpaaGrupper.length && app.current) {
-					app.current.sections = app.current.sections.filter((s) => !s.delGruppe || s.delGruppe === jordpaa);
+					for (const sc of app.current.sections) if (sc.delGruppe && sc.delGruppe !== jordpaa) sc.enabled = false;
 				}
 				if (nyType === 'vigsel' && app.current) {
 					const sk = finnSkriftlesningSeksjon(app.current);
@@ -711,7 +723,7 @@
 					if (!cur || cur.date !== date || cur.templateName !== app.templates.find((x) => x.id === tplId)?.name) return;
 					if (t) applyKirkeaar(cur, k, t); // eksportert fra store.svelte.js — samme fyll som ved opprettelse
 				});
-				m.ok(name.trim(), date, tplId, includeObj(), kirkeaar, null);
+				m.ok(opprettNavn(), date, tplId, includeObj(), kirkeaar, null, null, null, navneValg);
 				if (app.modal === forrige) closeModal();
 				return;
 			}
@@ -965,7 +977,16 @@
 				</label>
 				<label>
 					Navn
-					<input bind:value={name} onkeydown={onKey} oninput={navnEndret} placeholder="F.eks. Gudstjeneste - 25. søndag i treenighetstiden" />
+					<div class="fb-visning-velger" role="group" aria-label="Navnemåte">
+						<button type="button" class:sel={navneMaate === 'navn'} onclick={() => (navneMaate = 'navn')}>Navn på tjenesten</button>
+						<button type="button" class:sel={navneMaate === 'kirkeAvdoed'} onclick={() => (navneMaate = 'kirkeAvdoed')}>Kirke og avdøde</button>
+					</div>
+					{#if navneMaate === 'navn'}
+						<input bind:value={name} onkeydown={onKey} oninput={navnEndret} placeholder="F.eks. Gudstjeneste - 25. søndag i treenighetstiden" />
+					{:else}
+						<input bind:value={avdoede} onkeydown={onKey} placeholder="Navn på avdøde" />
+						<input bind:value={kirke} onkeydown={onKey} placeholder="Navn på kirke/kapell" style="margin-top:6px" />
+					{/if}
 				</label>
 				<label>
 					Dato

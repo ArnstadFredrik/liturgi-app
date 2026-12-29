@@ -122,7 +122,11 @@ export function byttDelGruppe(dokItems, malItems, gruppe, instantiate) {
 	const behold = [];
 	for (const it of (dokItems ?? [])) {
 		const ml = it?.tplId ? malById.get(it.tplId) : null;
-		if (ml && ml.delGruppe && ml.delGruppe !== gruppe) continue; // gammel variant bort
+		// gammel variant: DEAKTIVERES i stedet for å slettes (26.12) — den
+		// blir liggende i liturgi-filen som deaktivert variant, klår til å
+		// hentes frem ved neste variantbytte
+		if (ml && ml.delGruppe && ml.delGruppe !== gruppe) { it.enabled = false; behold.push(it); continue; }
+		if (ml && ml.delGruppe && ml.delGruppe === gruppe) it.enabled = true;
 		behold.push(it);
 	}
 	for (let ti = 0; ti < mal.length; ti++) {
@@ -135,7 +139,9 @@ export function byttDelGruppe(dokItems, malItems, gruppe, instantiate) {
 			const mlB = behold[bi]?.tplId ? mal.findIndex((x) => x.id === behold[bi].tplId) : -1;
 			if (mlB !== -1 && mlB < ti) { at = bi + 1; break; }
 		}
-		behold.splice(Math.min(at, behold.length), 0, instantiate(ml));
+		const instans = instantiate(ml);
+		instans.enabled = true;
+		behold.splice(Math.min(at, behold.length), 0, instans);
 	}
 	return behold;
 }
