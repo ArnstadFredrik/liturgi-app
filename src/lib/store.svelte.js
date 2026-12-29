@@ -631,6 +631,12 @@ export function createService(name, date, tplId, include, kirkeaar, tekster, val
 	s.name = name || (navneDeler.length > 1 ? navneDeler.join(' - ') : tpl.name);
 	s.date = date;
 	applyKirkeaar(s, kirkeaar, tekster);
+	// gravferdens tekstgruppe-ledd: dynamisk innledning («Det står skrevet i …»)
+	// — MÅ kjøre før isElectron-tidligreturen, ellers fikk tjenester opprettet
+	// i appen aldri innledningen (bare web-opprettelsen fikk den; 26.12)
+	for (const sec of (s.sections ?? [])) for (const it of (sec.items ?? [])) {
+		try { oppdaterSkriftlesningInnledning(it); } catch { }
+	}
 	if (isElectron) {
 		// gudstjenester lagres som fil — ligger i minnet til «Lagre»
 		if (!s.__åpenId) Object.defineProperty(s, '__åpenId', { value: uid(), enumerable: false });
@@ -648,12 +654,7 @@ export function createService(name, date, tplId, include, kirkeaar, tekster, val
 		}
 		return s;
 	}
-	// gravferdens tekstgruppe-ledd får dynamisk innledning ut fra den valgte
-	// tekstens BIBELREF («Det står skrevet i … i kapittel …») — samme mønster
-	// som lesningene i gudstjenesten; selv-gatet (kun Tekstgruppe-headings)
-	for (const sec of (s.sections ?? [])) for (const it of (sec.items ?? [])) {
-		try { oppdaterSkriftlesningInnledning(it); } catch { }
-	}
+
 	app.services.push(s);
 	persist();
 	openService(s.id);
