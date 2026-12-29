@@ -254,7 +254,10 @@ export function kortRefreng(tekst) {
 	if (!s.includes('{{refreng}}')) return s;
 	const sett = new Set();
 	return s.replace(/\{\{refreng\}\}([\s\S]*?)\{\{\/refreng\}\}/g, (m, innhold) => {
-		if (sett.has(innhold)) return '{{refreng}}Refreng{{/refreng}}';
+		// tokens på EGNE linjer: REFRENG_START_RE fanger alt etter «{{refreng}}»
+		// til linjeslutt, så en ettlinjet erstatning («{{refreng}}Refreng
+		// {{/refreng}}») lekket lukke-klammen inn i teksten (brukerrapport 26.12)
+		if (sett.has(innhold)) return '{{refreng}}\nRefreng\n{{/refreng}}';
 		sett.add(innhold);
 		return m;
 	});
