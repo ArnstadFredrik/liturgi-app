@@ -40,6 +40,13 @@ test('tekstgruppe: manuell innledning beholdes ved siden av, dyn-innledningen se
 	assert.equal(it.selIntro, 0); // dyn-innledningen aktiv
 });
 
+test("'Teksgruppe'-stavemåten (eldre konverterte dokumenter) fanges også (26.12)", () => {
+	const it = structuredClone(tgI);
+	it.heading = 'Teksgruppe I';
+	assert.equal(oppdaterSkriftlesningInnledning(it), 1);
+	assert.equal(it.introAlts[0].text, '{{r}}L |{{/r}} Det står skrevet i Job, kapittel 19:');
+});
+
 test('ikke-tekstgruppe-ledd røres ikke; manglende BIBELREF gir ingenting', () => {
 	const annen = { heading: 'Inngangssalme', alts: [{ text: 'x\nBIBELREF | Sal 23' }], selAlt: 0 };
 	assert.equal(oppdaterSkriftlesningInnledning(annen), 0);

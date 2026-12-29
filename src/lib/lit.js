@@ -476,7 +476,8 @@ export function fyllLesning(it, ref, tekst, evangelium = false) {
 export const SKRIFTLESNING_INTRO_DYN = 'skriftlesning-innledning';
 
 export function oppdaterSkriftlesningInnledning(it) {
-	if (!it || !/tekstgruppe/i.test(it.heading ?? '')) return 0;
+	// te?kstgruppe: eldre konverterte gravferdsdokumenter kan ha 'Teksgruppe'-stavemåten
+	if (!it || !/teks?t?gruppe/i.test(it.heading ?? '')) return 0;
 	const valgt = it.alts?.length ? it.alts[Math.min(it.selAlt ?? 0, it.alts.length - 1)] : null;
 	const ref = /^BIBELREF \| (.+)$/m.exec(valgt?.text ?? '')?.[1]?.trim();
 	if (!ref) return 0;
