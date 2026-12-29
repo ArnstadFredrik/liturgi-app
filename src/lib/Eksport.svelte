@@ -395,7 +395,7 @@ const typoChip = $derived('Aa ' + ptVerdi('hoveddel', 11) + ' / ' + ptVerdi('led
 /** Chip for print-profilenes Visning-meny: antall på-valg av de seks visningsvalgene. */
 const visningChip = $derived(
 	['tittel', 'visAvsnittstitler', 'instr', 'salmeinfo'].filter((k) => getInnst(k, true)).length
-	+ ['korteTitler', 'vedleggThumb'].filter((k) => getInnst(k, false)).length
+	+ ['korteTitler', 'vedleggThumb', 'kortRefreng'].filter((k) => getInnst(k, false)).length
 );
 function lagreMeny(e) {
 		const r = e.currentTarget.getBoundingClientRect();
@@ -1705,6 +1705,7 @@ function lagreMeny(e) {
 					<div class="eks-drop-rad"><Toggle class="eks-toggle" pressed={getInnst('salmeinfo', true)} title="Salmeinfo (tekst/melodi/oversettelse og ©-linjer fra salmedatabasen) med i eksporten. Gjelder alle profiler." onPressedChange={(v) => setInnst('salmeinfo', v)}>{@html mdi('copyright', 14)} Salmeinfo</Toggle></div>
 					<div class="eks-drop-rad"><Toggle class="eks-toggle" pressed={getInnst('korteTitler', false)} title="Korte titler: salmene vises som kun nummer og tittel, uten leddets navn (som «Inngangssalme:»). Først og fremst for plass i 2-kolonne-visning." onPressedChange={(v) => setInnst('korteTitler', v)}>{@html mdi('format-title', 14)} Korte titler</Toggle></div>
 					<div class="eks-drop-rad"><Toggle class="eks-toggle" pressed={getInnst('vedleggThumb', false)} title='Bilder og pdf/pptx-sider vises som små thumbnails i stedet for full bredde' onPressedChange={(v) => setInnst('vedleggThumb', v)}>{@html mdi('image-outline', 14)} Thumbnails</Toggle></div>
+					<div class="eks-drop-rad"><Toggle class="eks-toggle" pressed={getInnst('kortRefreng', false)} title="Korte refreng: i hver salme vises første refreng fullt; senere refrenger med identisk tekst erstattes av kursiv «Refreng». Refrenger med ulik tekst beholdes." onPressedChange={(v) => setInnst('kortRefreng', v)}>{@html mdi('repeat', 14)} Korte refreng</Toggle></div>
 				</div>
 				{/if}
 			</div>

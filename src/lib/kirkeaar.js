@@ -130,10 +130,11 @@ export async function hentTekster(day, cache, rekke) {
 			if (!el) return null;
 			const ref = el.querySelector('a[href*="/les/"]')?.textContent?.trim() ?? '';
 			const title = el.querySelector('h3 span')?.textContent?.trim() ?? '';
-			// behold struktur fra bibel.no: avsnitt (p), underskrifter (h4/h5),
-			// versnummer som hevet skrift ^{N} og kursiv (i) som *…*
+			// kun avsnitt (p): bibel.no-overskriftene (h4/h5) skal ikke med i
+			// lesingene (brukerønske 26.12). Versnummer hevet skrift ^{N} og
+			// kursiv (i) som *…*
 			const tmp = doc.createElement('div');
-			const body = [...el.querySelectorAll('h4, h5, p')]
+			const body = [...el.querySelectorAll('p')]
 				.map((node) => {
 					tmp.innerHTML = node.innerHTML
 						.replace(/<sup[^>]*>([\s\S]*?)<\/sup>/g, (m, c) => ' ^{' + c.replace(/<[^>]+>/g, '').trim() + '} ')

@@ -737,7 +737,7 @@ export function applyKirkeaar(svc, k, tekster) {
 				const ref = nokkel === 'E' ? k.E : nokkel === 'L2' ? k.L2 : k.L1;
 				if (ref) {
 					fyllLesning(it, ref, tekster?.[nokkel], nokkel === 'E');
-					if (nokkel === 'L1') it.instr = (it.instr ? it.instr + ' ' : '') + 'Tekstrekke ' + k.series;
+					if (nokkel === 'L1') it.instr = tekstrekkeInstr(it.instr, k.series);
 					continue;
 				}
 			}
@@ -745,7 +745,7 @@ export function applyKirkeaar(svc, k, tekster) {
 				// håndtert av oppdaterDagensBønn over
 			} else if (h.includes('første lesning') && !erIngress && k.L1) {
 				fyllLesning(it, k.L1, tekster?.L1);
-				it.instr = (it.instr ? it.instr + ' ' : '') + 'Tekstrekke ' + k.series;
+				it.instr = tekstrekkeInstr(it.instr, k.series);
 			} else if (h.includes('andre lesning') && !erIngress && k.L2) {
 				fyllLesning(it, k.L2, tekster?.L2);
 			} else if (h.includes('evangelium') && !erIngress && k.E) {
@@ -797,12 +797,19 @@ export async function hentBibelteksterPåNytt(svc) {
 			const ref = lesning === 'E' ? k.E : lesning === 'L2' ? k.L2 : k.L1;
 			if (!ref) continue;
 			fyllLesning(x, ref, tekster?.[lesning], lesning === 'E');
-			if (lesning === 'L1') x.instr = (x.instr ? x.instr + ' ' : '') + 'Tekstrekke ' + k.series;
+			if (lesning === 'L1') x.instr = tekstrekkeInstr(x.instr, k.series);
 			n++;
 		}
 	}
 	markerHentet(svc, 'bibel');
 	return n;
+}
+
+/** Tekstrekken i instruksjonen: erstatt en eksisterende 'Tekstrekke X' i stedet
+ *  for å legge på enda en hver gang tekstene hentes på nytt (brukerønske 26.12). */
+function tekstrekkeInstr(instr, rekke) {
+	const rensket = (instr ?? '').replace(/\s*Tekstrekke [A-Z0-9]+/g, '').replace(/\s{2,}/g, ' ').trim();
+	return (rensket ? rensket + ' ' : '') + 'Tekstrekke ' + rekke;
 }
 
 export function sortedServices() {

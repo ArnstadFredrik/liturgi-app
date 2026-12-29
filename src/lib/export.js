@@ -1418,7 +1418,10 @@ export async function exportPptx(svc, valg = {}, tilDisk = false) {
 					// versnummer i hevet skrift: redusert strrelse (som i PDF-manuset)
 					fontSize: Math.round((big ? tittelStorrelse : tekstStorrelse) * (seg.sup ? 0.72 : 1)),
 					bold: big || !!seg.red || !!seg.bold,
-					italics: !!seg.italics || !!seg.small,
+					// NB: pptxgenjs heter feltet 'italic' (entall) — 'italics' ble
+					// stille ignorert, så kursiv (refreng, notater, fotnoter) manglet
+					// i PPTX-eksporten mens forhåndsvisningen var riktig (26.12)
+					italic: !!seg.italics || !!seg.small,
 					superscript: !!seg.sup,
 					color: seg.red ? fRod : seg.small ? fGraa : fTekst, breakLine: false
 				});
