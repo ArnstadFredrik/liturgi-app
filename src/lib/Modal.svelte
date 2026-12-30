@@ -683,6 +683,8 @@
 		else if (m.type === 'vedlegg') closeModal();
 		else if (m.type === 'lukk') { m.ok(); return; } // onLagre lukker selv (kan bli avbrutt av lagre-dialog)
 		else if (m.type === 'newService') {
+			if (nsSendt) return; // dobbelt-ok (Enter + klikk samme slag) — én opprettelse
+			nsSendt = true;
 			// navnemåte 'kirkeAvdoed': navnet settes av dato + type + avdøde + sted
 			const typeNavnNå = nyType === 'gravferd' ? 'Gravferd' : nyType === 'vigsel' ? 'Vigsel' : 'Gudstjeneste';
 			const navneValg = navneMaate === 'kirkeAvdoed'
@@ -833,8 +835,21 @@
 		import('$lib/store.svelte.js').then((st) => st.markDirty());
 	}
 
+	// 26.12 (brukerrapport): Enter i 'Kirke og avdøde'-feltene opprettet
+	// gudstjenesten OG gjenåpnet modalen — keydown'ens DEFAULT-handling
+	// ('aktiver fokusert element') rammet sidefelt-knappen 'Ny gudstjeneste',
+	// som Chromium gjenoppretter fokus til når modalen (og input-feltet)
+	// fjernes under dispatchen. preventDefault + stopPropagation kutter den
+	// veien; okSendt-guard stopper eventuelle doble ok()-kall per åpning
+	// (komponenten remountes pr modal-åpning, så flagget nullstilles).
+	let nsSendt = false;
 	function onKey(e) {
-		if (e.key === 'Enter') ok();
+		if (e.key === 'Enter') {
+			e.preventDefault();
+			e.stopPropagation();
+			ok(); // ok()-greinen har egen nsSendt-guard
+			return;
+		}
 		if (e.key === 'Escape') closeModal();
 	}
 	// Escape håndteres av ui-sdk Dialog (globalt); Enter forblir lokalt for input-feltene
