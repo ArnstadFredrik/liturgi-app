@@ -70,6 +70,9 @@ import { klargjorLim } from './innliming.js';
 		update: (verdi, tr) => bygg(tr.state, hybridModus).sett ?? Decoration.none,
 		provide: (f) => EditorView.decorations.from(f)
 	});
+	// dynamiske felt: tvinger merkeFeltFor til å gjenbygge når verdiene bak
+	// tokenene endres (doc står uendret) — dispatches fra feltVerdier-effekten
+	const FELT_OPPDATERING = StateEffect.define();
 	const merkeRom = new Compartment();
 	const merkePlugin = lagMerkePlugin(hybrid);
 	const hybridRom = new Compartment();
@@ -220,10 +223,14 @@ import { klargjorLim } from './innliming.js';
 		for (const m of nm) {
 			// side: -10 = badget flyter FØR (skjulte) prefikset — det bærer markøren i teksten uten å være ren tekst
 			if (m.chip && m.klasse === 'lit-skjul') {
-				// chip ERSTATTER skjult område (refreng-token-linjer): replace MED
-				// widget — chipen flyter inline der token-linjen var
+				// chip ERSTATTER skjult område (refreng-token-linjer, dynamiske
+				// felt): replace MED widget — chipen flyter inline der tokenet var.
+				// 26.12: continue — rangeen fikk OGSÅ en tom replace under
+				// (lit-skjul-greinen under), og der tom + widget-replace overlappet
+				// valgte CM6 inkonsistent (dynamiske felt-chips ble tomme i DOM)
 				const w = Decoration.replace({ widget: new ChipWidget(m.chip, m.cklasse, m.tittel) }).range(m.from, m.to);
 				deko.push(w); atom.push(w);
+				continue;
 			} else if (m.chip) {
 				const w = Decoration.widget({ widget: new ChipWidget(m.chip, m.cklasse, m.tittel), side: -10 }).range(m.from);
 				deko.push(w);
@@ -548,6 +555,20 @@ import { klargjorLim } from './innliming.js';
 		if (!view || view.isDestroyed) return;
 		const naa = view.state.doc.toString();
 		if ((value ?? '') !== naa) view.dispatch({ changes: { from: 0, to: naa.length, insert: value ?? '' } });
+	});
+
+	// dynamiske felt (26.12): verdi endret i Oversikten → chipene/pillene
+	// gjenbygges UMIDDELBART (doc står uendret — bare verdiene bak tokenene).
+	// StateEffect i stedet for compartment-reconfigure (reconfigure av
+	// merkeRom/merkeFelt For levde ikke — dekorasjonene ble borte). StateField
+	// update bygger ALLTID på nytt via bygg(), som leser feltVerdier-propen
+	// live; effecten tvinger bare en transaksjon som fyrer update. Skriver
+	// kun CM6-tilstand — ingen Svelte-loop.
+	$effect(() => {
+		const fv = feltVerdier;
+		if (!view || view.isDestroyed) return;
+		void fv;
+		view.dispatch({ effects: FELT_OPPDATERING.of(null) });
 	});
 </script>
 
