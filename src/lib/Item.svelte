@@ -574,7 +574,7 @@
 		{#if it.instr != null && (it.instrPaa === true || (it.instrPaa == null && (it.instr ?? '').trim()))}
 			<!-- instruksjonsfeltet følger leddet, ikke globalbryteren -->
 
-			<div class="instr-wrap">
+			<div class="instr-wrap" data-vim-del="instruks">
 				<span class="item-eyebrow">Instruks</span>
 				<EditableText bind:value={it.instr} kind="instr" />
 			</div>
@@ -609,10 +609,10 @@
 					<button class="alt-btn" onclick={velgAlt} title="Velg språkversjon">
 						Bytt språk ({(it.selAlt ?? 0) + 1} av {it.alts.length}{it.alts[it.selAlt ?? 0]?.label ? ': ' + it.alts[it.selAlt ?? 0].label : ''})
 					</button>
-					<EditableText bind:value={alt.text} kind="lit" />
+					<div data-vim-del="hoveddel" style="contents"><EditableText bind:value={alt.text} kind="lit" /></div>
 					{/if}
 				{:else}
-					<EditableText bind:value={it.text} kind="lit" />
+					<div data-vim-del="hoveddel" style="contents"><EditableText bind:value={it.text} kind="lit" /></div>
 				{/if}
 			{/if}
 		{:else if it.alts && it.alts.length}
@@ -620,7 +620,7 @@
 				{@const intro = it.introAlts?.[Math.min(it.selIntro ?? 0, (it.introAlts?.length ?? 1) - 1)]}
 				{#if intro}
 				<div class="alt-gruppe-tittel">Innledning{#if erMal}&nbsp;<button class="alt-red" onclick={(e) => altMeny(e, 'introAlts', 'selIntro', 'Innledning')} title="Administrer innledningsalternativer">{@html mdi('cog', 12)}</button>{/if}</div>
-				<div class="alt-cur">
+				<div class="alt-cur" data-vim-del="innledning">
 					<EditableText bind:value={intro.text} kind="lit" />
 					<button class="alt-btn" onclick={() => velgIntro()}>
 						Bytt innledning ({(it.selIntro ?? 0) + 1} av {introAltsLen})
@@ -631,11 +631,11 @@
 			{/if}
 			{#if it.text && it.text.trim()}
 				<div class="alt-gruppe-tittel">Fast innledning</div>
-				<EditableText bind:value={it.text} kind="lit" />
+				<div data-vim-del="hoveddel" style="contents"><EditableText bind:value={it.text} kind="lit" /></div>
 			{/if}
 			<div class="alt-gruppe-tittel">Alternativer{#if erMal}&nbsp;<button class="alt-red" onclick={(e) => altMeny(e, 'alts', 'selAlt', 'Alternativer')} title="Administrer alternativer">{@html mdi('cog', 12)}</button>{/if}</div>
 			{@const sel = it.alts[Math.min(it.selAlt ?? 0, it.alts.length - 1)]}
-			<div class="alt-cur">
+			<div class="alt-cur" data-vim-del="hoveddel">
 				<EditableText bind:value={sel.text} kind="lit" />
 				<button class="alt-btn" onclick={() => velgAlt()}>
 					Bytt alternativ ({(it.selAlt ?? 0) + 1} av {it.alts.length})
@@ -646,7 +646,7 @@
 				<div class="alt-gruppe-tittel">Avslutning{#if erMal}&nbsp;<button class="alt-red" onclick={(e) => altMeny(e, 'avslutningAlts', 'selAvsl', 'Avslutning')} title="Administrer avslutningsalternativer">{@html mdi('cog', 12)}</button>{/if}</div>
 				{@const avsl = it.avslutningAlts?.[Math.min(it.selAvsl ?? 0, (it.avslutningAlts?.length ?? 1) - 1)]}
 				{#if avsl}
-				<div class="alt-cur">
+				<div class="alt-cur" data-vim-del="avslutning">
 					<EditableText bind:value={avsl.text} kind="lit" />
 					<button class="alt-btn" onclick={() => velgAvsl()}>
 						Bytt avslutning ({(it.selAvsl ?? 0) + 1} av {avslAltsLen})
@@ -658,7 +658,7 @@
 		{:else}
 			{#if introAltsLen}
 				<div class="alt-gruppe-tittel">Innledning{#if erMal}&nbsp;<button class="alt-red" onclick={(e) => altMeny(e, 'introAlts', 'selIntro', 'Innledning')} title="Administrer innledningsalternativer">{@html mdi('cog', 12)}</button>{/if}</div>
-				<div class="alt-cur">
+				<div class="alt-cur" data-vim-del="innledning">
 					<EditableText bind:value={it.introAlts[Math.min(it.selIntro ?? 0, introAltsLen - 1)].text} kind="lit" />
 					<button class="alt-btn" onclick={() => velgIntro()}>
 						Bytt innledning ({(it.selIntro ?? 0) + 1} av {introAltsLen})
@@ -666,13 +666,13 @@
 					{#if erMal}<button class="alt-red" onclick={() => leggTilAlt('introAlts', 'selIntro')} title="Nytt tomt innledningsalternativ">{@html mdi('plus', 13)}</button>{/if}
 				</div>
 			{/if}
-			<EditableText bind:value={it.text} kind="lit" />
+			<div data-vim-del="hoveddel" style="contents"><EditableText bind:value={it.text} kind="lit" /></div>
 			{#if erMal}
 				<div class="alt-gruppe-tittel">Alternativer&nbsp;<button class="alt-red" onclick={() => leggTilAlt('alts', 'selAlt')} title="Opprett alternativgruppe">{@html mdi('plus', 13)} Alternativ</button></div>
 			{/if}
 			{#if avslAltsLen}
 				<div class="alt-gruppe-tittel">Avslutning{#if erMal}&nbsp;<button class="alt-red" onclick={(e) => altMeny(e, 'avslutningAlts', 'selAvsl', 'Avslutning')} title="Administrer avslutningsalternativer">{@html mdi('cog', 12)}</button>{/if}</div>
-				<div class="alt-cur">
+				<div class="alt-cur" data-vim-del="avslutning">
 					<EditableText bind:value={it.avslutningAlts[Math.min(it.selAvsl ?? 0, avslAltsLen - 1)].text} kind="lit" />
 					<button class="alt-btn" onclick={() => velgAvsl()}>
 						Bytt avslutning ({(it.selAvsl ?? 0) + 1} av {avslAltsLen})

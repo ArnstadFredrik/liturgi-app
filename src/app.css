@@ -1736,10 +1736,14 @@ html.electron .toc-toggle { top: 5px; right: 12px; }
 #modal label { display: flex; flex-direction: column; gap: 3px; }
 /* 22.12: vim-markør i gudstjenestevisningen — outline rundt leddet
    som behandles (j/k-navigasjon) */
-.item.vim-mark, .cmt-boks.vim-mark {
+.item.vim-mark, .cmt-boks.vim-mark, [data-vim-del].vim-mark {
 	outline: 2px solid var(--accent, #c0392b);
 	outline-offset: 3px;
 	border-radius: 8px;
+}
+/* 26.12: underdel-markør (vim nivå 2) — svakere outline enn leddet */
+[data-vim-del].vim-mark {
+	outline-style: dashed;
 }
 
 /* 22.12: pill-rammen (målform m.m.) rammer bare alternativene, ikke full bredde */

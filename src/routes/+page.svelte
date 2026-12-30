@@ -57,8 +57,31 @@
 		const ledd = (app.current?.sections ?? []).flatMap((sec, s2) => (sec.items ?? []).map((it, i2) => ({ si: s2, ii: i2, it })).filter((x) => !x.it.skjul));
 		if (!ledd.length) return;
 		const key = e.key;
+		if (key === 'Escape' && vimNivaa === 'del') {
+			// 26.12: Esc fra underdel-nivå tilbake til ledd-markeringen
+			e.preventDefault();
+			vimNivaa = 'ledd';
+			vimDelEl = null;
+			const x = ledd[vimLeddIdx >= 0 ? vimLeddIdx : 0];
+			if (x) setTimeout(() => vimFremhev(document.getElementById('ledd-' + x.it.id)), 60);
+			return;
+		}
 		if (key === 'j' || key === 'k') {
 			e.preventDefault();
+			if (vimNivaa === 'del') {
+				// 26.12 nivå 2: j/k går mellom leddets underdeler (innledning,
+				// hoveddel, avslutning, instruks — bare de som finnes, i den
+				// rekkefølgen), med dashed outline på underdelen
+				const x = ledd[vimLeddIdx >= 0 ? vimLeddIdx : 0];
+				const el = x && document.getElementById('ledd-' + x.it.id);
+				const deler = el ? vimDelerFor(el) : [];
+				if (!deler.length) { vimNivaa = 'ledd'; return; }
+				vimDelIdx = vimDelIdx < 0 ? 0 : (vimDelIdx + (key === 'j' ? 1 : -1) + deler.length) % deler.length;
+				const del = deler[vimDelIdx];
+				vimFremhev(del);
+				vimDelEl = del;
+				return;
+			}
 			// nærmeste ledd fra nåværende scrollpos: behold vim-markøret (vimLedd)
 			let idx = vimLeddIdx;
 			if (idx < 0) idx = key === 'j' ? 0 : ledd.length - 1;
@@ -74,10 +97,29 @@
 			const x = ledd[vimLeddIdx >= 0 ? vimLeddIdx : 0];
 			if (!x) return;
 			window.__gaaTilLedd(x.si, x.ii);
+			if (vimNivaa === 'del') {
+				// 26.12 nivå 2: l/enter STARTER redigering av markert underdel
+				vimFremhev(null);
+				setTimeout(() => vimDelEl?.querySelector('.cmt-boks')?.dispatchEvent(new MouseEvent('click', { bubbles: true })), 60);
+				return;
+			}
+			// 26.12 nivå 1 → 2: leddet har underdeler (innledning/hoveddel/
+			// avslutning/instruks)? da går l/enter INN i leddet og markøren
+			// står på hoveddelen; ellers redigeres leddet direkte som før
+			const el = document.getElementById('ledd-' + x.it.id);
+			const deler = el ? vimDelerFor(el) : [];
+			if (deler.length > 1) {
+				vimNivaa = 'del';
+				vimDelIdx = Math.max(0, deler.findIndex((d) => d.dataset.vimDel === 'hoveddel'));
+				const del = deler[vimDelIdx];
+				vimFremhev(del);
+				vimDelEl = del;
+				return;
+			}
 			vimFremhev(null); // redigering tar over — fjern markør-outlinen
 			setTimeout(() => {
-				const el = document.getElementById('ledd-' + x.it.id);
-				const boks = el?.querySelector('.cmt-boks');
+				const el2 = document.getElementById('ledd-' + x.it.id);
+				const boks = el2?.querySelector('.cmt-boks');
 				boks?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 			}, 60);
 		} else if (key === '/') {
@@ -90,6 +132,23 @@
 	}
 	/** vim-navigasjon i visningen: siste ledd j/k landet på (-1 = ingen) */
 	let vimLeddIdx = $state(-1);
+	// 26.12: to nivåer — 'ledd' (j/k ledd for ledd) og 'del' (leddet inn:
+	// j/k mellom innledning/hoveddel/avslutning/instruks, l/enter redigerer,
+	// esc tilbake til ledd-nivået)
+	let vimNivaa = $state('ledd');
+	let vimDelIdx = $state(0);
+	let vimDelEl = null; // DOM-noden for markert underdel
+	/** Underdelene til et ledd i DOM-en, i brukerens rekkefølge:
+	 *  innledning → hoveddel → avslutning → instruks (kun de som finnes). */
+	function vimDelerFor(leddEl) {
+		const rekke = ['innledning', 'hoveddel', 'avslutning', 'instruks'];
+		const funnet = [...leddEl.querySelectorAll('[data-vim-del]')];
+		return funnet
+			.map((el, i) => ({ el, r: rekke.indexOf(el.dataset.vimDel), i }))
+			.filter((x) => x.r >= 0)
+			.sort((x, y) => x.r - y.r || x.i - y.i)
+			.map((x) => x.el);
+	}
 	let vimMarkEl = null; // DOM-noden med markør-outlinen (ureaktiv)
 	/** Fremhev vim-markør-leddet med outline; null fjerner det. */
 	function vimFremhev(el) {
@@ -97,9 +156,9 @@
 		vimMarkEl = el ?? null;
 		el?.classList.add('vim-mark');
 	}
-	// bytte visning/tjeneste rydder markøren
+	// bytte visning/tjeneste rydder markøren (og underdel-nivået)
 	$effect(() => {
-		if (app.visning !== 'editor' || !app.current) vimFremhev(null);
+		if (app.visning !== 'editor' || !app.current) { vimFremhev(null); vimNivaa = 'ledd'; vimDelEl = null; }
 	});
 	import Kirkeaar from '$lib/Kirkeaar.svelte';
 
