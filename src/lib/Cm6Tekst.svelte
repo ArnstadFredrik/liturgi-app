@@ -607,7 +607,7 @@ import { fly } from 'svelte/transition';
 			pre-wrap, og whitespace-tekstnoder her ga én tom linje i
 			visningen som forsvant i CM6 (teksten flyttet seg ved aktiv
 			redigering -> feil valg av ord). -->
-		<div class="cmt-visinnhold">{#if value}{#if kind === 'etikett'}{@html value}{:else}{@html litHtml(value)}{/if}{:else}<span class="et-empty">{plassholder}</span>{/if}</div>
+		<div class="cmt-visinnhold">{#if value}{#if kind === 'etikett'}{@html value}{:else}{@html litHtml(value, app.current?.dynamiske)}{/if}{:else}<span class="et-empty">{plassholder}</span>{/if}</div>
 	{/if}
 </div>
 

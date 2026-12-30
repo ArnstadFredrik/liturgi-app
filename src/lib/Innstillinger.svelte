@@ -155,6 +155,10 @@ let cm6VerktoyFlytende = $state(false);
 	function settVim(v) {
 		vimModus = v;
 		app.vimModus = v;
+		// 26.12: vimAktiv må følge bryteren LIVE — før ble den bare satt ved
+		// oppstart (dbGet), så vim-bar + bindings ble vist til restart selv med
+		// vim-modus av
+		app.vimAktiv = v && !mobil.pekerGrovt;
 		lagre('liturgi-vim-modus', 'vimModus', v ? '1' : '0');
 	}
 

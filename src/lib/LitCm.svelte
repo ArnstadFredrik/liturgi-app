@@ -74,6 +74,7 @@ import { klargjorLim } from './innliming.js';
 	// tokenene endres (doc står uendret) — dispatches fra feltVerdier-effekten
 	const FELT_OPPDATERING = StateEffect.define();
 	const merkeRom = new Compartment();
+	const vimRom = new Compartment();
 	const merkePlugin = lagMerkePlugin(hybrid);
 	const hybridRom = new Compartment();
 	/** Markørbeskyttelse (fase 9.8): skjulte markører er atommessige —
@@ -95,7 +96,8 @@ import { klargjorLim } from './innliming.js';
 			const s0 = tr.startState.selection.main;
 			const lA = tr.startState.doc.lineAt(Math.min(s0.head, docLen));
 			const lB = tr.selection ? tr.startState.doc.lineAt(Math.min(tr.selection.main.head ?? tr.selection.main.from, docLen)) : lA;
-			const reveal = [{ from: Math.min(lA.from, lB.from), to: Math.max(lA.to, lB.to) }];
+			// 26.12: reveal-soner kun i hybrid — wysiwyg skal aldri avsløre
+			const reveal = hybridModus ? [{ from: Math.min(lA.from, lB.from), to: Math.max(lA.to, lB.to) }] : null;
 			const skjul = litHybridMerker(tekst, -1, true, reveal, hybridModus, feltVerdier)
 				.filter((m) => m.klasse === 'lit-skjul').map((m) => ({ from: m.from, to: m.to }));
 			if (!skjul.length) return tr;
@@ -213,7 +215,11 @@ import { klargjorLim } from './innliming.js';
 		// vises aldri i hybrid (utenChips). Tekst-formateringen beholdes
 		// overalt (fet/kursiv/rolle-farge uansett aktiv linje).
 		const linjeNaa = state.doc.lineAt(Math.min(sel.head, state.doc.length));
-		const reveal = [{ from: linjeNaa.from, to: linjeNaa.to }];
+		// 26.12: cursor-reveal KUN i hybrid (Obsidian-modellen). WYSIWYG =
+		// merkene skjules HELT (brukerkrav: deaktivert hybrid gir vanlig
+		// riktekst WYSIWYG — markdown-merkene skal ikke dukke opp på
+		// markørlinjen der). litHybridMerkers berorer-guard er da alltid usann.
+		const reveal = hybridModus ? [{ from: linjeNaa.from, to: linjeNaa.to }] : null;
 		const nm = litHybridMerker(tekst, -1, true, reveal, hybridModus, feltVerdier);
 // NB: Decoration.set(arr, true) tillater overlapping; RangeSetBuilder
 		// kastet for linjenivå-mark (@NOTAT/BIBELREF-linjer) + innvendige skjul
@@ -261,7 +267,7 @@ import { klargjorLim } from './innliming.js';
 	// keydown i ViewPlugin-handlere, CM-keymap kommer for sent.
 	let exApen = $state(false);
 	const fangKolon = (e) => {
-		if (e.key !== ':') return;
+		if (e.key !== ':' || !vimAktiv) return;
 		if (e.target && e.target.closest && e.target.closest('.vim-ex')) return;
 		try { if (vimTilstand(view).modus === 'I') return; } catch {}
 		e.preventDefault();
@@ -275,7 +281,7 @@ import { klargjorLim } from './innliming.js';
 	// modul-header + verktøylinje og vim-bar).
 	let zVenter = false;
 	const fangZ = (e) => {
-		if (e.ctrlKey || e.metaKey || e.altKey) return;
+		if (e.ctrlKey || e.metaKey || e.altKey || !vimAktiv) return;
 		if (e.target && e.target.closest && e.target.closest('.vim-ex')) return;
 		if (!zVenter) {
 			if (e.key !== 'z') return;
@@ -373,8 +379,9 @@ import { klargjorLim } from './innliming.js';
 			doc: value,
 			parent: vert,
 			extensions: [
-				// vim() må inn før andre keymaps (README @replit/codemirror-vim)
-				(vimAktiv ? vim() : []),
+				// vim() må inn før andre keymaps (README @replit/codemirror-vim);
+				// 26.12: i compartment så vim-modus-bryteren slår bindings av/på live
+				vimRom.of(vimAktiv ? vim() : []),
 				// VISUAL BLOCK (C-v): vim lager multi-range-utvalg (én per linje
 				// i rektangelet) — CM6 klemmer dem til én range med mindre denne
 				// facetten er på (applyTransaction: newSelection.asSingle()).
@@ -569,6 +576,16 @@ import { klargjorLim } from './innliming.js';
 		if (!view || view.isDestroyed) return;
 		void fv;
 		view.dispatch({ effects: FELT_OPPDATERING.of(null) });
+	});
+
+	// vim-modus-bryteren i Innstillinger slår bindings av/på live (26.12 —
+	// før ble vim()-extensionen bakt inn ved mount og bryteren virket først
+	// etter restart); VimLinje-bar er gated av {#if modus && vimAktiv}
+	$effect(() => {
+		const va = vimAktiv;
+		if (!view || view.isDestroyed) return;
+		void va;
+		view.dispatch({ effects: vimRom.reconfigure(va ? vim() : []) });
 	});
 </script>
 
