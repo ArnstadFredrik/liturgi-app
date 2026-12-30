@@ -8,10 +8,10 @@ test('fyllFelter: erstatter {{felt:navn}} med verdi fra dokumentets felter', () 
 	assert.equal(ut, 'Vi er samlet her i Nordre kirke for \u00e5 ta avskjed med Nils Nilsen.');
 });
 
-test('fyllFelter: ufylte felt står igjen som tokens (synlige, ikke stille borte)', () => {
-	const t = 'Avskjed med {{felt:avd\u00f8de}} i dag.';
-	assert.equal(fyllFelter(t, {}), t);
-	assert.equal(fyllFelter(t, { 'avd\u00f8de': '' }), t);
+test('fyllFelter: ufylte felt løses til feltnavnet i eksporten (26.12)', () => {
+	const t = 'Minneord over {{felt:avdøde}} i {{felt:kirke}}.';
+	assert.equal(fyllFelter(t, {}), 'Minneord over avdøde i kirke.');
+	assert.equal(fyllFelter(t, { 'avdøde': '' }), 'Minneord over avdøde i kirke.');
 });
 
 test('fyllFelter: navn normaliseres (store/sm\u00e5 bokstaver like)', () => {

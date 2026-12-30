@@ -59,6 +59,12 @@
 	// 'kirkeAvdoed' = skriv navn på kirke/kapell og avdøde — navnet settes
 	// automatisk av den, og verdiene fylles inn som dynamiske felt
 	let navneMaate = $state('navn');
+	// 26.12: 'Kirke og avdøde' er kun for Gravferd; navneTekst navngir den
+	// andre pillen og placeholder-en ('Navn på gudstjenesten/vigseln/gravferden')
+	const navneTekst = $derived(nyType === 'vigsel' ? 'vigseln' : nyType === 'gravferd' ? 'gravferden' : 'gudstjenesten');
+	$effect(() => {
+		if (nyType !== 'gravferd' && navneMaate === 'kirkeAvdoed') navneMaate = 'navn';
+	});
 	let avdoede = $state('');
 	let kirke = $state('');
 	let jordpaaGrupper = $state([]); // malens delGrupper — Dynamiske radioer
@@ -1000,14 +1006,14 @@
 					</select>
 				</label>
 				<label>
-					Navn
+					{#if navneMaate !== 'navn'}Navn{/if}
 					<div class="fb-visning-velger" role="group" aria-label="Navnemåte">
-						<button type="button" class:sel={navneMaate === 'navn'} onclick={() => (navneMaate = 'navn')}>Navn på tjenesten</button>
-						<button type="button" class:sel={navneMaate === 'kirkeAvdoed'} onclick={() => (navneMaate = 'kirkeAvdoed')}>Kirke og avdøde</button>
+						<button type="button" class:sel={navneMaate === 'navn'} onclick={() => (navneMaate = 'navn')}>Navn på {navneTekst}</button>
+						{#if nyType === 'gravferd'}<button type="button" class:sel={navneMaate === 'kirkeAvdoed'} onclick={() => (navneMaate = 'kirkeAvdoed')}>Kirke og avdøde</button>{/if}
 					</div>
 					{#if navneMaate === 'navn'}
-						<input bind:value={name} onkeydown={onKey} oninput={navnEndret} placeholder="F.eks. Gudstjeneste - 25. søndag i treenighetstiden" />
-					{:else}
+						<input bind:value={name} onkeydown={onKey} oninput={navnEndret} placeholder="Navn på {navneTekst}" />
+					{:else if nyType === 'gravferd'}
 						<input bind:value={avdoede} onkeydown={onKey} placeholder="Navn på avdøde" />
 						<input bind:value={kirke} onkeydown={onKey} placeholder="Navn på kirke/kapell" style="margin-top:6px" />
 					{/if}

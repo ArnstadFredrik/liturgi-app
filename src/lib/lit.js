@@ -528,7 +528,9 @@ export function fyllFelter(tekst, felter) {
 	if (!tekst || !tekst.includes('{{felt:')) return tekst;
 	return tekst.replace(new RegExp(FELT_RE.source, FELT_RE.flags), (m, navn) => {
 		const v = felter?.[feltNoekkel(navn)];
-		return v !== undefined && v !== '' ? v : m;
+		// 26.12 (brukerrapport): ufylte felt løses til FELTNAVNET i eksporten
+		// ('avdøde') — ikke hele markdown-tokenet ('{{felt:avdøde}}')
+		return v !== undefined && v !== '' ? v : navn.trim();
 	});
 }
 

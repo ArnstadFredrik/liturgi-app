@@ -1,4 +1,5 @@
 import { app, persist, uid, openService, openTemplate, registrerÅpenMal, malEntryFor, closeEditor, entryFor, syncDirty, veksleSidebar, veksleToc, toggleTheme, createService, setAutoLagreFn, synkLenkedeSeksjoner, hentFane, dokNoekkel, saveAsTemplate } from './store.svelte.js';
+import { pushHistorikk } from './historikk.svelte.js';
 import { BUILTIN_TEMPLATES, WIP_TEMPLATES } from './data.js';
 import { prompt, lukkModal, closeModal, newServiceModal } from './modal.svelte.js';
 import { toast } from 'svelte-sonner';
@@ -379,6 +380,8 @@ function åpneIFil(data, filePath) {
 	if (!data.__åpenId) Object.defineProperty(data, '__åpenId', { value: uid(), enumerable: false });
 	data.filePath = filePath;
 	data.kind = 'service';
+	// 26.12: baseline-snapshot av den åpnete tilstanden (angre-basis)
+	try { pushHistorikk(dokNoekkel(data, 'service'), data); } catch { }
 	app.current = data;
 	app.kind = 'service';
 	app.visning = hentFane(dokNoekkel(data, 'service')) ?? 'hjem';

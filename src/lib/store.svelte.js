@@ -465,17 +465,33 @@ export function angreTjeneste() {
 	// pop fjerner den NYESTE snapshot-en; forrige (= ny siste) er tilstanden
 	// før siste endring — den gjenopprettes. (peek før pop ga nyeste = samme
 	// som pop — angre gjorde da ingenting; funnet i sim 26.12.)
-	const nyeste = popHistorikk(o.id);
-	const forrige = peekHistorikk(o.id);
+	// nøkkelen er dokNoekkel (filePath for fil-tjenester i Mac-appen, id for
+	// web) — før ble bare o.id brukt, og fil-åpnede tjenester hadde ingen
+	// historikk i det hele tatt ('Ingenting å angre' etter ledd-sletting)
+	const nokkel = dokNoekkel(o, o.kind);
+	const nyeste = popHistorikk(nokkel);
+	const forrige = peekHistorikk(nokkel);
 	if (!forrige) {
-		if (nyeste) pushHistorikk(o.id, nyeste); // legg tilbake — ingenting å gå til
+		if (nyeste) pushHistorikk(nokkel, nyeste); // legg tilbake — ingenting å gå til
 		toast?.info?.('Ingenting å angre for «' + (o.name ?? 'gudstjenesten') + '»');
 		return false;
 	}
 	const idx = app.services.indexOf(o);
-	if (idx < 0) { if (nyeste) pushHistorikk(o.id, nyeste); toast?.info?.('Ingenting å angre'); return false; }
-	app.services[idx] = JSON.parse(JSON.stringify(forrige));
-	app.current = app.services[idx];
+	const kopi = JSON.parse(JSON.stringify(forrige));
+	if (idx >= 0) {
+		app.services[idx] = kopi;
+		app.current = kopi;
+	} else {
+		// fil-tjeneste (Mac): den lever bare i åpneTjenester — erstatt
+		// INNHOLDET i det åpne objektet (referansen brukes av visningen)
+		const filePath = o.filePath;
+		for (const k of Object.keys(o)) delete o[k];
+		Object.assign(o, kopi);
+		o.filePath = filePath;
+		o.kind = o.kind ?? 'service';
+		o.__dirty = true;
+		app.current = o;
+	}
 	markDirty();
 	toast?.success?.('Angret — tilstanden før siste endring er gjenopprettet');
 	return true;
@@ -498,7 +514,7 @@ export function setAutoLagreFn(fn) { autoLagreFn = fn; }
 
 export function markDirty() {
 	// 26.12: historikk-snapshot ved hver innholdsendring (angre med ⌘Z)
-	try { pushHistorikk(app.current?.id ?? null, app.current?.kind === 'template' ? null : app.current); } catch { }
+	try { pushHistorikk(dokNoekkel(app.current, app.current?.kind) || null, app.current?.kind === 'template' ? null : app.current); } catch { }
 	app.dirty = true;
 	if (app.current) app.current.__dirty = true;
 	// dirty-status på listeraden — reaktivt (objektets eget __dirty er upålitelig i templaten)
@@ -546,7 +562,7 @@ export function openService(id) {
 	// 26.12: baseline-snapshot av den åpnete tilstanden (angre-basis)
 	try {
 		const base = app.services.find((x) => x.id === id) ?? null;
-		if (base) pushHistorikk(base.id, base);
+		if (base) pushHistorikk(dokNoekkel(base, 'service'), base);
 	} catch { }
 	const s = app.services.find((x) => x.id === id);
 	if (!s) return;
@@ -695,6 +711,7 @@ export function createService(name, date, tplId, include, kirkeaar, tekster, val
 
 	app.services.push(s);
 	persist();
+	try { pushHistorikk(dokNoekkel(s, 'service'), s); } catch { } // angre-baseline
 	openService(s.id);
 	return s;
 }
