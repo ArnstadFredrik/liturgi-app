@@ -254,6 +254,87 @@ try {
 	try { ke = JSON.parse(kpEsc ?? 'null'); } catch { ke = null; }
 	ok('esc popper ett nivå og lukker så paletten', !!ke && ke.tilBake && ke.lukket, JSON.stringify(kpEsc ?? ke));
 
+	// ---- 5c. ny gudstjeneste: navnemåter + gravferd + vim + ⌘Z (26.12) ----
+	const navne = await ev(`(async () => {
+		const klikk = (t) => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === t)?.click();
+		klikk('Hjem'); await new Promise(r => setTimeout(r, 300));
+		[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Ny gudstjeneste')?.click();
+		await new Promise(r => setTimeout(r, 500));
+		const pills = () => [...document.querySelectorAll('#modal .fb-visning-velger button')].map(b => b.textContent.trim());
+		const p0 = pills();
+		klikk('Gravferd'); await new Promise(r => setTimeout(r, 400));
+		const pGf = pills();
+		return JSON.stringify({ p0, pGf });
+	})()`, true);
+	let nv = null; try { nv = JSON.parse(navne ?? 'null'); } catch { }
+	ok('navnemåte: "Navn på gudstjenesten", uten Kirke og avdøde', !!nv && nv.p0.includes('Navn på gudstjenesten') && !nv.p0.includes('Kirke og avdøde'), JSON.stringify(navne ?? nv));
+	ok('navnemåte: Kirke og avdøde kun for Gravferd', !!nv && nv.pGf.includes('Kirke og avdøde') && nv.pGf.includes('Navn på gravferden'));
+
+	const opprett = await ev(`(async () => {
+		[...document.querySelectorAll('#modal button')].find(x => x.textContent.trim() === 'Kirke og avdøde')?.click();
+		await new Promise(r => setTimeout(r, 200));
+		const inputs = [...document.querySelectorAll('#modal input')].filter(i => i.type !== 'date');
+		const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
+		set(inputs[0], 'Røyk Avdød'); set(inputs[1], 'Røyk kirke');
+		inputs[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+		for (let i = 0; i < 20; i++) {
+			await new Promise(r => setTimeout(r, 400));
+			const s = window.__app?.services?.[window.__app.services.length - 1];
+			if (s?.dynamiske && Object.keys(s.dynamiske).length) return s.name;
+		}
+		return null;
+	})()`, true);
+	ok('gravferd opprettet med Kirke og avdøde', !!opprett, String(opprett));
+
+	const chips = await ev(`(async () => {
+		window.__app.cm6Modus = true; window.__app.vimModus = true; window.__app.vimAktiv = true; window.__app.cm6Hybrid = false;
+		window.__app.current = window.__app.services[window.__app.services.length - 1];
+		window.__app.visning = 'editor';
+		for (let i = 0; i < 15; i++) { await new Promise(r => setTimeout(r, 300)); if (document.querySelector('.cmt-boks')) break; }
+		const boks = [...document.querySelectorAll('.cmt-boks')].find(b => b.textContent.includes('ta avskjed'));
+		boks?.scrollIntoView({ block: 'center' });
+		boks?.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 300, clientY: 300 }));
+		for (let i = 0; i < 15; i++) { await new Promise(r => setTimeout(r, 300)); if (document.querySelector('.cm-editor')) break; }
+		await new Promise(r => setTimeout(r, 700));
+		return JSON.stringify([...document.querySelectorAll('.cm-chip')].map(x => x.textContent));
+	})()`, true);
+	let ch = null; try { ch = JSON.parse(chips ?? 'null'); } catch { }
+	ok('CM6-chip viser feltverdiene', Array.isArray(ch) && ch.includes('Røyk Avdød') && ch.includes('Røyk kirke'), JSON.stringify(chips ?? ch));
+
+	const vimr = await ev(`(async () => {
+		[...document.querySelectorAll('button')].find(b => b.title === 'Ferdig (lukk redigering)')?.click();
+		await new Promise(r => setTimeout(r, 600));
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true }));
+		await new Promise(r => setTimeout(r, 500));
+		const mark1 = document.querySelector('.vim-mark')?.textContent?.slice(0, 18) ?? null;
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'l', bubbles: true, cancelable: true }));
+		await new Promise(r => setTimeout(r, 600));
+		const del = document.querySelector('.vim-mark')?.dataset?.vimDel ?? null;
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+		await new Promise(r => setTimeout(r, 500));
+		return JSON.stringify({ mark1, del });
+	})()`, true);
+	let vi = null; try { vi = JSON.parse(vimr ?? 'null'); } catch { }
+	ok('vim j markerer ledd og l går inn i underdelen', !!vi && !!vi.mark1 && !!vi.del, JSON.stringify(vimr ?? vi));
+
+	const angre = await ev(`(async () => {
+		const før = (window.__app.current?.sections ?? []).flatMap(s => s.items ?? []).length;
+		const b = document.querySelectorAll('.cmt-boks')[2];
+		b?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 300, clientY: 250 }));
+		for (let i = 0; i < 10; i++) { await new Promise(r => setTimeout(r, 250)); if ([...document.querySelectorAll('[role="menuitem"]')].some(m => /slett/i.test(m.textContent))) break; }
+		[...document.querySelectorAll('[role="menuitem"]')].find(m => /slett/i.test(m.textContent))?.click();
+		await new Promise(r => setTimeout(r, 500));
+		[...document.querySelectorAll('#modal button')].find(x => x.textContent.trim() === 'Slett')?.click();
+		await new Promise(r => setTimeout(r, 800));
+		const etter = (window.__app.current?.sections ?? []).flatMap(s => s.items ?? []).length;
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true, bubbles: true, cancelable: true }));
+		await new Promise(r => setTimeout(r, 900));
+		const z = (window.__app.current?.sections ?? []).flatMap(s => s.items ?? []).length;
+		return JSON.stringify({ før, etter, z });
+	})()`, true);
+	let an = null; try { an = JSON.parse(angre ?? 'null'); } catch { }
+	ok('slett ledd -> ⌘Z gjenopprettet', !!an && an.etter < an.før && an.z === an.før, JSON.stringify(angre ?? an));
+
 	// ---- 6. reaktiviteten lever fortsatt (frys-prøven) ----
 	const lever = await ev(`(async () => {
 		const f = () => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Maler');

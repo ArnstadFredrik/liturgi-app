@@ -19,8 +19,8 @@ UI-språk er norsk (bokmål). Versjon i `package.json`; release via tag → DMG/
   `build/` (krever `npm run build:dev` først, kan kjøres i containeren).
   Sjekker navnemåte-pillene, gravferd med Kirke og avdøde, CM6-chips med
   feltverdier, vim j/l og slett + ⌘Z. Kjør før «ferdig» sammen med
-  røykte-en.
-- `npm run test:royk` — 13 røyktestster som bygger og klikker gjennom alle maler
+  røyktesten.
+- `npm run test:royk` — 20 røyk-sjekker som bygger og klikker gjennom alle maler
   i Electron med test-db (CDP, port 9877). Kjør før «ferdig».
 - `npx svelte-check` — jsconfig.json har `checkJs: true`, så ukjente
   identifikatorer i .svelte/.js fanges (klassen `ilDB`/`formaterSalme`/
