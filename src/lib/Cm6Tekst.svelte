@@ -324,6 +324,11 @@ import { fly } from 'svelte/transition';
 		return navne;
 	});
 	function settInnFelt(navn) {
+		// hent FERSK cmApi (komponent-api-en er bare en placeholder til LitCm
+		// monterer — verktoy() bruker samme mønster; placeholderen mangler
+		// ver/sel/koord og ga 'koord is not a function')
+		const api = cm6ref && cm6ref.cmApi ? cm6ref.cmApi() : null;
+		if (!api) return;
 		const ren = navn.trim().replace(/[{}|]/g, '');
 		if (!ren) return;
 		const v = api.ver();
@@ -336,6 +341,8 @@ import { fly } from 'svelte/transition';
 		markDirty();
 	}
 	function aapneFeltVelger() {
+		const api = cm6ref && cm6ref.cmApi ? cm6ref.cmApi() : null;
+		if (!api) return;
 		const k = api.koord();
 		const x = k?.left ?? 120, y = (k?.bottom ?? 120) + 6;
 		const items = feltNavne.map((n) => ({ label: n, action: () => settInnFelt(n) }));
