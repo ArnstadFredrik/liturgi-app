@@ -1,4 +1,4 @@
-import { pushHistorikk, popHistorikk, peekHistorikk } from './historikk.svelte.js';
+import { pushHistorikk, popHistorikk, peekHistorikk, forberedAngre, angrePlan } from './historikk.svelte.js';
 import { toast } from 'svelte-sonner';
 import { BUILTIN_TEMPLATES } from './data.js';
 import { fyllLesning, oppdaterSkriftlesningInnledning } from './lit.js';
@@ -469,19 +469,15 @@ export function angreTjeneste() {
 	// web) — før ble bare o.id brukt, og fil-åpnede tjenester hadde ingen
 	// historikk i det hele tatt ('Ingenting å angre' etter ledd-sletting)
 	const nokkel = dokNoekkel(o, o.kind);
-	const nyeste = popHistorikk(nokkel);
-	const forrige = peekHistorikk(nokkel);
-	if (!forrige) {
+	const { nyeste, forrige } = forberedAngre(popHistorikk, peekHistorikk, nokkel);
+	const plan = angrePlan(nyeste, forrige, app.services, o);
+	if (plan.tom) {
 		if (nyeste) pushHistorikk(nokkel, nyeste); // legg tilbake — ingenting å gå til
 		toast?.info?.('Ingenting å angre for «' + (o.name ?? 'gudstjenesten') + '»');
 		return false;
 	}
-	const idx = app.services.indexOf(o);
-	const kopi = JSON.parse(JSON.stringify(forrige));
-	if (idx >= 0) {
-		app.services[idx] = kopi;
-		app.current = kopi;
-	} else {
+	const kopi = JSON.parse(JSON.stringify(plan.tilstand));
+	if (plan.inPlace) {
 		// fil-tjeneste (Mac): den lever bare i åpneTjenester — erstatt
 		// INNHOLDET i det åpne objektet (referansen brukes av visningen)
 		const filePath = o.filePath;
@@ -491,6 +487,9 @@ export function angreTjeneste() {
 		o.kind = o.kind ?? 'service';
 		o.__dirty = true;
 		app.current = o;
+	} else {
+		app.services[plan.idx] = kopi;
+		app.current = kopi;
 	}
 	markDirty();
 	toast?.success?.('Angret — tilstanden før siste endring er gjenopprettet');

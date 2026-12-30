@@ -15,7 +15,12 @@ UI-språk er norsk (bokmål). Versjon i `package.json`; release via tag → DMG/
 - `npm test` — enhetstester (Vitest, `tests/enhet/`). Kjør etter endringer i
   data-koden (`data.js`/`lit.js`/`db.cjs`/malformat). Ny funksjon → ny
   enhetstest i samme commit (regresjonstest ved kostbare feil).
-- `npm run test:royk` — 13 røyktester som bygger og klikker gjennom alle maler
+- `npm run test:web` — forenklet web-røyktest: headless Chromium + CDP mot
+  `build/` (krever `npm run build:dev` først, kan kjøres i containeren).
+  Sjekker navnemåte-pillene, gravferd med Kirke og avdøde, CM6-chips med
+  feltverdier, vim j/l og slett + ⌘Z. Kjør før «ferdig» sammen med
+  røykte-en.
+- `npm run test:royk` — 13 røyktestster som bygger og klikker gjennom alle maler
   i Electron med test-db (CDP, port 9877). Kjør før «ferdig».
 - `npx svelte-check` — jsconfig.json har `checkJs: true`, så ukjente
   identifikatorer i .svelte/.js fanges (klassen `ilDB`/`formaterSalme`/

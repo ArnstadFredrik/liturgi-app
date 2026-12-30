@@ -10,6 +10,7 @@
 	import { toast } from 'svelte-sonner';
 	import { app, veksleSidebar, veksleToc, loadStore, huskFane, dokNoekkel, markDirty, openService, toggleTheme, angreTjeneste } from '$lib/store.svelte.js';
 	import { closeModal } from '$lib/modal.svelte.js';
+	import { sorterVimDeler } from '$lib/vim-deler.js';
 	import NotatSkjerm from '$lib/NotatSkjerm.svelte';
 	import { mdi } from '$lib/mdi.js';
 	import Editor from '$lib/Editor.svelte';
@@ -175,16 +176,10 @@
 	let vimNivaa = $state('ledd');
 	let vimDelIdx = $state(0);
 	let vimDelEl = null; // DOM-noden for markert underdel
-	/** Underdelene til et ledd i DOM-en, i brukerens rekkefølge:
-	 *  innledning → hoveddel → avslutning → instruks (kun de som finnes). */
+	/** Underdelene til et ledd i DOM-en, i brukerens rekkefølge
+	 *  (sorteringen bor i vim-deler.js — ren modul, node-testbar). */
 	function vimDelerFor(leddEl) {
-		const rekke = ['innledning', 'hoveddel', 'avslutning', 'instruks'];
-		const funnet = [...leddEl.querySelectorAll('[data-vim-del]')];
-		return funnet
-			.map((el, i) => ({ el, r: rekke.indexOf(el.dataset.vimDel), i }))
-			.filter((x) => x.r >= 0)
-			.sort((x, y) => x.r - y.r || x.i - y.i)
-			.map((x) => x.el);
+		return sorterVimDeler([...leddEl.querySelectorAll('[data-vim-del]')].map((el) => ({ el, navn: el.dataset.vimDel })));
 	}
 	let vimMarkEl = null; // DOM-noden med markør-outlinen (ureaktiv)
 	/** Fremhev vim-markør-leddet med outline; null fjerner det. */

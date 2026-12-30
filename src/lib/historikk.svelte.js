@@ -33,12 +33,7 @@ if (typeof window !== 'undefined') {
 	window.liturgi?.dbGet?.(DB_NOEKKEL)?.then?.((f) => {
 		try {
 			const h = JSON.parse(f?.value ?? '[]');
-			if (Array.isArray(h) && h.length) {
-				const nøkkel = (x) => x.id + '|' + x.tid + '|' + JSON.stringify(x.data);
-				const unik = new Map();
-				for (const x of [...les(), ...h]) unik.set(nøkkel(x), x);
-				skriv([...unik.values()].sort((a, b) => (a.tid ?? 0) - (b.tid ?? 0)).slice(-MAKS));
-			}
+			if (Array.isArray(h) && h.length) skriv(flettHistorikk(les(), h));
 		} catch { /* korrupt db-rad — beholder localStorage-utgaven */ }
 	});
 }
@@ -78,6 +73,34 @@ export function popHistorikk(id) {
 		}
 	}
 	return null;
+}
+
+/** Angre-rekkefølgen (26.12): pop fjerner NYESTE snapshot; den NEST-siste
+ *  (ny topp etter pop) er tilstanden før siste endring. peek FØR pop ga
+ *  samme snapshot to ganger — angre gjorde da ingenting (sim-funnet). */
+export function forberedAngre(popFn, peekFn, nokkel) {
+	const nyeste = popFn(nokkel);
+	const forrige = peekFn(nokkel);
+	return { nyeste, forrige };
+}
+
+/** Ren plan for angre (node-testbar): gitt de to snapshotene og tjenestene —
+ *  hva skal gjenopprettes, og hvordan? Fil-tjenester (Mac) lever bare i
+ *  åpneTjenester, ikke services → in-place-erstattning. */
+export function angrePlan(nyeste, forrige, services, current) {
+	if (!forrige) return { tom: true, tilbake: nyeste ?? null };
+	const idx = services.indexOf(current);
+	if (idx < 0) return { tom: false, inPlace: true, tilstand: forrige };
+	return { tom: false, inPlace: false, idx, tilstand: forrige };
+}
+
+/** Union-flett to historikk-stakker (26.12: db + localStorage ved oppstart):
+ *  dedupe på id+tid+data, sortert på tid, trimmet til maks. */
+export function flettHistorikk(a, b, maks = MAKS) {
+	const nøkkel = (x) => x.id + '|' + x.tid + '|' + JSON.stringify(x.data);
+	const unik = new Map();
+	for (const x of [...(a ?? []), ...(b ?? [])]) unik.set(nøkkel(x), x);
+	return [...unik.values()].sort((x, y) => (x.tid ?? 0) - (y.tid ?? 0)).slice(-maks);
 }
 
 /** Rydd historikken når tjenesten slettes. */

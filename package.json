@@ -21,7 +21,8 @@
     "test:royk": "npm run build && node tests/royktest.mjs",
     "handbok": "node scripts/handbok-html.mjs",
     "prebuild": "npm run handbok",
-    "prebuild:dev": "npm run handbok"
+    "prebuild:dev": "npm run handbok",
+    "test:web": "node tests/web-smoke.mjs"
   },
   "build": {
     "appId": "no.arnstad.liturgi",
