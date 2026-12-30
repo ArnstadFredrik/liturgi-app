@@ -238,6 +238,21 @@ Under **Innstillinger → Redigering** velger du redigeringsmotoren for tekstfel
 
 Under-alternativene gjelder bare når CM6 er på (de er dimmet ellers). Valgene lagres og gjelder alle tekstfeltene i appen.
 
+### Vim-navigasjon mellom leddene (vim-modus)
+
+Med vim-modus på og gudstjenesten åpen (ikke i aktiv tekstredigering):
+
+- **j/k** – naviger ledd for ledd gjennom hele gudstjenesten; leddet du står på får en stiplet ramme.
+- **l/Enter** – gå inn i leddet hvis det har underdeler (innledning, hoveddel, avslutning, instruks); **j/k** flytter mellom underdelene, **l/Enter** starter redigering av den markerte underdelen.
+- **Space** på en markert underdel – åpne alternativvalget (Bytt alternativ); **j/k** flytter i listen og **l/Enter** velger. **Esc/h** lukker modalen og kommer tilbake.
+- **Esc/h** – tilbake fra underdel-nivå til ledd-markeringen, videre med j/k.
+- Manuell rulling fjerner markeringen; neste j/k starter fra der du står i teksten.
+- Ledd uten underdeler redigeres direkte med l/Enter.
+
+### Angre endringer (⌘Z)
+
+Appen lagrer en historikk for hver gudstjeneste. **⌘Z** (Ctrl+Z) angrer siste endring i den åpne gudstjenesten og gjenoppretter tilstanden før endringen — også alternativvalg, flytting og hentinger. Virker når ingen tekstredigering eller dialog er åpen. Maks 40 lagre-snapshots holdes (eldeste kastes først).
+
 ---
 
 ## Kommandopaletten

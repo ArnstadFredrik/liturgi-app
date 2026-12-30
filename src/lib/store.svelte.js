@@ -1,3 +1,5 @@
+import { pushHistorikk, popHistorikk, peekHistorikk } from './historikk.svelte.js';
+import { toast } from 'svelte-sonner';
 import { BUILTIN_TEMPLATES } from './data.js';
 import { fyllLesning, oppdaterSkriftlesningInnledning } from './lit.js';
 import { oppdaterPrefasjoner } from './prefasjon.js';
@@ -455,6 +457,30 @@ export function dokNoekkel(obj, kind) {
 	return (kind ?? '') + ':' + (obj.filePath ?? obj.id ?? obj.__åpenId ?? obj.name ?? '');
 }
 
+/** Angre siste endring i den åpne gudstjenesten (26.12): fjern nyeste
+ *  historikk-snapshot og gjenopprett den forrige. Gir toast med resultatet. */
+export function angreTjeneste() {
+	const o = app.current;
+	if (!o || o.kind === 'template') { toast?.info?.('Ingenting å angre'); return false; }
+	// pop fjerner den NYESTE snapshot-en; forrige (= ny siste) er tilstanden
+	// før siste endring — den gjenopprettes. (peek før pop ga nyeste = samme
+	// som pop — angre gjorde da ingenting; funnet i sim 26.12.)
+	const nyeste = popHistorikk(o.id);
+	const forrige = peekHistorikk(o.id);
+	if (!forrige) {
+		if (nyeste) pushHistorikk(o.id, nyeste); // legg tilbake — ingenting å gå til
+		toast?.info?.('Ingenting å angre for «' + (o.name ?? 'gudstjenesten') + '»');
+		return false;
+	}
+	const idx = app.services.indexOf(o);
+	if (idx < 0) { if (nyeste) pushHistorikk(o.id, nyeste); toast?.info?.('Ingenting å angre'); return false; }
+	app.services[idx] = JSON.parse(JSON.stringify(forrige));
+	app.current = app.services[idx];
+	markDirty();
+	toast?.success?.('Angret — tilstanden før siste endring er gjenopprettet');
+	return true;
+}
+
 export function persist() {
 	// Electron: maler bor på disk (~/.config/Liturgi/maler), gudstjenester som filer
 	localStorage.setItem(
@@ -471,6 +497,8 @@ let autoLagreFn = null;
 export function setAutoLagreFn(fn) { autoLagreFn = fn; }
 
 export function markDirty() {
+	// 26.12: historikk-snapshot ved hver innholdsendring (angre med ⌘Z)
+	try { pushHistorikk(app.current?.id ?? null, app.current?.kind === 'template' ? null : app.current); } catch { }
 	app.dirty = true;
 	if (app.current) app.current.__dirty = true;
 	// dirty-status på listeraden — reaktivt (objektets eget __dirty er upålitelig i templaten)
@@ -515,6 +543,11 @@ export function synkLenkedeSeksjoner(o) {
 }
 
 export function openService(id) {
+	// 26.12: baseline-snapshot av den åpnete tilstanden (angre-basis)
+	try {
+		const base = app.services.find((x) => x.id === id) ?? null;
+		if (base) pushHistorikk(base.id, base);
+	} catch { }
 	const s = app.services.find((x) => x.id === id);
 	if (!s) return;
 	synkLenkedeSeksjoner(s);

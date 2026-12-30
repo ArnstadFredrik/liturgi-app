@@ -217,6 +217,15 @@
 			valgte = [...m.titles];
 		} else if (m?.type === 'chooseOne') {
 			valgtAlt = m.sel ?? 0;
+			// 26.12: vim-bro — space på markert underdel åpner denne modalen og
+			// vim-navigasjonen flytter inn: j/k flytter markeringen, enter/l
+			// bekrefter (globalTaster kaller broen; ryddes når modalen bytter)
+			window.__vimChooseOne = {
+				flytt: (d) => { valgtAlt = Math.max(0, Math.min((m.options?.length ?? 1) - 1, valgtAlt + d)); },
+				sett: (i) => { valgtAlt = Math.max(0, Math.min((m.options?.length ?? 1) - 1, i)); },
+				bekreft: () => ok(),
+				antall: () => m.options?.length ?? 0
+			};
 		} else if (m?.type === 'fjernFlere') {
 			valgteFjern = [];
 			visAlt = 0;

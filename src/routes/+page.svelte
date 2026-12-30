@@ -8,7 +8,8 @@
 	import { haptikk } from '$lib/haptikk.js';
 	import { portal } from '$lib/portal.js';
 	import { toast } from 'svelte-sonner';
-	import { app, veksleSidebar, veksleToc, loadStore, huskFane, dokNoekkel, markDirty, openService, toggleTheme } from '$lib/store.svelte.js';
+	import { app, veksleSidebar, veksleToc, loadStore, huskFane, dokNoekkel, markDirty, openService, toggleTheme, angreTjeneste } from '$lib/store.svelte.js';
+	import { closeModal } from '$lib/modal.svelte.js';
 	import NotatSkjerm from '$lib/NotatSkjerm.svelte';
 	import { mdi } from '$lib/mdi.js';
 	import Editor from '$lib/Editor.svelte';
@@ -36,6 +37,7 @@
 	 *  ligger her i stedet (menyen har bare klikkbart punkt, ingen accelerator,
 	 *  for å unngå dobbeltveksling). */
 	function globalTaster(e) {
+		const key = e.key;
 		if ((e.metaKey || e.ctrlKey) && e.altKey && e.code === 'Backslash') {
 			e.preventDefault();
 			veksleToc();
@@ -45,7 +47,25 @@
 		// aktiv og ingen editor/input har fokus) — j/k flytter mellom leddene,
 		// l/enter går inn i leddet, '/' åpner leddsøket, ':' åpner
 		// kommandosenteret.
+		// 26.12: angre siste endring i den åpne gudstjenesten (⌘Z/Ctrl+Z) —
+		// historikk-snapshots lagres ved markDirty (historikk.svelte.js).
+		// Virker uavhengig av vim-modus, men ikke under aktiv redigering/modal
+		// (CM6 og Dialogene har sine egne undo-håndteringar).
+		if ((e.metaKey || e.ctrlKey) && key === 'z' && !document.querySelector('.cmt-boks.redigerer') && !app.modal) {
+			e.preventDefault();
+			angreTjeneste();
+			return;
+		}
 		if (!app.vimAktiv || app.visning !== 'editor') return;
+		// 26.12: chooseOne-modalen (alternativvalg) — vim flytter inn i
+		// modalen: j/k flytter markeringen, enter/l velger, esc/h lukker
+		if (app.modal?.type === 'chooseOne') {
+			const bro = window.__vimChooseOne;
+			if (key === 'j' || key === 'k') { e.preventDefault(); bro?.flytt?.(key === 'j' ? 1 : -1); return; }
+			if (key === 'Enter' || key === 'l') { e.preventDefault(); bro?.bekreft?.(); return; }
+			if (key === 'Escape' || key === 'h') { e.preventDefault(); closeModal(); return; }
+			return; // andre taster skal ikke treffe vinduet under
+		}
 		const m = e.target?.closest?.('.cm-editor, input, textarea, select, [contenteditable]');
 		// 22.12: aktiv cm6-redigering — ':' og '/' skal IKKE åpne
 		// kommandosenteret før redigeringen er avsluttet (Ferdig); ':' er
@@ -56,7 +76,6 @@
 		// flat liste over synlige ledd (si, ii)
 		const ledd = (app.current?.sections ?? []).flatMap((sec, s2) => (sec.items ?? []).map((it, i2) => ({ si: s2, ii: i2, it })).filter((x) => !x.it.skjul));
 		if (!ledd.length) return;
-		const key = e.key;
 		if ((key === 'Escape' || key === 'h') && vimNivaa === 'del') {
 			// 26.12: Esc fra underdel-nivå tilbake til ledd-markeringen
 			e.preventDefault();
@@ -103,6 +122,13 @@
 			// 22.12: markør-leddet outline'es så det er tydelig hvilket ledd
 			// som behandles (j/k går ledd for ledd igjennom hele gudstjenesten)
 			setTimeout(() => vimFremhev(document.getElementById('ledd-' + x.it.id)), 60);
+		} else if (key === ' ' && vimNivaa === 'del' && vimDelEl) {
+			// 26.12: space på markert underdel åpner alternativmodalen (Bytt
+			// alternativ) — vim-navigasjonen flytter inn i modalen (se
+			// chooseOne-greinen over)
+			e.preventDefault();
+			vimDelEl.querySelector('.alt-btn')?.click();
+			return;
 		} else if (key === 'l' || key === 'Enter') {
 			e.preventDefault();
 			const x = ledd[vimLeddIdx >= 0 ? vimLeddIdx : 0];
