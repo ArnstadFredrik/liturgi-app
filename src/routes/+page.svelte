@@ -57,7 +57,7 @@
 		const ledd = (app.current?.sections ?? []).flatMap((sec, s2) => (sec.items ?? []).map((it, i2) => ({ si: s2, ii: i2, it })).filter((x) => !x.it.skjul));
 		if (!ledd.length) return;
 		const key = e.key;
-		if (key === 'Escape' && vimNivaa === 'del') {
+		if ((key === 'Escape' || key === 'h') && vimNivaa === 'del') {
 			// 26.12: Esc fra underdel-nivå tilbake til ledd-markeringen
 			e.preventDefault();
 			vimNivaa = 'ledd';
@@ -84,8 +84,19 @@
 			}
 			// nærmeste ledd fra nåværende scrollpos: behold vim-markøret (vimLedd)
 			let idx = vimLeddIdx;
-			if (idx < 0) idx = key === 'j' ? 0 : ledd.length - 1;
-			else idx = Math.max(0, Math.min(ledd.length - 1, idx + (key === 'j' ? 1 : -1)));
+			if (idx < 0) {
+				// 26.12: etter manuell rulling er markeringen nullstilt — vim starter
+				// fra leddet nærmest der brukeren står (ca. 30 % ned i vinduet)
+				const viewY = window.innerHeight * 0.3;
+				let best = 0, bestD = Infinity;
+				ledd.forEach((x, i) => {
+					const el = document.getElementById('ledd-' + x.it.id);
+					if (!el) return;
+					const d = Math.abs(el.getBoundingClientRect().top - viewY);
+					if (d < bestD) { bestD = d; best = i; }
+				});
+				idx = best;
+			} else idx = Math.max(0, Math.min(ledd.length - 1, idx + (key === 'j' ? 1 : -1)));
 			vimLeddIdx = idx;
 			const x = ledd[idx];
 			window.__gaaTilLedd(x.si, x.ii);
@@ -160,6 +171,19 @@
 	$effect(() => {
 		if (app.visning !== 'editor' || !app.current) { vimFremhev(null); vimNivaa = 'ledd'; vimDelEl = null; }
 	});
+
+	// 26.12: manuell rulling fjerner vim-markeringen — neste j/k/l starter
+	// fra leddet nærmest der brukeren står. Programmatisk rull (gotoLedd,
+	// via __gaaTilLedd/kommandosenteret) setter __navMaal i 900 ms og
+	// ignoreres, ellers ville j/k-rullet fjernet sin egen markering.
+	function vimScrollRydd(e) {
+		if (e.target?.id !== 'main' || app.visning !== 'editor' || window.__navMaal) return;
+		vimFremhev(null);
+		vimLeddIdx = -1;
+		vimNivaa = 'ledd';
+		vimDelEl = null;
+	}
+	document.addEventListener('scroll', vimScrollRydd, { capture: true, passive: true });
 	import Kirkeaar from '$lib/Kirkeaar.svelte';
 
 	/** P5/840: i små vinduer går sidemenyen til uttrekk og starter lukket;
@@ -414,7 +438,9 @@
 		// vakt: LitCms caret-cenen (scrollIntoView center) må ikke overrule
 		// navigasjons-rullet det neste sekundet
 		window.__navMaal = it.id;
-		setTimeout(() => { delete window.__navMaal; }, 900);
+		// 26.12: 1500 ms — smooth-rullen kan slippe slutt-scroll-events etter
+		// 900 ms, og da ville vimScrollRydd fjerne markeringen vim nettopp satte
+		setTimeout(() => { delete window.__navMaal; }, 1500);
 		const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		if (el) el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
 		else gotoSec(si);
