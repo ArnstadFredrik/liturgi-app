@@ -599,6 +599,7 @@ import { fly } from 'svelte/transition';
 		onAvslutt={done}
 		onSel={taImotSel}
 		onVerktoy={(cmd) => cmd === 'rydd' ? aapneRydd() : verktoy(cmd)}
+		feltVerdier={app.current?.dynamiske ?? null}
 	/>
 	{:else}
 		<!-- KRAV 13.12: myk inn-glide når redigering lukkes.

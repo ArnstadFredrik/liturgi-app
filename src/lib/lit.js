@@ -48,12 +48,19 @@ export function leddTekst(it) {
 /** Render liturgitext til HTML: rollemerker ({{r}}…{{/r}}) i rødt, «@r |»- eller «@r»-linjer
  *  (hele linjen som rolle), «BIBELREF | » (bibelreferanse) og «FOTNOTE | » (liten tekstnotis) formateres begge som små fotnoter, og enkel markdown
  *  (**fet**, *urskrift*, «# overskrift», «- punktliste»). */
-export function litHtml(text) {
+/** felter (valgfri): { navn: verdi } fra dokumentet — pillen viser da
+ *  feltets INNHOLD (ufylte felt viser navnet, demmet). Eksporten løser
+ *  tokenene til ren tekst via fyllFelter; visningen viser pillen. */
+export function litHtml(text, felter = null) {
 	let out = (text ?? '')
 		.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 		// dynamiske felt {{felt:navn}} (26.12): pill med feltnavnet — eksporten
 		// løser dem til verdiene; visningen viser hvilket felt som står her
-		.replace(new RegExp(FELT_RE.source, FELT_RE.flags), (m, navn) => '<span class="felt-token">' + navn.trim() + '</span>')
+		.replace(new RegExp(FELT_RE.source, FELT_RE.flags), (m, navn) => {
+			const ren = navn.trim();
+			const verdi = String(felter?.[ren.toLowerCase()] ?? '').trim();
+			return '<span class="felt-token' + (verdi ? '' : ' felt-token-tom') + '" title="{{felt:' + ren + '}}">' + (verdi || ren) + '</span>';
+		})
 		// {{refreng}}…{{/refreng}} — hele refrenget i kursiv (spennet beskyttes mot videre md).
 		// Ledende/avluttende linjeskift trimmes — ellers blir det ekstra tomme linjer
 		// før og etter refrenget i visningen (markøren er på egen linje i kilden).

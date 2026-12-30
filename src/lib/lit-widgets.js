@@ -143,7 +143,10 @@ export function litDekorasjoner(tekst) {
  *  Tokenene/prefiksene skjules som før, men chip-badgene (notat/bibelref/
  *  fotnote/liste/refreng) utelates; innholdet beholder sin mark-styling
  *  (lit-rolle sin nedtonede farge m.m.). */
-export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false, reveal = null, utenChips = false) {
+export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false, reveal = null, utenChips = false, feltVerdier = null) {
+	// feltVerdier (26.12): { navn: verdi } fra dokumentet — chipen/pillen viser
+	// INNHOLDET i feltet (f.eks. 'Nils Nilsen'), ikke variabelnavnet; ufylte
+	// felt viser navnet og får 'lit-felt-tom' (demmet, stiplet kant).
 	const ut = [];
 	if (!tekst) return ut;
 	// R1 (reveal-on-cursor, jf. docs/cm6-riktekst-plan.md): en lit-skjul-dekor
@@ -301,8 +304,13 @@ export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false, reveal 
 			for (const m of linje.matchAll(new RegExp(FELT_RE.source, FELT_RE.flags))) {
 				const a = off + m.index, b = a + m[0].length;
 				if (berorer(a, b)) { visRa(a, b); continue; }
-				if (wysiwyg) ut.push({ from: a, to: b, klasse: 'lit-skjul', chip: m[1].trim(), cklasse: 'lit-felt', tittel: 'Dynamisk felt: ' + m[1].trim() });
-				else ut.push({ from: a, to: b, klasse: 'lit-felt' });
+				const navn = m[1].trim();
+				const verdi = String(feltVerdier?.[navn.toLowerCase()] ?? '').trim();
+				const chip = verdi || navn; // vis innholdet — tomme felt viser navnet
+				const cklasse = 'lit-felt' + (verdi ? '' : ' lit-felt-tom');
+				// chip-erstatning i BEGGE modi (hybrid også — chipen ER innholdet,
+				// ikke et badge; uten den ville tokenet forsvunnet helt)
+				ut.push({ from: a, to: b, klasse: 'lit-skjul', chip, cklasse, tittel: 'Dynamisk felt: ' + navn + (verdi ? '' : ' (ikke fylt ut — endre i Oversikten)') });
 			}
 			// rolle-innpakninger: skjul wrappers, stil det indre (konstr = hele {{r}}…{{/r}})
 			for (const m of litRolleSpans(linje, off)) {

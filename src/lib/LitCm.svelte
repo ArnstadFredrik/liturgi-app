@@ -20,7 +20,7 @@ import { klargjorLim } from './innliming.js';
 	import { registrerEx, vimTilstand, kjorEx, fangMeldinger } from './cm6-ex.js';
 	import VimLinje from './VimLinje.svelte';
 
-	let { value = $bindable(''), kind = 'lit', plassholder = '', hybrid = false, vimAktiv = true, linjenr = false, type = 'riktekst', onAvslutt = null, onSel = null, onVerktoy = null, markDirty = () => {}, startKlikk = null } = $props();
+	let { value = $bindable(''), kind = 'lit', plassholder = '', hybrid = false, vimAktiv = true, linjenr = false, type = 'riktekst', onAvslutt = null, onSel = null, onVerktoy = null, markDirty = () => {}, startKlikk = null, feltVerdier = null } = $props();
 
 	let vert = $state(null);
 	let view = null;
@@ -93,7 +93,7 @@ import { klargjorLim } from './innliming.js';
 			const lA = tr.startState.doc.lineAt(Math.min(s0.head, docLen));
 			const lB = tr.selection ? tr.startState.doc.lineAt(Math.min(tr.selection.main.head ?? tr.selection.main.from, docLen)) : lA;
 			const reveal = [{ from: Math.min(lA.from, lB.from), to: Math.max(lA.to, lB.to) }];
-			const skjul = litHybridMerker(tekst, -1, true, reveal, hybridModus)
+			const skjul = litHybridMerker(tekst, -1, true, reveal, hybridModus, feltVerdier)
 				.filter((m) => m.klasse === 'lit-skjul').map((m) => ({ from: m.from, to: m.to }));
 			if (!skjul.length) return tr;
 			// markør inne i skjult område → ut til kanten i bevegelsesretningen
@@ -129,7 +129,7 @@ import { klargjorLim } from './innliming.js';
 					const linNy = tr.newDoc.lineAt(Math.max(0, Math.min(posNy, nyLen)));
 					const lG = tr.startState.doc.lineAt(Math.min(tr.startState.selection.main.head, tekst.length));
 					const soner = [{ from: Math.min(lG.from, linNy.from), to: Math.max(lG.to, linNy.to) }];
-					return litHybridMerker(tr.newDoc.toString(), -1, true, soner, hybridModus)
+					return litHybridMerker(tr.newDoc.toString(), -1, true, soner, hybridModus, feltVerdier)
 						.filter((m) => m.klasse === 'lit-skjul').map((m) => ({ from: m.from, to: m.to }));
 				})();
 				const gammel = tr.startState.selection.main.head;
@@ -211,7 +211,7 @@ import { klargjorLim } from './innliming.js';
 		// overalt (fet/kursiv/rolle-farge uansett aktiv linje).
 		const linjeNaa = state.doc.lineAt(Math.min(sel.head, state.doc.length));
 		const reveal = [{ from: linjeNaa.from, to: linjeNaa.to }];
-		const nm = litHybridMerker(tekst, -1, true, reveal, hybridModus);
+		const nm = litHybridMerker(tekst, -1, true, reveal, hybridModus, feltVerdier);
 // NB: Decoration.set(arr, true) tillater overlapping; RangeSetBuilder
 		// kastet for linjenivå-mark (@NOTAT/BIBELREF-linjer) + innvendige skjul
 		// (try/catch tyste og klippet skjul-dekorene — derav synlige merker).
