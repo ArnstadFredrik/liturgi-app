@@ -277,10 +277,12 @@ try {
 		const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
 		set(inputs[0], 'Røyk Avdød'); set(inputs[1], 'Røyk kirke');
 		inputs[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+		// Electron: fil-tjenester ligger IKKE i app.services — createService
+		// åpner den selv (app.current)
 		for (let i = 0; i < 20; i++) {
 			await new Promise(r => setTimeout(r, 400));
-			const s = window.__app?.services?.[window.__app.services.length - 1];
-			if (s?.dynamiske && Object.keys(s.dynamiske).length) return s.name;
+			const c = window.__app?.current;
+			if (c?.dynamiske && Object.keys(c.dynamiske).length) return c.name;
 		}
 		return null;
 	})()`, true);
@@ -288,7 +290,7 @@ try {
 
 	const chips = await ev(`(async () => {
 		window.__app.cm6Modus = true; window.__app.vimModus = true; window.__app.vimAktiv = true; window.__app.cm6Hybrid = false;
-		window.__app.current = window.__app.services[window.__app.services.length - 1];
+		// current er allerede satt av createService (fil-tjenesten er ikke i services)
 		window.__app.visning = 'editor';
 		for (let i = 0; i < 15; i++) { await new Promise(r => setTimeout(r, 300)); if (document.querySelector('.cmt-boks')) break; }
 		const boks = [...document.querySelectorAll('.cmt-boks')].find(b => b.textContent.includes('ta avskjed'));
