@@ -435,6 +435,9 @@ import { klargjorLim } from './innliming.js';
 					'.lit-sup': { fontSize: 'smaller', verticalAlign: 'super' },
 					'.lit-refreng': { fontStyle: 'italic' },
 					'.lit-copyright': { color: 'var(--muted, #7a6a58)', fontStyle: 'italic', fontSize: '0.8em' },
+					// dynamiske felt (26.12): pill med feltnavnet (hybrid-mark og chip)
+					'.lit-felt': { display: 'inline-block', padding: '0 6px', borderRadius: '999px', fontSize: '0.92em', background: 'rgba(37, 99, 235, 0.10)', color: '#2563eb', cursor: 'default' },
+					'.cm-chip.lit-felt': { color: '#2563eb', background: 'rgba(37, 99, 235, 0.10)', margin: '0 2px', borderRadius: '999px' },
 					'.cm-md-revealed': { opacity: '0.45' },
 					// listelinjer: hengende innrykk lik .md-li i visningen
 					'.cm-md-li': { paddingLeft: '1.1em', textIndent: '-1.1em' },

@@ -11,6 +11,9 @@ import { fly } from 'svelte/transition';
 	import { litHtml } from '$lib/lit.js';
 	import { app, markDirty } from '$lib/store.svelte.js';
 	import { rolleMarkering, litHybridMerker, ryddMerketeKst, ROLLE_RE, mdRails } from '$lib/lit-widgets.js';
+	import { samleFeltNavn } from '$lib/lit.js';
+	import { openContextMenu } from '$lib/contextmenu.svelte.js';
+	import { prompt as promptModal } from '$lib/modal.svelte.js';
 	import LitCm from './LitCm.svelte';
 	import Cm6Verktoy from './Cm6Verktoy.svelte';
 	import { mdi } from './mdi.js';
@@ -288,6 +291,9 @@ import { fly } from 'svelte/transition';
 			const neste = linje.startsWith('## ') ? '' : linje.startsWith('# ') ? '## ' : '# ';
 			ny = v.slice(0, linjeStart) + neste + ren + v.slice(linjeSlutt);
 			nySel = { s: linjeStart + neste.length, ev: linjeSlutt + neste.length };
+		} else if (cmd === 'felt') {
+			aapneFeltVelger();
+			return;
 		} else if (cmd === 'angre' || cmd === 'gjoerIgjen') {
 			// CM6-historikk via cmApi (ingen tekst-manipulasjon her)
 			api[cmd]();
@@ -310,6 +316,33 @@ import { fly } from 'svelte/transition';
 		}
 	}
 
+	// dynamiske felt (26.12): sett inn {{felt:navn}} ved markøren — valg av
+	// eksisterende felt (samlet fra dokumentet) eller nytt felt via prompt
+	const feltNavne = $derived.by(() => {
+		const navne = samleFeltNavn(app.current?.sections);
+		for (const k of Object.keys(app.current?.dynamiske ?? {})) if (!navne.includes(k)) navne.push(k);
+		return navne;
+	});
+	function settInnFelt(navn) {
+		const ren = navn.trim().replace(/[{}|]/g, '');
+		if (!ren) return;
+		const v = api.ver();
+		const q = api.sel();
+		const fra = Math.min(q.s, q.e), til = Math.max(q.s, q.e);
+		const token = '{{felt:' + ren + '}}';
+		api.settVer(v.slice(0, fra) + token + v.slice(til));
+		const c = fra + token.length;
+		api.settSel(c, c);
+		markDirty();
+	}
+	function aapneFeltVelger() {
+		const k = api.koord();
+		const x = k?.left ?? 120, y = (k?.bottom ?? 120) + 6;
+		const items = feltNavne.map((n) => ({ label: n, action: () => settInnFelt(n) }));
+		if (items.length) items.push('sep');
+		items.push({ label: 'Nytt felt …', action: () => promptModal('Nytt dynamisk felt', 'Navn på feltet', (navn) => settInnFelt(navn ?? '')) });
+		openContextMenu(x, y, items);
+	}
 	const knapper = $state([
 		{ id: 'rolle', on: false, ikon: mdi('account-voice', 15), tittel: 'Rolle (hele linjen: prefiks, ellers {{r}}-markering)', handling: () => verktoy('rolle') },
 		{ id: 'fett', on: false, ikon: mdi('format-bold', 15), tittel: 'Fet (mod+B)', handling: () => verktoy('fett') },
@@ -322,6 +355,7 @@ import { fly } from 'svelte/transition';
 		{ id: 'fotnote', on: false, ikon: mdi('script-text-outline', 15), tittel: 'Liten tekstnotis (FOTNOTE | )', handling: () => verktoy('fotnote') },
 		{ id: 'notat', on: false, ikon: mdi('comment-quote-outline', 15), tittel: 'Notat (@NOTAT )', handling: () => verktoy('notat') },
 		{ id: 'copyright', on: false, ikon: mdi('copyright', 15), tittel: 'Salmeinfo (© @COPYRIGHT | )', handling: () => verktoy('copyright') },
+		{ id: 'felt', on: false, ikon: mdi('code-tags', 15), tittel: 'Dynamisk felt ({{felt:navn}} — fylles fra dokumentets verdier i eksporten)', handling: () => verktoy('felt') },
 		{ id: 'angre', on: false, ikon: mdi('undo', 15), tittel: 'Angre', handling: () => verktoy('angre') },
 		{ id: 'gjoerIgjen', on: false, ikon: mdi('redo', 15), tittel: 'Gjør igjen', handling: () => verktoy('gjoerIgjen') },
 		{ id: 'rydd', on: false, ikon: mdi('format-list-checks', 15), tittel: 'Rydd markører (enslige * / ** / ^{ og ødelagte {{r}}-wrappers)', handling: aapneRydd },

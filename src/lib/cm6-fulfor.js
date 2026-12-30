@@ -18,7 +18,7 @@
 
 // KRAV 14.12: roller kommer fra lit-widgets (én kilde — samme liste driver
 // parsing, verktøylinje og denne menyen). Dedupliser (ML sto dobbelt).
-import { ROLLER_UNIKE } from './lit-widgets.js';
+import { ROLLER_UNIKE, FELT_RE } from './lit-widgets.js';
 const ROLLER = ROLLER_UNIKE;
 
 /** Lage ett CompletionResult med from/to + options (null hvis tomt). */
@@ -68,7 +68,19 @@ export function litFulfor(context) {
 		]);
 	}
 
-	// '{{' → refreng-blokk / rolle-wrapper
+	// '{{felt:' → felter som allerede finnes i dokumentet (26.12)
+	m = foran.match(/\{\{felt:([\wæøå]*)$/);
+	if (m) {
+		const navne = [...new Set([...context.state.doc.toString().matchAll(new RegExp(FELT_RE.source, FELT_RE.flags))].map((x) => x[1].trim()))]
+			.filter((x) => x.startsWith(m[1]) && x !== m[1]);
+		if (navne.length) return fra(context, context.pos - m[1].length, navne.map((nv) => ({
+			label: nv,
+			apply: settInn('{{felt:' + nv + '}}', -1),
+			detail: 'Dynamisk felt',
+		})));
+	}
+
+	// '{{' → refreng-blokk / rolle-wrapper / dynamisk felt
 	m = foran.match(/\{\{(\w*)$/);
 	if (m) {
 		return fra(context, m.index, [
@@ -78,6 +90,7 @@ export function litFulfor(context) {
 				detail: 'Refrengblokk (kursiv)',
 			},
 			{ label: 'r', apply: rolleSnippet(''), detail: 'Rollemarke rundt linjen' },
+			{ label: 'felt', apply: settInn('{{felt:}}', '{{felt:'.length), detail: 'Dynamisk felt (fylles fra dokumentet)' },
 		]);
 	}
 

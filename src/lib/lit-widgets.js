@@ -293,6 +293,17 @@ export function litHybridMerker(tekst, aktivLinje = -1, wysiwyg = false, reveal 
 					ut.push({ from: off + f2 + 1, to: off + l2 - 1, klasse: 'lit-kursiv' });
 				}
 			}
+			// dynamiske felt {{felt:navn}} (26.12): wysiwyg = lit-skjul + chip med
+			// feltnavnet (chip-erstatning — aldri bar skjul, KRAV 21.12); hybrid =
+			// synlig lit-felt-pill (Obsidian-stil: tokens skjules, innholdet stilt);
+			// på markør-linjen (reveal) rå som andre merker. Legacy aktivLinje-modus:
+			// aktiv linje håndteres av litInline-grenen ovenfor (rå syntaks).
+			for (const m of linje.matchAll(new RegExp(FELT_RE.source, FELT_RE.flags))) {
+				const a = off + m.index, b = a + m[0].length;
+				if (berorer(a, b)) { visRa(a, b); continue; }
+				if (wysiwyg) ut.push({ from: a, to: b, klasse: 'lit-skjul', chip: m[1].trim(), cklasse: 'lit-felt', tittel: 'Dynamisk felt: ' + m[1].trim() });
+				else ut.push({ from: a, to: b, klasse: 'lit-felt' });
+			}
 			// rolle-innpakninger: skjul wrappers, stil det indre (konstr = hele {{r}}…{{/r}})
 			for (const m of litRolleSpans(linje, off)) {
 				if (m.klasse === 'lit-skjul' && berorer(m.konstr.fra, m.konstr.til)) visRa(m.from, m.to);
@@ -355,6 +366,11 @@ function litChip(linje, off, slutt) {
 
 /** Bakoverkompatiblitet med Cm6Kilde.svelte sin tidligere import. */
 export const finnMerker = litDekorasjoner;
+
+/** Dynamiske felt {{felt:navn}} (26.12) — ÉN kilde for regexen (lit.js
+ *  re-eksporterer); visning (litHtml), CM6-dekorasjoner og verktøylinjen
+ *  deler mønsteret. Navnet kan ikke inneholde krøller, rør eller klammer. */
+export const FELT_RE = /\{\{felt:([^{}|]+)\}\}/g;
 
 // —— merkebeskyttelse ved redigering (fase 9.8) ——
 // Skjulte markører ({{r}}, {{/r}}, BIBELREF |-prefiks, @NOTAT, …) skal være

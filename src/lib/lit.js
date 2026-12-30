@@ -1,5 +1,5 @@
 import { innledningsNavn } from './bibelboeker.js';
-import { ROLLER_UNIKE } from './lit-widgets.js';
+import { ROLLER_UNIKE, FELT_RE } from './lit-widgets.js';
 
 /** rolleprefiks-linjer i visningen — samme rolleliste som CM6 (lit-widgets) */
 const rollePrefiksVisning = new RegExp(
@@ -51,6 +51,9 @@ export function leddTekst(it) {
 export function litHtml(text) {
 	let out = (text ?? '')
 		.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+		// dynamiske felt {{felt:navn}} (26.12): pill med feltnavnet — eksporten
+		// løser dem til verdiene; visningen viser hvilket felt som står her
+		.replace(new RegExp(FELT_RE.source, FELT_RE.flags), (m, navn) => '<span class="felt-token">' + navn.trim() + '</span>')
 		// {{refreng}}…{{/refreng}} — hele refrenget i kursiv (spennet beskyttes mot videre md).
 		// Ledende/avluttende linjeskift trimmes — ellers blir det ekstra tomme linjer
 		// før og etter refrenget i visningen (markøren er på egen linje i kilden).
@@ -96,7 +99,7 @@ function mdInline(t) {
 
 /** mdInline på tekst utenfor eksisterende tags (rolle/fotnote/copyright/refreng/overskrift-spans). */
 function mdInlineOutsideTags(html) {
-	return html.split(/(<span class="(?:role|fotnote|copyright|refreng|md-h|md-h2|md-li)">[\s\S]*?<\/span>)/g)
+	return html.split(/(<span class="(?:role|fotnote|copyright|refreng|md-h|md-h2|md-li|felt-token)">[\s\S]*?<\/span>)/g)
 		.map((seg) => seg.startsWith('<span') ? seg : mdInline(seg))
 		.join('');
 }
@@ -494,6 +497,10 @@ export function oppdaterSkriftlesningInnledning(it) {
 	return 1;
 }
 
+// FELT_RE bor i lit-widgets.js (ÉN kilde — samme mønster som ROLLER_UNIKE);
+// re-eksporteres for eksisterende import-steder.
+export { FELT_RE };
+
 /* ---------- dynamiske felt i leddtekst (26.12) ----------
  * Universell mekanisme for dynamisk innhold MIDT I en leddtekst — i motsetning
  * til dynamiske bibeltekster og dagens bønn, som bytter ut HELE leddet.
@@ -502,7 +509,6 @@ export function oppdaterSkriftlesningInnledning(it) {
  * kan endres i Oversikten også etter opprettelsen. Eksportstiene fyller
  * tokens via klonMedValg; ukjente/ufylte felt blir stående som tokens så
  * det er lett å se hva som mangler. */
-export const FELT_RE = /\{\{felt:([^{}|]+)\}\}/g;
 
 /** Normalisert feltnavn (trim + lille bokstav — 'Avdøde' === 'avdøde'). */
 export function feltNoekkel(navn) {
@@ -513,7 +519,7 @@ export function feltNoekkel(navn) {
  *  Ukjente felter står igjen som tokens — synlige, ikke stille borte. */
 export function fyllFelter(tekst, felter) {
 	if (!tekst || !tekst.includes('{{felt:')) return tekst;
-	return tekst.replace(FELT_RE, (m, navn) => {
+	return tekst.replace(new RegExp(FELT_RE.source, FELT_RE.flags), (m, navn) => {
 		const v = felter?.[feltNoekkel(navn)];
 		return v !== undefined && v !== '' ? v : m;
 	});
@@ -523,7 +529,7 @@ export function fyllFelter(tekst, felter) {
 export function dynamiskeFeltNavn(tekst) {
 	if (!tekst) return [];
 	const ut = [];
-	for (const m of String(tekst).matchAll(FELT_RE)) {
+	for (const m of String(tekst).matchAll(new RegExp(FELT_RE.source, FELT_RE.flags))) {
 		const k = feltNoekkel(m[1]);
 		if (!ut.includes(k)) ut.push(k);
 	}
