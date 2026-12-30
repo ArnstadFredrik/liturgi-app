@@ -53,3 +53,17 @@ test('historikk: __dirty-feltet filtreres ut (proxy-artefakt)', () => {
 	const data = popHistorikk('a');
 	assert.equal(data.__dirty, undefined);
 });
+
+test('historikk: Mac-app (db) — dbSet kalles med historikk-nøkkelen', async () => {
+	lagring.clear();
+	const dbSkriv = [];
+	globalThis.window = { liturgi: { dbSet: (k, v) => dbSkriv.push([k, v]) } };
+	try {
+		const mod = await import('../../src/lib/historikk.svelte.js?t=' + Date.now());
+		mod.pushHistorikk('db1', { navn: 'db-test' });
+		assert.ok(dbSkriv.length > 0, 'dbSet ble kalt');
+		assert.equal(dbSkriv.at(-1)[0], 'historikk');
+		const rad = JSON.parse(dbSkriv.at(-1)[1]);
+		assert.ok(rad.some((x) => x.id === 'db1' && x.data?.navn === 'db-test'));
+	} finally { delete globalThis.window; }
+});

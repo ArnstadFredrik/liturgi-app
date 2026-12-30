@@ -251,7 +251,7 @@ Med vim-modus på og gudstjenesten åpen (ikke i aktiv tekstredigering):
 
 ### Angre endringer (⌘Z)
 
-Appen lagrer en historikk for hver gudstjeneste. **⌘Z** (Ctrl+Z) angrer siste endring i den åpne gudstjenesten og gjenoppretter tilstanden før endringen — også alternativvalg, flytting og hentinger. Virker når ingen tekstredigering eller dialog er åpen. Maks 40 lagre-snapshots holdes (eldeste kastes først).
+Appen lagrer en historikk for hver gudstjeneste. **⌘Z** (Ctrl+Z) angrer siste endring i den åpne gudstjenesten og gjenoppretter tilstanden før endringen — også alternativvalg, flytting og hentinger. Virker når ingen tekstredigering eller dialog er åpen. Maks 40 lagre-snapshots holdes (eldeste kastes først). I Mac-appen lagres historikken i databasen (`liturgi.db`), i nettleser-versjonen i nettleserens lager.
 
 ---
 

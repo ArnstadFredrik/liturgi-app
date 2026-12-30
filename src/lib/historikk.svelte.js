@@ -4,17 +4,43 @@
  *  tekstobjekter — snapshots er JSON-kopier. Node-testbar: localStorage
  *  kan shimmes av testene. */
 const NOEKKEL = 'liturgi-historikk-v1';
+const DB_NOEKKEL = 'historikk';
 const MAKS = 40; // snapshots totalt (eldeste kastes først)
 
+let cache = null;
+
 function les() {
+	if (cache) return cache;
 	try {
 		const v = JSON.parse(globalThis.localStorage?.getItem(NOEKKEL) ?? '[]');
-		return Array.isArray(v) ? v : [];
-	} catch { return []; }
+		cache = Array.isArray(v) ? v : [];
+	} catch { cache = []; }
+	return cache;
 }
 
 function skriv(h) {
-	try { globalThis.localStorage?.setItem(NOEKKEL, JSON.stringify(h)); } catch { /* kvote — historikken er best effort */ }
+	cache = h;
+	try { globalThis.localStorage?.setItem(NOEKKEL, JSON.stringify(h)); } catch { /* kvote — best effort */ }
+	// 26.12: Mac-appen — SQLite (liturgi.db) er kilden via dbSet (generisk
+	// KV-tabell, samme mønster som malFavoritter/maalformer). Brann-og-glem;
+	// localStorage beholdes som kvote-trygg reservekopi og for web-versjonen.
+	globalThis.window?.liturgi?.dbSet?.(DB_NOEKKEL, JSON.stringify(h));
+}
+
+// oppstart: i Mac-appen erstatter db-versjonen (union-flettet, sortert på
+// tid) localStorage-utgaven når den kommer — db er nyere og mer holdbar
+if (typeof window !== 'undefined') {
+	window.liturgi?.dbGet?.(DB_NOEKKEL)?.then?.((f) => {
+		try {
+			const h = JSON.parse(f?.value ?? '[]');
+			if (Array.isArray(h) && h.length) {
+				const nøkkel = (x) => x.id + '|' + x.tid + '|' + JSON.stringify(x.data);
+				const unik = new Map();
+				for (const x of [...les(), ...h]) unik.set(nøkkel(x), x);
+				skriv([...unik.values()].sort((a, b) => (a.tid ?? 0) - (b.tid ?? 0)).slice(-MAKS));
+			}
+		} catch { /* korrupt db-rad — beholder localStorage-utgaven */ }
+	});
 }
 
 /** Push et snapshot for tjenesten (post-endring-tilstand). Identisk med
