@@ -101,7 +101,10 @@ import { onMount } from 'svelte';
 						erSoendag: new Date(d.day).getDay() === 0
 					};
 				});
-		} catch {
+		} catch (e) {
+			// WKWebView-diagnostikk: stille catch skjuler modulbrudd (tom
+			// liturgisk farge-rapportert i Tauri 31.12)
+			console.error('[kirkeaar] churchYearFiltered kastet:', e?.message ?? e);
 			return [];
 		}
 	}

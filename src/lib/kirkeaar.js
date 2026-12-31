@@ -21,7 +21,7 @@ export function lookupKirkeaar(dateISO) {
 			E: text.E ?? '',
 			day: { id: main.id, years: main.years }
 		};
-	} catch {
+	} catch (e) {
 		return null;
 	}
 }
