@@ -56,7 +56,10 @@ UI-språk er norsk (bokmål). Versjon i `package.json`; release via tag → DMG/
   inneholder `\u00`-rester. `git add` med eksplisitte filnavn.
 - **Branches**: `main` (kjernen), `ui-sdk` (ui-sdk-oppsettet),
   `malverkoy-dev` (malverktøy dev-flagg `VITE_DEV_MODE`),
-  `design/ui-overhaul` (design-eksperiment).
+  `design/ui-overhaul` (design-eksperiment), `tauri-shell` (Tauri-v2-
+  parallell-shell i `src-tauri/`, plan i `docs/tauri-plan.md`, API-matrise i
+  `docs/tauri-api-matrise.md`; fase 1-flippen: broen setter ikke
+  `isElectron` før fil-API + dbGet/dbSet + dialoger er implementerte).
 
 ## Arkitektur
 

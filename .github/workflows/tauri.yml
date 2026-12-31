@@ -1,0 +1,33 @@
+name: tauri
+
+on:
+  push:
+    branches: [tauri-shell]
+  pull_request:
+    branches: [tauri-shell]
+
+jobs:
+  # mac bygger (aarch64 + dmg) — brukeren tester her. Linux/Windows-kjøringer
+  # legges på samme matrise når paritetsfasen når CI-fasen (docs/tauri-plan.md,
+  # fase 6): strukturen (beforeBuildCommand/tauri.conf/ikoner) er
+  # plattformnøytral, bare runner + system-deps-stegene kommer til.
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run tauri build -- --target aarch64-apple-darwin --bundles dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Liturgi-mac
+          path: src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error
