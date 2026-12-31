@@ -1,4 +1,23 @@
-# Tauri API-matrise (fase 0)
+# Tauri API-matrise (fase 0 — statusoppdatert 1.1.)
+
+**Levert og verifisert:** Filer (svc:*, saveFile/openFile/lagrePdf), db +
+recent (liturgi-db, cargo-testet), maler (tpl:* + seeding i renderer),
+biblioteket (bib:* komplett), menylinjen (byggMeny i meny.rs, meny:handling
+over events), quit-flow (set_dirty/CloseRequested/save-then-close/
+force_close), vibrancy + temasynk, nativ kontekstmeny (vis_nat_meny),
+bibel-proxyen (bibel_hent -> bibel.no, kirkeårets tekster), prekenforberedelse
+(forb: mappe-tre/les/lagre + mappe-dialog), dev-tilstand.
+
+**Gjenstår (stubber som gir {ok:false} eller deaktivert):** salmedb
+(salme:* — login/hent/ko, Rust-HTTP med cookie-jar; trenger ekte
+påloggingsverifisering), vedlegg (ffmpeg/soffice sidecar + tmp-flytting),
+mal-konvertering (konverter.cjs -> sidecar), notatvinduet (ekstra
+WebviewWindow), stiFraFil (drag-drop-webUtils), onOpenFile fra Finder
+(fil-assosiasjon), dev-utkast/datajs, updater-plugin (signeringsnøkler),
+linux/win-produksjonsbygg (CI-matrisen kompilerer n, DMG/MSI-test hos
+brukeren gjenstår).
+
+
 
 Inventar av alle 81 `window.liturgi.*`-funksjoner i `electron/preload.cjs` med
 Tauri-ekvivalent og mål-fase (se `docs/tauri-plan.md`). Sjekksum: MISMATCH: 78 != 81.

@@ -7,10 +7,9 @@ on:
     branches: [tauri-shell]
 
 jobs:
-  # mac bygger (aarch64 + dmg) — brukeren tester her. Linux/Windows-kjøringer
-  # legges på samme matrise når paritetsfasen når CI-fasen (docs/tauri-plan.md,
-  # fase 6): strukturen (beforeBuildCommand/tauri.conf/ikoner) er
-  # plattformnøytral, bare runner + system-deps-stegene kommer til.
+  # mac bygger (aarch64 + dmg) — hovedtest-plattformen (brukeren tester her).
+  # Linux/Windows kompileres for paritet (fase 6); strukturen (conf/ikoner/
+  # kommandoer) er plattformn\u00f8ytral, bare runner + system-deps varierer.
   mac:
     runs-on: macos-latest
     steps:
@@ -31,3 +30,39 @@ jobs:
           name: Liturgi-mac
           path: src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
           if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: systemavhengigheter (WebKitGTK)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      - run: npm ci
+      - run: npm run build
+      - run: npm run tauri build -- --bundles deb,appimage
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run tauri build -- --bundles nsis
