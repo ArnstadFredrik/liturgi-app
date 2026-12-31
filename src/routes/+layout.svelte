@@ -1,3 +1,10 @@
+<script module>
+	// Broen må være installert før page-modulene leser window.liturgi
+	// (module-script evalueres ved import, før komponent-forekomster).
+	import { installerTauriBridge } from '$lib/tauri-bridge.js';
+	installerTauriBridge();
+</script>
+
 <script>
 	import '../app.css';
 	// ui-sdk: standardstiler importeres ved app-inngangen

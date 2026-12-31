@@ -11,7 +11,7 @@ import { oppdaterDagensBønn } from './dagens-bonn.js';
 const LS_KEY = 'liturgi-store-v1';
 const THEME_KEY = 'liturgi-theme';
 
-const isElectron = typeof window !== 'undefined' && !!window.liturgi?.isElectron;
+const erElectron = () => typeof window !== 'undefined' && !!window.liturgi?.isElectron;
 
 export const uid = () => 'i' + Math.random().toString(36).slice(2, 9);
 
@@ -326,7 +326,7 @@ export function loadStore() {
 	});
 	window.liturgi?.dbSet?.('prekenforberedelseAktiv', null)?.catch?.(() => {}); // gammel nøkkel ryddes
 	try { app.sisteFaner = JSON.parse(localStorage.getItem('liturgi-siste-faner') ?? '{}') ?? {}; } catch { app.sisteFaner = {}; }
-	if (isElectron) {
+	if (erElectron()) {
 		window.liturgi?.dbGet?.('sisteFaner')?.then?.((r) => {
 			if (r?.value && typeof r.value === 'object') app.sisteFaner = r.value;
 		});
@@ -356,7 +356,7 @@ export function loadStore() {
 				t.name ??= 'Uten navn';
 			}
 			// Electron: gudstjenester bor som filer på disk, ikke i localStorage
-			if (!isElectron) app.services = s.services ?? [];
+			if (!erElectron()) app.services = s.services ?? [];
 		}
 	} catch {
 		app.templates = [];
@@ -401,7 +401,7 @@ export function loadStore() {
 				// innebygd mal er oppdatert – erstatt strukturen (navn og egne maler røres ikke)
 				stored.sections = JSON.parse(JSON.stringify(bt.sections));
 			}
-			if (!isElectron && (stored.name !== bt.name || stored.erOriginal !== bt.erOriginal)) {
+			if (!erElectron() && (stored.name !== bt.name || stored.erOriginal !== bt.erOriginal)) {
 				// web (runde 6 punkt 11): gamle localStorage-kopier kan ha feil navn/
 				// innhold fra vanilla-versjonen — innebygde maler resettes fullt ut.
 				// (Inni else-greinen: nypushede kopier er allerede rene fra seed.)
@@ -441,7 +441,7 @@ export function huskFane(noekkel, visning) {
 	clearTimeout(faneLagreT);
 	faneLagreT = setTimeout(() => {
 		// reaktive proxies kan ikke klones gjennom IPC — send en ren kopi
-		if (isElectron) window.liturgi?.dbSet?.('sisteFaner', JSON.parse(JSON.stringify(app.sisteFaner)));
+		if (erElectron()) window.liturgi?.dbSet?.('sisteFaner', JSON.parse(JSON.stringify(app.sisteFaner)));
 		else { try { localStorage.setItem('liturgi-siste-faner', JSON.stringify(app.sisteFaner)); } catch {} }
 	}, 400);
 }
@@ -500,7 +500,7 @@ export function persist() {
 	// Electron: maler bor på disk (~/.config/Liturgi/maler), gudstjenester som filer
 	localStorage.setItem(
 		LS_KEY,
-		JSON.stringify(isElectron ? {} : { templates: app.templates, services: app.services })
+		JSON.stringify(erElectron() ? {} : { templates: app.templates, services: app.services })
 	);
 	app.dirty = false;
 }
@@ -685,12 +685,12 @@ export function createService(name, date, tplId, include, kirkeaar, tekster, val
 		: {};
 	applyKirkeaar(s, kirkeaar, tekster);
 	// gravferdens tekstgruppe-ledd: dynamisk innledning («Det står skrevet i …»)
-	// — MÅ kjøre før isElectron-tidligreturen, ellers fikk tjenester opprettet
+	// — MÅ kjøre før erElectron()-tidligreturen, ellers fikk tjenester opprettet
 	// i appen aldri innledningen (bare web-opprettelsen fikk den; 26.12)
 	for (const sec of (s.sections ?? [])) for (const it of (sec.items ?? [])) {
 		try { oppdaterSkriftlesningInnledning(it); } catch { }
 	}
-	if (isElectron) {
+	if (erElectron()) {
 		// gudstjenester lagres som fil — ligger i minnet til «Lagre»
 		if (!s.__åpenId) Object.defineProperty(s, '__åpenId', { value: uid(), enumerable: false });
 		app.current = s;
@@ -742,7 +742,7 @@ export async function opprettFraService(svc, { dato, navn } = {}) {
 	app.services.push(s);
 	// 22.12: kopien registreres i «Åpne gudstjenester» med en gang (path: null
 	// til den lagres) — før måtte den lagres først og åpnes fra Sist brukt
-	if (isElectron) {
+	if (erElectron()) {
 		if (!s.__åpenId) Object.defineProperty(s, '__åpenId', { value: uid(), enumerable: false });
 		if (!app.åpneTjenester.some((x) => x.åpenId === s.__åpenId)) {
 			app.åpneTjenester.push({ obj: s, name: s.name, path: null, åpenId: s.__åpenId, dirty: true });

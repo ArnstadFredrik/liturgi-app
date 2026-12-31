@@ -4,7 +4,7 @@ import { BUILTIN_TEMPLATES, WIP_TEMPLATES } from './data.js';
 import { prompt, lukkModal, closeModal, newServiceModal } from './modal.svelte.js';
 import { toast } from 'svelte-sonner';
 
-const isElectron = typeof window !== 'undefined' && !!window.liturgi?.isElectron;
+const erElectron = () => typeof window !== 'undefined' && !!window.liturgi?.isElectron;
 
 /* ---------- Autolagring ---------- */
 // Kjøres ved hver endring (markDirty → hook): gudstjenester med kjent filsti
@@ -19,7 +19,7 @@ export function avbrytAutolagre() {
 	autoTimer = null;
 }
 function autolagreNaa() {
-	if (!isElectron) return;
+	if (!erElectron()) return;
 	const o = app.current;
 	if (!o || !o.__dirty) return;
 	clearTimeout(autoTimer);
@@ -136,7 +136,7 @@ async function flyttTmpVedlegg(o) {
  *  tjenestemappen; første lagring viser lagre-dialog. */
 export async function saveCurrentToDisk(stille = false) {
 	const o = app.current;
-	if (isElectron && app.kind === 'service') await flyttTmpVedlegg(o);
+	if (erElectron() && app.kind === 'service') await flyttTmpVedlegg(o);
 	const json = currentJson();
 	if (!json) return;
 	try {
@@ -167,7 +167,7 @@ export async function saveCurrentToDisk(stille = false) {
 
 /** «Lagre som fil» — alltid lagre-dialog. */
 export async function saveCurrentToFile() {
-	if (isElectron) {
+	if (erElectron()) {
 		const o = app.current;
 		if (app.kind === 'service') await flyttTmpVedlegg(o);
 		const json = currentJson();
@@ -204,7 +204,7 @@ export async function saveCurrentToFile() {
 /** Lagre-knappen: skriv til fil i appen, eller vis dialog hvis filen er ny. */
 export async function saveCurrent() {
 	if (!app.current) return;
-	if (isElectron) {
+	if (erElectron()) {
 		if (app.kind === 'service') {
 			await saveCurrentToDisk();
 		} else if (app.kind === 'template') {
@@ -305,14 +305,14 @@ async function lagreOriginalSomBrukerKopi(o) {
 
 /** Fjern en fil fra sist-brukte-lista (og oppfrisk). */
 export async function fjernFraRecent(p) {
-	if (!isElectron) return;
+	if (!erElectron()) return;
 	try { await window.liturgi.removeRecent(p); } catch {}
 	await refreshRecentServices();
 }
 
 /** Siste åpnede gudstjenester (fra SQLite — filbaner uansett mappe). */
 export async function refreshRecentServices() {
-	if (!isElectron) return [];
+	if (!erElectron()) return [];
 	try {
 		const r = await window.liturgi.listRecent();
 		if (r.ok) app.recentServices = r.list;
@@ -417,7 +417,7 @@ function parseLiturgi(raw) {
 
 /** Lytt etter .liturgi/.limal-filer åpnet fra Finder (kun Electron). */
 export function listenForFinderOpen() {
-	if (!isElectron) return;
+	if (!erElectron()) return;
 	window.liturgi.onOpenFile((payload) => {
 		// payload = {json, filePath} — filen åpnes der den ligger, uten å kopieres
 		let data = payload;
@@ -444,7 +444,7 @@ export function listenForFinderOpen() {
 
 /** Avslutning med ulagrede endringer: lagre alt som er åpent, og si fra til main at appen kan avsluttes. */
 export function listenForSaveThenClose() {
-	if (!isElectron) return;
+	if (!erElectron()) return;
 	window.liturgi.onSaveThenClose(async () => {
 		try {
 			// lagre alle åpne dokumenter med endringer (inkludert «lagre som …» for ulagrede)
@@ -463,7 +463,7 @@ export function listenForSaveThenClose() {
 /** Åpne via dialog («Åpne fil …») — filen åpnes der den ligger. */
 export async function openFileToStore() {
 	let json, filePath = null;
-	if (isElectron) {
+	if (erElectron()) {
 		const r = await window.liturgi.openFile();
 		if (!r.ok) {
 			if (!r.canceled) toast.error('Klarte ikke åpne: ' + (r.error ?? 'ukjent feil'));
@@ -478,7 +478,7 @@ export async function openFileToStore() {
 	if (app.dirty && !confirm('Du har ulagrede endringer. Åpne likevel?')) return;
 	const data = parseLiturgi(json);
 	if (!data) { toast.error('Filen ser ikke ut som en liturgi-fil'); return; }
-	if (isElectron && filePath && (data.kind ?? 'service') !== 'template') {
+	if (erElectron() && filePath && (data.kind ?? 'service') !== 'template') {
 		if (openFromData(data, filePath)) toast.success('Åpnet «' + (data.name ?? 'gudstjeneste') + '»');
 	} else if ((data.kind ?? 'service') === 'template') {
 		importerMalFil(json, filePath);
@@ -536,7 +536,7 @@ export async function deleteServiceFile(p) {
  *  maler laget i appen ligger i maler/brukermaler. Originalene synkroniseres
  *  samtidig inn i SQLite-biblioteket (oppslagsregister for ledd på tvers av maler). */
 export async function loadTemplatesFromDisk() {
-	if (!isElectron) return;
+	if (!erElectron()) return;
 	try {
 		// 1) migrer lokale maler fra localStorage til brukermaler (én gang)
 		const { pendingLocalTemplates } = await import('./store.svelte.js');
@@ -692,7 +692,7 @@ export async function loadTemplatesFromDisk() {
 		}
 		// synkroniser originalene inn i SQLite-biblioteket – kun hvis antall rader
 		// ikke stemmer (f.eks. første oppstart eller etter oppdatert original)
-		const cnt = isElectron && window.liturgi.bibCounts ? await window.liturgi.bibCounts() : null;
+		const cnt = erElectron() && window.liturgi.bibCounts ? await window.liturgi.bibCounts() : null;
 		const antall = cnt?.ok ? cnt.counts : {};
 		const sig = cnt?.ok ? (cnt.sig ?? {}) : {};
 
@@ -774,7 +774,7 @@ export async function loadTemplatesFromDisk() {
 
 /** Søk i biblioteket (hovedgudstjenesten m.fl.). */
 export async function bibSearch(q) {
-	if (!isElectron) return [];
+	if (!erElectron()) return [];
 	const r = await window.liturgi.bibSearch(q);
 	return r.ok ? r.rows : [];
 }
@@ -782,7 +782,7 @@ export async function bibSearch(q) {
 /* ---------- bibliotek_bruker: eget innhold i biblioteket ---------- */
 
 export async function bibUserList() {
-	if (!isElectron) return [];
+	if (!erElectron()) return [];
 	const r = await window.liturgi.bibUserList();
 	return r.ok ? r.rows : [];
 }
@@ -817,7 +817,7 @@ export async function eksporterBibliotek(rows) {
 /** Importer eget innhold (rader fra eksporterBibliotek-JSON) — dubletter
  *  (samme mappe/ledd/alternativ/tekst) hoppes over. */
 export async function importerBibliotek(rader) {
-	if (!isElectron || !Array.isArray(rader)) return { ok: false, n: 0, dup: 0 };
+	if (!erElectron() || !Array.isArray(rader)) return { ok: false, n: 0, dup: 0 };
 	const eksisterende = await bibUserList();
 	const nokkel = (r) => [r.mappe ?? '', r.ledd ?? '', r.alt_label ?? '', r.tekst ?? ''].join('\u00a6');
 	const sett = new Set(eksisterende.map(nokkel));
@@ -835,7 +835,7 @@ export async function importerBibliotek(rader) {
 
 /** Regenerer SQLite-biblioteket manuelt fra originalmalene (Innstillinger). */
 export async function regenererBibliotek() {
-	if (!isElectron) return false;
+	if (!erElectron()) return false;
 	try {
 		const list = await window.liturgi.listTemplates();
 		if (!list.ok) throw new Error(list.error ?? 'ukjent feil');
@@ -1007,7 +1007,7 @@ export function lukkRedigering() {
 		closeModal();
 		const o = app.current;
 		const haddeFilsti = !!o?.filePath;
-		if (isElectron) {
+		if (erElectron()) {
 			if (erDev) {
 				// dev-mal: «Lagre» betyr «Lagre til prosjektet» — feiler det, forbli i redigeringen
 				const { lagreTilProsjekt } = await import('./malverktoy.svelte.js');
@@ -1057,8 +1057,8 @@ function nyGudstjenesteFraMeny(type = 'gudstjeneste') {
 function lagreSomMalFraMeny() {
 	const o = app.current;
 	if (!o) return;
-	const isElectron = typeof window !== 'undefined' && !!window.liturgi?.isElectron;
-	if (isElectron) {
+	const erElectron = () => typeof window !== 'undefined' && !!window.liturgi?.isElectron;
+	if (erElectron()) {
 		prompt('Lagre som lokal mal', 'Navn på malen', (name) => saveAsTemplateOnDisk(name), o.name + ' (grunnordning)');
 	} else {
 		prompt('Lagre som lokal mal', 'Navn på malen', (name) => saveAsTemplate(name), o.name + ' (grunnordning)');
