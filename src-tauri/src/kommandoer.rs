@@ -401,8 +401,8 @@ pub fn tpl_list() -> Res {
     match (les_mappe("originaler"), les_mappe("brukermaler")) {
         (Ok(originaler), Ok(brukermaler)) => {
             let dirs = json!({
-                "originaler": templates_dir("originaler").map(|p| p.to_string_lossy()).unwrap_or_default(),
-                "brukermaler": templates_dir("brukermaler").map(|p| p.to_string_lossy()).unwrap_or_default()
+                "originaler": templates_dir("originaler").map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
+                "brukermaler": templates_dir("brukermaler").map(|p| p.to_string_lossy().into_owned()).unwrap_or_default()
             });
             Ok(ok_map(
                 json!({ "dirs": dirs, "originaler": originaler, "brukermaler": brukermaler }),
