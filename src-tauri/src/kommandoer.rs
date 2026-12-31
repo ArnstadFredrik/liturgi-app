@@ -449,24 +449,28 @@ pub fn bib_sync(kilde: String, entries: Vec<serde_json::Value>) -> Res {
 pub fn bib_counts() -> Res {
     match (liturgi_db::bib_counts(), liturgi_db::bib_sig()) {
         (Ok(c), Ok(sig)) => {
-            let counts = json!(c.iter()
+            let counts = json!(c
+                .iter()
                 .map(|(k, n)| (k.clone(), json!(n)))
                 .collect::<serde_json::Map<String, Value>>());
             let mut sigm = serde_json::Map::new();
             for (k, n, h) in sig {
                 sigm.insert(k, json!({"n": n, "hash": h}));
             }
-            Ok(ok_map(json!({"counts": counts, "sig": Value::Object(sigm)})))
+            Ok(ok_map(
+                json!({"counts": counts, "sig": Value::Object(sigm)}),
+            ))
         }
         (Err(e), _) | (_, Err(e)) => Ok(ok_feil(e)),
     }
 }
 
-/// bib:user:list
+/// bib:user:list — nøkkelen er `rows` (samme som Electron-handleren;
+/// renderer leser r.rows — 'list' ga tomt bibliotek i Tauri).
 #[tauri::command]
 pub fn bib_user_list() -> Res {
     match liturgi_db::bib_user_list() {
-        Ok(list) => Ok(ok_map(json!({"list": list}))),
+        Ok(rows) => Ok(ok_map(json!({"rows": rows}))),
         Err(e) => Ok(ok_feil(e)),
     }
 }
@@ -498,11 +502,11 @@ pub fn bib_user_delete(id: i64) -> Res {
     }
 }
 
-/// bib:search
+/// bib:search — nøkkelen er `rows` (som Electron-handleren).
 #[tauri::command]
 pub fn bib_search(q: String) -> Res {
     match liturgi_db::bib_search(&q, 500) {
-        Ok(list) => Ok(ok_map(json!({"list": list}))),
+        Ok(rows) => Ok(ok_map(json!({"rows": rows}))),
         Err(e) => Ok(ok_feil(e)),
     }
 }

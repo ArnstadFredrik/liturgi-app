@@ -8,6 +8,9 @@ globalThis.window = globalThis;
 globalThis.__TAURI_INTERNALS__ = {
 	invoke: async (cmd, args) => {
 		kall.push([cmd, args]);
+		// responsnøkkel-kontrakten (renderer leser r.rows/r.list):
+		if (cmd === 'bib_user_list' || cmd === 'bib_search') return { ok: true, rows: [] };
+		if (cmd === 'nylig_liste') return { ok: true, list: [] };
 		return { ok: true };
 	}
 };
