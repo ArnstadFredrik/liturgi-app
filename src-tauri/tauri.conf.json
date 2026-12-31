@@ -17,7 +17,10 @@
 				"width": 1280,
 				"height": 820,
 				"minWidth": 420,
-				"backgroundColor": "#f6f1e7"
+				"backgroundColor": "#f6f1e7",
+				"titleBarStyle": "overlay",
+				"hiddenTitle": true,
+				"trafficLightPosition": { "x": 14, "y": 16 }
 			}
 		],
 		"security": {

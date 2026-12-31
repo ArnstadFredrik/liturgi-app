@@ -130,6 +130,8 @@
 </script>
 
 <aside id="sidebar" role="presentation" onclick={(e) => { if (window.innerWidth <= 840 && e.target.closest("button, .nm, li, label")) app.sidebarSkjult = true; }}>
+	<!-- Tauri: dra-strip for vinduet (data-tauri-drag-region); usynelig i web/Electron -->
+	<div class="tauri-dra" data-tauri-drag-region aria-hidden="true"></div>
 	<h1>Liturgi</h1>
 	<button class="wide" onclick={newService}>{@html mdi('church')} Ny gudstjeneste</button>
 	<hr class="side-skiller" />

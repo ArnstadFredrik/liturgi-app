@@ -45,8 +45,10 @@ pub fn with_conn<T>(f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Resul
         let dir = db_dir();
         fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let conn = Connection::open(dir.join("liturgi.db")).map_err(|e| e.to_string())?;
-        conn.pragma_update(None, "journal_mode", "WAL").map_err(|e| e.to_string())?;
-        conn.busy_timeout(std::time::Duration::from_millis(5000)).map_err(|e| e.to_string())?;
+        conn.pragma_update(None, "journal_mode", "WAL")
+            .map_err(|e| e.to_string())?;
+        conn.busy_timeout(std::time::Duration::from_millis(5000))
+            .map_err(|e| e.to_string())?;
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS settings (
                 key TEXT PRIMARY KEY,
@@ -121,13 +123,13 @@ fn kolonner(conn: &Connection, tabell: &str) -> Vec<String> {
 pub fn db_get(nokkel: &str) -> Result<Value, String> {
     with_conn(|c| {
         let mut stmt = c.prepare("SELECT value FROM settings WHERE key = ?1")?;
-        let verdi: Option<String> = stmt
-            .query_row([nokkel], |r| r.get(0))
-            .map(Some)
-            .or_else(|e| match e {
-                rusqlite::Error::QueryReturnedNoRows => Ok(None),
-                other => Err(other),
-            })?;
+        let verdi: Option<String> =
+            stmt.query_row([nokkel], |r| r.get(0))
+                .map(Some)
+                .or_else(|e| match e {
+                    rusqlite::Error::QueryReturnedNoRows => Ok(None),
+                    other => Err(other),
+                })?;
         Ok(match verdi {
             Some(v) => serde_json::from_str(&v).unwrap_or(Value::Null),
             None => Value::Null,
@@ -184,7 +186,10 @@ pub fn rec_touch(sti: &str, navn: &str, dato: &str, kirkeaar: &str) -> Result<()
 }
 
 pub fn rec_remove(sti: &str) -> Result<(), String> {
-    with_conn(|c| c.execute("DELETE FROM recent_services WHERE path = ?1", [sti]).map(|_| ()))
+    with_conn(|c| {
+        c.execute("DELETE FROM recent_services WHERE path = ?1", [sti])
+            .map(|_| ())
+    })
 }
 
 #[cfg(test)]
@@ -212,7 +217,11 @@ mod tester {
         let _ls = TESTLS.lock().unwrap_or_else(|e| e.into_inner());
         frisk_db("get-set");
         assert_eq!(db_get("ingen").unwrap(), Value::Null);
-        db_set("k1", &serde_json::json!({"b": [1, 2, {"n": "Nils Nilsen"}]})).unwrap();
+        db_set(
+            "k1",
+            &serde_json::json!({"b": [1, 2, {"n": "Nils Nilsen"}]}),
+        )
+        .unwrap();
         assert_eq!(
             db_get("k1").unwrap(),
             serde_json::json!({"b": [1, 2, {"n": "Nils Nilsen"}]})
@@ -231,13 +240,17 @@ mod tester {
         use std::thread::sleep;
         use std::time::Duration;
         let pause = || sleep(Duration::from_millis(4));
-        pause(); rec_touch("/a.liturgi", "A", "2027-01-03", "").unwrap();
-        pause(); rec_touch("/b.liturgi", "B", "2027-01-10", "B").unwrap();
-        pause(); rec_touch("/c.liturgi", "C", "2027-02-01", "").unwrap();
+        pause();
+        rec_touch("/a.liturgi", "A", "2027-01-03", "").unwrap();
+        pause();
+        rec_touch("/b.liturgi", "B", "2027-01-10", "B").unwrap();
+        pause();
+        rec_touch("/c.liturgi", "C", "2027-02-01", "").unwrap();
         let liste = rec_list(8).unwrap();
         assert_eq!(liste[0]["name"], "C");
         assert_eq!(liste.len(), 3);
-        pause(); rec_touch("/a.liturgi", "A2", "2027-01-03", "kirkeaar").unwrap();
+        pause();
+        rec_touch("/a.liturgi", "A2", "2027-01-03", "kirkeaar").unwrap();
         let liste = rec_list(8).unwrap();
         assert_eq!(liste.len(), 3);
         assert_eq!(liste[0]["name"], "A2");

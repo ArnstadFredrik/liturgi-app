@@ -303,3 +303,132 @@ pub fn app_info(app: tauri::AppHandle) -> Value {
         "bygg": ""
     })
 }
+
+// ---------- maler (tpl:* — lokal maler-mappe, samme regler som main.cjs) ----------
+
+/// Maler-mappen: mac/linux ~/.config/Liturgi/maler/<sub>; windows
+/// %APPDATA%\Liturgi\maler\<sub> (identisk med Electron).
+fn templates_dir(sub: &str) -> Result<PathBuf, String> {
+    let base = if cfg!(windows) {
+        let appdata = std::env::var("APPDATA").map_err(feil)?;
+        PathBuf::from(appdata)
+    } else {
+        let home = std::env::var("HOME").map_err(feil)?;
+        PathBuf::from(home).join(".config")
+    };
+    Ok(base.join("Liturgi").join("maler").join(sub))
+}
+
+/// readTplMeta: { path, name, mtime } — null for filer som ikke parserer.
+fn tpl_meta(sti: &std::path::Path) -> Option<Value> {
+    let json = fs::read_to_string(sti).ok()?;
+    let d: Value = serde_json::from_str(&json).ok()?;
+    let data = if d.get("liturgiFormat").is_some() {
+        d.get("data")?.clone()
+    } else {
+        d
+    };
+    if data.get("sections").is_none() {
+        return None;
+    }
+    let name = data
+        .get("name")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| {
+            sti.file_stem()
+                .map(|s| s.to_string_lossy().to_string())
+                .unwrap_or_default()
+        });
+    let mtime = fs::metadata(sti)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0);
+    Some(json!({
+        "path": sti.to_string_lossy(),
+        "name": name,
+        "mtime": mtime
+    }))
+}
+
+/// Enkel nb-aktig sortering: fold store/små bokstaver og diakritiske tegn
+/// (localeCompare('nb') er ikke tilgjengelig i Rust uten full ICU).
+fn nb_nokkel(s: &str) -> String {
+    s.to_lowercase()
+        .chars()
+        .map(|c| match c {
+            'æ' => 'a',
+            'ø' => 'o',
+            'å' => 'a',
+            'Æ' => 'a',
+            'Ø' => 'o',
+            'Å' => 'a',
+            other => other,
+        })
+        .collect()
+}
+
+/// tpl:list — { ok, dirs, originaler, brukermaler }
+#[tauri::command]
+pub fn tpl_list() -> Res {
+    let les_mappe = |sub: &str| -> Result<Vec<Value>, String> {
+        let dir = templates_dir(sub)?;
+        fs::create_dir_all(&dir).map_err(feil)?;
+        let mut rader: Vec<Value> = fs::read_dir(&dir)
+            .map_err(feil)?
+            .filter_map(|e| e.ok())
+            .map(|e| e.path())
+            .filter(|p| {
+                matches!(
+                    p.extension()
+                        .and_then(|x| x.to_str())
+                        .map(|x| x.to_lowercase())
+                        .as_deref(),
+                    Some("liturgi") | Some("limal")
+                )
+            })
+            .filter_map(|p| tpl_meta(&p))
+            .collect();
+        rader.sort_by(|a, b| {
+            let ka = nb_nokkel(a["name"].as_str().unwrap_or(""));
+            let kb = nb_nokkel(b["name"].as_str().unwrap_or(""));
+            ka.cmp(&kb)
+        });
+        Ok(rader)
+    };
+    match (les_mappe("originaler"), les_mappe("brukermaler")) {
+        (Ok(originaler), Ok(brukermaler)) => {
+            let dirs = json!({
+                "originaler": templates_dir("originaler").map(|p| p.to_string_lossy()).unwrap_or_default(),
+                "brukermaler": templates_dir("brukermaler").map(|p| p.to_string_lossy()).unwrap_or_default()
+            });
+            Ok(ok_map(
+                json!({ "dirs": dirs, "originaler": originaler, "brukermaler": brukermaler }),
+            ))
+        }
+        (Err(e), _) | (_, Err(e)) => Ok(ok_feil(e)),
+    }
+}
+
+/// tpl:read — { ok, json, filePath }
+#[tauri::command]
+pub fn tpl_les(sti: String) -> Res {
+    les_tekst(&sti)
+}
+
+/// tpl:write — skriver og oppretter mappen.
+#[tauri::command]
+pub fn tpl_skriv(sti: String, json: String) -> Res {
+    skriv_tekst(&sti, &json)
+}
+
+/// tpl:delete — flytt til papirkurven (aldri rm).
+#[tauri::command]
+pub fn tpl_slett(sti: String) -> Res {
+    match trash::delete(&sti) {
+        Ok(()) => Ok(json!({"ok": true})),
+        Err(e) => Ok(ok_feil(e)),
+    }
+}

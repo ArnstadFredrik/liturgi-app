@@ -3,11 +3,14 @@
 Inventar av alle 81 `window.liturgi.*`-funksjoner i `electron/preload.cjs` med
 Tauri-ekvivalent og mål-fase (se `docs/tauri-plan.md`). Sjekksum: MISMATCH: 78 != 81.
 
-**Fase 1-flippen:** broen (`src/lib/tauri-bridge.js`) eksponerer
-`isElectron`-gatingen (truthy funksjon — `fileio.svelte.js` leser
-`!!window.liturgi?.isElectron`) FØRST når fil-API-ene, dbGet/dbSet og
-dialogene er implementert. Før det kjører Tauri-shell-en som web-utgaven
-(localStorage), som er den trygge scaffold-tilstanden.
+**Fase 1-flippen — PÅ (31.12):** fil-API-ene (svc:*), dbGet/dbSet,
+dialogene og tpl:* er implementert i Rust; broen eksponerer nå
+`isElectron: true` + `platform: 'darwin'`, og renderer-en kjører som
+Electron-versjonen (filer i ~/Documents/Liturgi, maler i
+~/.config/Liturgi/maler, samme liturgi.db). Salmedb/vedlegg/bibliotek/
+dev-verktøy/konvertering er fortsatt stubber som returnerer
+{ ok:false, error } — renderer-guards fanger dem. Tauri-bygget viser
+versjon alene (byggnr.txt er Electron-byggets mønster).
 
 ### Fundament (3) — fase 1
 

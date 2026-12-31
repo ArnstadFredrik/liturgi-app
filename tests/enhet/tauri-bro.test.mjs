@@ -26,9 +26,17 @@ test('bro: installerer mot Tauri og mapper fase 1+2-kontrakten', async () => {
 	const l = window.liturgi;
 	assert.ok(l, 'window.liturgi finnes');
 
-	// FLIPP-REGELEN: isElectron settes IKKE før tpl:* er i boks
-	// (fileio.svelte.js leser !!window.liturgi?.isElectron)
-	assert.equal(l.isElectron, undefined, 'fase 1-flippen må ikke være på ennå');
+	// FLIPPEN (31.12): filsystemet (svc/db/rec/tpl) er implementert —
+	// renderer-en kjører nå som Electron-versjonen
+	assert.equal(l.isElectron, true, 'flipped');
+	await l.listTemplates();
+	assert.equal(kall.at(-1)[0], 'tpl_list');
+	await l.readTemplate('/m.limal');
+	assert.deepEqual(kall.at(-1), ['tpl_les', { sti: '/m.limal' }]);
+	await l.writeTemplate('/m.limal', '{}');
+	assert.deepEqual(kall.at(-1), ['tpl_skriv', { sti: '/m.limal', json: '{}' }]);
+	await l.deleteTemplateFile('/m.limal');
+	assert.deepEqual(kall.at(-1), ['tpl_slett', { sti: '/m.limal' }]);
 
 	await l.readService('/a.liturgi');
 	assert.deepEqual(kall.at(-1), ['svc_les', { sti: '/a.liturgi' }]);
@@ -75,13 +83,15 @@ test('bro: uimplementerte data-API-er gir {ok:false}, aldri synkront kast', asyn
 	const l = window.liturgi;
 	// (lært av blankt-vindu-feilen: synkront kast i stubber dreper moduler
 	// som kaller dem under oppstart — initTheme -> setNativeTheme)
-	const r1 = await l.listTemplates();
-	assert.equal(r1.ok, false);
-	assert.match(r1.error, /ikke implementert/);
+	// listTemplates/tp1-API-ene er implementert etter flippen — her er de
+	// fortsatt-stubbende data-API-ene:
 	const r2 = await l.salmeHent({});
 	assert.equal(r2.ok, false);
+	assert.match(r2.error, /ikke implementert/);
 	const r3 = await l.devTilstand();
 	assert.equal(r3.ok, false);
+	const r4 = await l.vedleggLes('/a', 'b');
+	assert.equal(r4.ok, false);
 });
 
 test('bro: stille API-er er no-ops med {ok:true} (startveiene)', async () => {

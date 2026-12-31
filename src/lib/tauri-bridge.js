@@ -23,6 +23,9 @@ export function installerTauriBridge() {
 	if (typeof window === 'undefined' || !window.__TAURI_INTERNALS__) return;
 	if (window.liturgi) return;
 
+	// CSS-gating: samme topp-plasseringsregler som Electron (html.electron)
+	if (typeof document !== 'undefined') document.documentElement.classList.add('tauri');
+
 	const ja = (cmd, args = {}) => invoke(cmd, args);
 	const stille = () => ({ ok: true });
 	const ukjent = (navn) => async () => ({
@@ -48,8 +51,19 @@ export function installerTauriBridge() {
 		lagrePdf: (base64, filnavn, sti) => ja('lagre_pdf', { base64Data: base64, filnavn, sti }),
 		apneMappe: (p) => ja('vis_i_finder', { sti: p }),
 
+		// ---- maler (tpl:* — seeding/integritetssjekk skjer i renderer) ----
+		listTemplates: () => ja('tpl_list'),
+		readTemplate: (p) => ja('tpl_les', { sti: p }),
+		writeTemplate: (p, json) => ja('tpl_skriv', { sti: p, json }),
+		deleteTemplateFile: (p) => ja('tpl_slett', { sti: p }),
+
 		// ---- versjonsinfo (samme form som app:info-handleren, uten ok-wrap) ----
 		appInfo: () => ja('app_info'),
+
+		// ---- FLIPPEN (31.12): filsystemet er implementert (svc/db/rec/tpl)
+		//      — renderer-en kjører nå som Electron-versjonen
+		isElectron: true,
+		platform: 'darwin',
 
 		// ---- stille no-ops (startveiene; fase 3 implementerer for alvor) ----
 		setNativeTheme: stille,
@@ -83,7 +97,7 @@ export function installerTauriBridge() {
 		'vedleggLeggDialog', 'vedleggLeggKopi', 'vedleggFlyttTmp', 'vedleggFfmpegFinnes', 'vedleggFfmpegKonverter',
 		'vedleggPoster', 'vedleggKopiTilTmp', 'vedleggManglende', 'filFlytt', 'vedleggLes', 'vedleggApne',
 		'vedleggSofficePdf', 'vedleggSlett',
-		'listTemplates', 'konverterMal', 'konverterMalSti', 'readTemplate', 'writeTemplate', 'deleteTemplateFile',
+		'konverterMal', 'konverterMalSti',
 		'forbVelgMappe', 'forbMappe', 'forbLesFil', 'forbLagreFil', 'forbLagProsjekt', 'forbMigrer',
 		'devTilstand', 'devUtkast', 'diffAgenter', 'diffLes', 'devLesUtkast', 'slettUtkast', 'lagreUtkast',
 		'lagreDataJs', 'slettSeed'

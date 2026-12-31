@@ -653,7 +653,7 @@
 <div id="app" class:sidebar-skjult={app.sidebarSkjult} class:toc-skjult={app.tocSkjult} class:toc-aktiv={!!app.current || app.portalToc} class:mobil-eks-oversikt={mobil.er && app.mobilArk === 'eksoversikt'} class:mobil-eks-profil={mobil.er && app.mobilArk === 'eksprofil'}>
 	<button class="ikon-btn sidebar-toggle" onclick={veksleSidebar}
 		title={app.sidebarSkjult ? 'Vis sidemenyen' : 'Skjul sidemenyen'}>
-		{@html mdi(app.sidebarSkjult ? 'menu-open' : 'page-layout-sidebar-left', 18)}
+		{@html mdi(app.sidebarSkjult ? 'menu-open' : 'menu-close', 18)}
 	</button>
 	<Sidebar />
 	{#if !app.sidebarSkjult || !app.tocSkjult}
