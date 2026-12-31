@@ -61,7 +61,8 @@ pub fn run() {
             kommandoer::slett_til_papirkurv,
             kommandoer::vis_i_finder,
             kommandoer::plattform,
-            kommandoer::js_feil
+            kommandoer::js_feil,
+            kommandoer::app_info
         ])
         .run(tauri::generate_context!())
         .expect("feil under kjøring av Liturgi");

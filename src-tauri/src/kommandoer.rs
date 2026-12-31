@@ -292,3 +292,14 @@ pub fn js_feil(melding: String) -> Res {
     eprintln!("[liturgi-webview] {melding}");
     Ok(json!({"ok": true}))
 }
+
+/// app:info — versjon + byggnummer (samme form som Electron-handleren,
+/// uten ok-wrap: { versjon, bygg }). byggnr.txt skrives foreløpig bare av
+/// Electron-bygget; Tauri-bygg viser versjonsnummeret alene.
+#[tauri::command]
+pub fn app_info(app: tauri::AppHandle) -> Value {
+    json!({
+        "versjon": app.package_info().version.to_string(),
+        "bygg": ""
+    })
+}

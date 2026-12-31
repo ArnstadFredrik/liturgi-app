@@ -71,10 +71,29 @@ test('bro: installerer mot Tauri og mapper fase 1+2-kontrakten', async () => {
 	assert.deepEqual(kall.at(-1), ['vis_i_finder', { sti: '/z' }]);
 });
 
-test('bro: uimplementerte API-er kaster forståelig feil (ikke stille)', () => {
+test('bro: uimplementerte data-API-er gir {ok:false}, aldri synkront kast', async () => {
 	const l = window.liturgi;
-	// stubbene kaster SYNKRONT — dårligere å sjekke throws enn rejects
-	assert.throws(() => l.listTemplates(), /ikke implementert/);
-	assert.throws(() => l.salmeHent({}), /ikke implementert/);
-	assert.throws(() => l.devTilstand(), /ikke implementert/);
+	// (lært av blankt-vindu-feilen: synkront kast i stubber dreper moduler
+	// som kaller dem under oppstart — initTheme -> setNativeTheme)
+	const r1 = await l.listTemplates();
+	assert.equal(r1.ok, false);
+	assert.match(r1.error, /ikke implementert/);
+	const r2 = await l.salmeHent({});
+	assert.equal(r2.ok, false);
+	const r3 = await l.devTilstand();
+	assert.equal(r3.ok, false);
+});
+
+test('bro: stille API-er er no-ops med {ok:true} (startveiene)', async () => {
+	const l = window.liturgi;
+	assert.deepEqual(await l.setNativeTheme('light'), { ok: true });
+	assert.deepEqual(await l.setDirty(true), { ok: true });
+	assert.deepEqual(await l.visNatMeny([]), { ok: true });
+	assert.deepEqual(await l.notatKlar(), { ok: true });
+	// lyttere registrerer uten å kaste
+	assert.doesNotThrow(() => l.onOpenFile(() => {}));
+	assert.doesNotThrow(() => l.onSaveThenClose(() => {}));
+	assert.doesNotThrow(() => l.onMenyHandling(() => {}));
+	// drag-drop-stier deaktivert (null, ikke kast)
+	assert.equal(l.stiFraFil({}), null);
 });

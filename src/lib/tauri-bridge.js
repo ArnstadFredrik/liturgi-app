@@ -1,13 +1,21 @@
-/** Tauri-broen (fase 1): fyller `window.liturgi` mot Rust-kommandoer i
- *  `src-tauri/src/lib.rs` når appen kjører i Tauri (WKWebView/WebView2/
+/** Tauri-broen: fyller `window.liturgi` mot Rust-kommandoer i
+ *  `src-tauri/src/` når appen kjører i Tauri (WKWebView/WebView2/
  *  WebKitGTK). I Electron setter preload.cjs samme API; i ren web (Pages,
  *  sim) finnes verken — da er dette en no-op.
  *
- *  FASE 1-FLIPPEN: broen eksponerer IKKE `isElectron`-funksjonen ennå
- *  (`fileio.svelte.js` leser `!!window.liturgi?.isElectron` som gating for
- *  filsystemet). Før den er på plass med fil-API-ene + dbGet/dbSet +
- *  dialogene, kjører Tauri-shell-en som web-utgaven (localStorage) — det er
- *  den trygge scaffold-tilstanden. Se docs/tauri-api-matrise.md.
+ *  FASE 1-FLIPPEN: broen eksponerer IKKE `isElectron`-gatingen ennå
+ *  (`fileio.svelte.js` leser `!!window.liturgi?.isElectron`). Før den er
+ *  på plass med fil-API-ene + dbGet/dbSet + dialogene + tpl:*, kjører
+ *  Tauri-shell-en som web-utgaven (localStorage) — trygg scaffold-tilstand.
+ *  Se docs/tauri-api-matrise.md.
+ *
+ *  Stub-kontrakt (lært 31.12, blankt-vindu-feilen): et synkront kast i en
+ *  stub dreper moduler som kaller API-et under oppstart (initTheme ->
+ *  setNativeTheme ga uhandtert avvisning og stille død rendering). Derfor:
+ *   - "stille" API-er (fire-og-glem: tema/tilstand/meny/notat) = { ok:true }
+ *   - lytter-API-er (on*) registrerer callback-en, men fyres aldri ennå
+ *   - data-stubbene (salme/vedlegg/maler/dev/forb/bib) returnerer asynkront
+ *     { ok:false, error } — renderer-guards (r?.ok) fanger det
  */
 import { invoke } from '@tauri-apps/api/core';
 
@@ -16,10 +24,16 @@ export function installerTauriBridge() {
 	if (window.liturgi) return;
 
 	const ja = (cmd, args = {}) => invoke(cmd, args);
+	const stille = () => ({ ok: true });
+	const ukjent = (navn) => async () => ({
+		ok: false,
+		error: `Tauri-broen: ${navn} er ikke implementert ennå (se docs/tauri-api-matrise.md)`
+	});
+	const lytter = () => () => {}; // registreres, fyres aldri før fase 3+
 
 	window.liturgi = {
-		// ---- Fase 1+2: fil-fundament + db/nylig (kommandoer i lib.rs,
-		//      samme {ok,...}-former som Electron-IPC-handlerne) ----
+		// ---- Fase 1+2: fil-fundament + db/nylig (samme {ok,...}-former
+		//      som Electron-IPC-handlerne) ----
 		saveFile: (payload) => ja('lagre_fil', { payload }),
 		openFile: () => ja('aapne_fil'),
 		readService: (p) => ja('svc_les', { sti: p }),
@@ -34,25 +48,45 @@ export function installerTauriBridge() {
 		lagrePdf: (base64, filnavn, sti) => ja('lagre_pdf', { base64Data: base64, filnavn, sti }),
 		apneMappe: (p) => ja('vis_i_finder', { sti: p }),
 
-		// ---- Fase 2+: stubb — kall gir forståelig feil i stedet for stille ----
-		// Alle som ikke er implementert enda kaller _ikkePaa: UI-et som bruker
-		// dem bør heller ikke åpne i Tauri-shell-en ennå.
-		_ikkePaa: (navn) => {
-			throw new Error(`Tauri-broen: ${navn} er ikke implementert ennå (se docs/tauri-api-matrise.md)`);
-		}
+		// ---- versjonsinfo (samme form som app:info-handleren, uten ok-wrap) ----
+		appInfo: () => ja('app_info'),
+
+		// ---- stille no-ops (startveiene; fase 3 implementerer for alvor) ----
+		setNativeTheme: stille,
+		setDirty: stille,
+		sendMenyTilstand: stille,
+		forceClose: stille,
+		visNatMeny: stille,
+		notatKlar: stille,
+		notatSend: stille,
+		notatTil: stille,
+		notatAapne: stille,
+
+		// ---- lyttere: registreres, fyres aldri før fase 3+ ----
+		onOpenFile: lytter,
+		onSaveThenClose: lytter,
+		onMenyHandling: lytter,
+		onNotatInnhold: lytter,
+		onNotatOppdater: lytter,
+		onSalmeKoFlushet: lytter,
+		onVedleggKopiStatus: lytter,
+
+		// ---- drag-and-drop-stier (webUtils) — deaktivert til videre ----
+		stiFraFil: () => null
 	};
-	// Uteatte 78 funksjoner eksponeres som stub som kaster _ikkePaa
+
+	// Uteatte data-API-er -> { ok:false, error } (renderer-guards fanger)
 	const ute = [
-		'onOpenFile', 'stiFraFil',
 		'bibSync', 'bibCounts', 'bibUserList', 'bibUserAdd', 'bibUserUpdate', 'bibUserDelete', 'bibSearch',
-		'visNatMeny', 'setDirty', 'onSaveThenClose', 'forceClose', 'appInfo', 'setNativeTheme', 'onMenyHandling', 'sendMenyTilstand',
-		'notatAapne', 'notatSend', 'notatTil', 'onNotatInnhold', 'onNotatOppdater', 'notatKlar',
-		'salmeLagreLogin', 'salmeStatus', 'salmeLoggUt', 'salmeHent', 'salmeTestLogin', 'salmeHentFlere', 'salmeFlushKo', 'salmeKoStatus', 'onSalmeKoFlushet',
-		'vedleggLeggDialog', 'vedleggLeggKopi', 'vedleggFlyttTmp', 'vedleggFfmpegFinnes', 'vedleggFfmpegKonverter', 'vedleggPoster',
-		'vedleggKopiTilTmp', 'vedleggManglende', 'filFlytt', 'onVedleggKopiStatus', 'vedleggLes', 'vedleggApne', 'vedleggSlett',
+		'salmeLagreLogin', 'salmeStatus', 'salmeLoggUt', 'salmeHent', 'salmeTestLogin', 'salmeHentFlere',
+		'salmeFlushKo', 'salmeKoStatus',
+		'vedleggLeggDialog', 'vedleggLeggKopi', 'vedleggFlyttTmp', 'vedleggFfmpegFinnes', 'vedleggFfmpegKonverter',
+		'vedleggPoster', 'vedleggKopiTilTmp', 'vedleggManglende', 'filFlytt', 'vedleggLes', 'vedleggApne',
+		'vedleggSofficePdf', 'vedleggSlett',
 		'listTemplates', 'konverterMal', 'konverterMalSti', 'readTemplate', 'writeTemplate', 'deleteTemplateFile',
 		'forbVelgMappe', 'forbMappe', 'forbLesFil', 'forbLagreFil', 'forbLagProsjekt', 'forbMigrer',
-		'devTilstand', 'devUtkast', 'diffAgenter', 'diffLes', 'devLesUtkast', 'slettUtkast', 'lagreUtkast', 'lagreDataJs', 'slettSeed'
+		'devTilstand', 'devUtkast', 'diffAgenter', 'diffLes', 'devLesUtkast', 'slettUtkast', 'lagreUtkast',
+		'lagreDataJs', 'slettSeed'
 	];
-	for (const navn of ute) window.liturgi[navn] = () => window.liturgi._ikkePaa(navn);
+	for (const navn of ute) window.liturgi[navn] = ukjent(navn);
 }
