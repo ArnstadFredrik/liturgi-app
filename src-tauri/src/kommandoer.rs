@@ -282,3 +282,13 @@ pub fn vis_i_finder(_app: tauri::AppHandle, sti: String) -> Result<(), String> {
 pub fn plattform() -> String {
     std::env::consts::OS.to_string()
 }
+
+// ---------- diagnostikk: webview-feiler pipet til terminalen ----------
+
+/// JS-feil fra webview (console.error/window.onerror/unhandledrejection)
+/// — skrives til stderr slik at `npm run tauri:dev` viser dem.
+#[tauri::command]
+pub fn js_feil(melding: String) -> Res {
+    eprintln!("[liturgi-webview] {melding}");
+    Ok(json!({"ok": true}))
+}

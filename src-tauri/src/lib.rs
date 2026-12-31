@@ -15,6 +15,33 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        // Pipe webview-feiler til terminalen: konsollen er ufiltrert på
+        // WKWebView, så renderer-feiler ved oppstart feiler ellers stille
+        // (blankt vindu). Se kommandoer::js_feil.
+        .on_page_load(|webview, payload| {
+            if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+                let _ = webview.eval(
+                    r#"
+                    (function () {
+                        var send = function (t, m) {
+                            try { window.__TAURI_INTERNALS__.invoke('js_feil', { melding: t + ': ' + m }); } catch (e) {}
+                        };
+                        window.addEventListener('error', function (e) {
+                            send('feil', (e.message || '') + ' @ ' + (e.filename || '') + ':' + (e.lineno || ''));
+                        });
+                        window.addEventListener('unhandledrejection', function (e) {
+                            send('avvis', (e.reason && (e.reason.stack || e.reason.message)) || String(e.reason));
+                        });
+                        var oe = console.error;
+                        console.error = function () {
+                            send('console.error', Array.prototype.map.call(arguments, String).join(' '));
+                            oe.apply(console, arguments);
+                        };
+                    })();
+                    "#,
+                );
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             kommandoer::svc_les,
             kommandoer::svc_skriv,
@@ -33,7 +60,8 @@ pub fn run() {
             kommandoer::finnes,
             kommandoer::slett_til_papirkurv,
             kommandoer::vis_i_finder,
-            kommandoer::plattform
+            kommandoer::plattform,
+            kommandoer::js_feil
         ])
         .run(tauri::generate_context!())
         .expect("feil under kjøring av Liturgi");
