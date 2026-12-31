@@ -29,9 +29,14 @@ fn ok_feil(e: impl std::fmt::Display) -> Value {
     json!({"ok": false, "error": format!("{e}")})
 }
 
+/// Dokumentmappen (dirs::document_dir() er Option — pakkes til feil).
+fn dokument_mappe() -> Result<PathBuf, String> {
+    dirs::document_dir().ok_or_else(|| "fant ikke Documents-mappen".to_string())
+}
+
 /// Gudstjenestemappen: ~/Documents/Liturgi (som servicesDir() i main.cjs).
 fn services_dir() -> Result<PathBuf, String> {
-    let doc = dirs::document_dir().map_err(feil)?;
+    let doc = dokument_mappe()?;
     let m = doc.join("Liturgi");
     let _ = fs::create_dir_all(&m);
     Ok(m)
@@ -128,7 +133,7 @@ pub async fn lagre_fil(app: tauri::AppHandle, payload: Value) -> Res {
             .add_filter("Liturgi-filer", &["liturgi", "limal"])
             .add_filter("JSON", &["json"]);
     }
-    let dok = dirs::document_dir().map_err(feil)?;
+    let dok = dokument_mappe()?;
     dialog = dialog.set_file_name(&dok.join(&default_name).to_string_lossy());
     dialog.save_file(move |sti| {
         let _ = sender.send(sti.map(|s| s.to_string()));
@@ -144,7 +149,7 @@ pub async fn lagre_fil(app: tauri::AppHandle, payload: Value) -> Res {
 pub async fn aapne_fil(app: tauri::AppHandle) -> Res {
     use tauri_plugin_dialog::DialogExt;
     let (sender, mottaker) = std::sync::mpsc::channel();
-    let dok = dirs::document_dir().map_err(feil)?;
+    let dok = dokument_mappe()?;
     app.dialog()
         .file()
         .set_title("Åpne liturgi")
@@ -168,7 +173,7 @@ pub fn lagre_pdf(base64_data: String, filnavn: String, sti: Option<String>) -> R
             .parent()
             .map(|p| p.to_path_buf())
             .unwrap_or_else(|| PathBuf::from(&s)),
-        None => dirs::document_dir().map_err(feil)?.join("Liturgi"),
+        None => dokument_mappe()?.join("Liturgi"),
     };
     fs::create_dir_all(&dir).map_err(feil)?;
     let m = dir.join(&filnavn);
