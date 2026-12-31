@@ -1999,6 +1999,11 @@ html.tauri #sidebar {
 html.tauri .sidebar-toggle { top: 5px; left: 84px; }
 html.tauri #toc-side { background: var(--panel); border-left: none; padding-top: 44px; }
 html.tauri .toc-toggle { top: 5px; right: 12px; }
+/* Tauri (WKWebView): height:100%-kjeden løses ikke som i Chromium (#main
+   har bare flex-høyde) — bibliotek-kolonnene får da uendelig høyde og
+   bunnen er uscrollbar. Flex hele veien i stedet (Electron upåvirket). */
+html.tauri #app:has(#biblio-kolonner) #main { overflow: hidden; display: flex; flex-direction: column; }
+html.tauri #biblio-side:has(#biblio-kolonner) { height: auto; flex: 1; min-height: 0; }
 /* dra-strip: data-tauri-drag-region er markupelement (WKWebView har ikke
    -webkit-app-region); usynelig og inaktiv i web/Electron */
 .tauri-dra { display: none; }
