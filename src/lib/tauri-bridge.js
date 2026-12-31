@@ -18,6 +18,7 @@
  *     { ok:false, error } — renderer-guards (r?.ok) fanger det
  */
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 
 export function installerTauriBridge() {
 	if (typeof window === 'undefined' || !window.__TAURI_INTERNALS__) return;
@@ -74,21 +75,22 @@ export function installerTauriBridge() {
 		isElectron: true,
 		platform: 'darwin',
 
-		// ---- stille no-ops (startveiene; fase 3 implementerer for alvor) ----
-		setNativeTheme: stille,
-		setDirty: stille,
-		sendMenyTilstand: stille,
-		forceClose: stille,
-		visNatMeny: stille,
+		// ---- fase 3: menylinje + quit-flow + tema ----
+		setNativeTheme: (t) => ja('sett_tema', { t }),
+		setDirty: (v) => ja('sett_dirty', { v }),
+		sendMenyTilstand: (st) => ja('meny_tilstand', { st }),
+		forceClose: () => ja('force_close'),
+		visNatMeny: (punkter) => ja('vis_nat_meny', { punkter }),
 		notatKlar: stille,
 		notatSend: stille,
 		notatTil: stille,
 		notatAapne: stille,
 
-		// ---- lyttere: registreres, fyres aldri før fase 3+ ----
-		onOpenFile: lytter,
-		onSaveThenClose: lytter,
-		onMenyHandling: lytter,
+		// ---- lyttere: Tauri-events (meny:handling / app:save-then-close);
+		//      notat-/salme-/vedlegg-events kommer i fase 4 ----
+		onOpenFile: (cb) => { listen('liturgi:open-path', (e) => cb(e.payload)); },
+		onSaveThenClose: (cb) => { listen('app:save-then-close', () => cb()); },
+		onMenyHandling: (cb) => { listen('meny:handling', (e) => cb(e.payload)); },
 		onNotatInnhold: lytter,
 		onNotatOppdater: lytter,
 		onSalmeKoFlushet: lytter,

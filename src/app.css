@@ -1990,8 +1990,11 @@ html.electron #sidebar::before {
 html.electron .sidebar-toggle { top: 5px; left: 84px; }
 
 /* ---------- Tauri (WKWebView): overlay-tittel som Electron ---------- */
+html.tauri, html.tauri body { background: transparent; }
+html.tauri #main { background: var(--bg); }
 html.tauri #sidebar {
-	background: var(--panel);
+	/* varm tint over vibrancy-materialet (som html.electron) */
+	background: color-mix(in srgb, var(--panel) 78%, transparent);
 	border-right: none;
 	position: relative;
 	padding-top: 46px; /* plass til trafikklysene */

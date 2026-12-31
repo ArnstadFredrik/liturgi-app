@@ -6,7 +6,10 @@ import assert from 'node:assert/strict';
 const kall = [];
 globalThis.window = globalThis;
 globalThis.__TAURI_INTERNALS__ = {
+	// listen() (plugin:event|listen) krever transformCallback i mocken
+	transformCallback: (cb) => cb,
 	invoke: async (cmd, args) => {
+		if (cmd === 'plugin:event|listen') return 1;
 		kall.push([cmd, args]);
 		// responsnøkkel-kontrakten (renderer leser r.rows/r.list):
 		if (cmd === 'bib_user_list' || cmd === 'bib_search') return { ok: true, rows: [] };

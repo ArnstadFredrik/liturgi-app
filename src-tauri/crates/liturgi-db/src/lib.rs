@@ -264,15 +264,23 @@ mod tester {
     fn bib_sync_dedupe_counts_sig_search() {
         let _ls = TESTLS.lock().unwrap_or_else(|e| e.into_inner());
         frisk_db("bib");
-        let e1 = serde_json::json!({"ledd": "Sanctus", "tekst": "Helig, helig", "seksjon": "Liturgi"});
+        let e1 =
+            serde_json::json!({"ledd": "Sanctus", "tekst": "Helig, helig", "seksjon": "Liturgi"});
         let e2 = serde_json::json!({"ledd": "Sanctus", "tekst": "Alternativ tekst", "seksjon": "Liturgi"});
         let e3 = serde_json::json!({"ledd": "Sanctus", "tekst": "Tredje", "seksjon": "Liturgi"});
         bib_sync("K", &[e1, e2, e3]).unwrap();
         // dedupe: alt_label -> '', 'Alternativ 2', 'Alternativ 3'
         let alle = bib_search("", 100).unwrap();
         assert_eq!(alle.len(), 3);
-        let labels: Vec<&str> = alle.iter().map(|r| r["alt_label"].as_str().unwrap()).collect();
-        assert!(labels.contains(&"") && labels.contains(&"Alternativ 2") && labels.contains(&"Alternativ 3"));
+        let labels: Vec<&str> = alle
+            .iter()
+            .map(|r| r["alt_label"].as_str().unwrap())
+            .collect();
+        assert!(
+            labels.contains(&"")
+                && labels.contains(&"Alternativ 2")
+                && labels.contains(&"Alternativ 3")
+        );
         // counts + sig (n per kilde)
         let counts = bib_counts().unwrap();
         assert_eq!(counts, vec![("K".to_string(), 3)]);
@@ -282,15 +290,23 @@ mod tester {
         // samme innhold = samme hash (deterministisk)
         assert_eq!(bib_sig().unwrap()[0].2, sig[0].2);
         // endret tekst -> endret hash (innhold fanges, ikke bare antall)
-        bib_sync("K", &[serde_json::json!({"ledd": "Sanctus", "tekst": "ENDRET"})]).unwrap();
+        bib_sync(
+            "K",
+            &[serde_json::json!({"ledd": "Sanctus", "tekst": "ENDRET"})],
+        )
+        .unwrap();
         assert_ne!(bib_sig().unwrap()[0].2, sig[0].2);
         // sync erstatter kildeens rader (ikke dupliserer)
         assert_eq!(bib_counts().unwrap()[0].1, 1);
         // fuzzy-sk: ordrekkeflige ord + prefiks
-        bib_sync("K", &[
-            serde_json::json!({"ledd": "Hellig sanctus", "tekst": "Helig", "seksjon": "Messe"}),
-            serde_json::json!({"ledd": "Innledning", "tekst": "Noe annet", "seksjon": "Messe"})
-        ]).unwrap();
+        bib_sync(
+            "K",
+            &[
+                serde_json::json!({"ledd": "Hellig sanctus", "tekst": "Helig", "seksjon": "Messe"}),
+                serde_json::json!({"ledd": "Innledning", "tekst": "Noe annet", "seksjon": "Messe"}),
+            ],
+        )
+        .unwrap();
         let treff = bib_search("hellig sanct", 100).unwrap();
         assert_eq!(treff.len(), 1);
         assert_eq!(treff[0]["ledd"], "Hellig sanctus");
@@ -310,7 +326,10 @@ mod tester {
         bib_sync("K", &[serde_json::json!({"ledd": "Ringene", "tekst": "Bibliotek-ringe-tekst", "seksjon": "Vigsel"})]).unwrap();
         let treff = bib_search("ringene", 100).unwrap();
         assert!(treff.len() >= 2);
-        assert_eq!(treff[0]["kilde"].as_str().unwrap().starts_with("Mine ledd"), true);
+        assert_eq!(
+            treff[0]["kilde"].as_str().unwrap().starts_with("Mine ledd"),
+            true
+        );
         bib_user_delete(id).unwrap();
         assert_eq!(bib_user_list().unwrap().len(), 0);
     }
@@ -393,7 +412,9 @@ pub fn bib_sig() -> Result<Vec<(String, i64, u32)>, String> {
         let mut indeks: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
         for rad in rader {
             let (kilde, seksjon, ledd, ledd_id, alt, tekst, intro, avsl) = rad?;
-            let s = format!("{seksjon}\u{1}{ledd}\u{1}{ledd_id}\u{1}{alt}\u{1}{tekst}\u{1}{intro}\u{1}{avsl}");
+            let s = format!(
+                "{seksjon}\u{1}{ledd}\u{1}{ledd_id}\u{1}{alt}\u{1}{tekst}\u{1}{intro}\u{1}{avsl}"
+            );
             let h = js_hash(&s);
             let e = indeks.entry(kilde.clone()).or_insert_with(|| {
                 sig.push((kilde.clone(), 0, 0));
@@ -411,7 +432,7 @@ pub fn bib_sig() -> Result<Vec<(String, i64, u32)>, String> {
 pub fn bib_sync(kilde: &str, entries: &[Value]) -> Result<(), String> {
     with_conn(|c| {
         let tx = c.unchecked_transaction()?;
-tx.execute("DELETE FROM bibliotek WHERE kilde = ?1", [kilde])?;
+        tx.execute("DELETE FROM bibliotek WHERE kilde = ?1", [kilde])?;
         let mut sett: std::collections::HashSet<String> = std::collections::HashSet::new();
         {
             let mut ins = tx
@@ -420,17 +441,32 @@ tx.execute("DELETE FROM bibliotek WHERE kilde = ?1", [kilde])?;
                      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
                 )?;
             for e in entries {
-                let ledd = e.get("ledd").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let ledd = e
+                    .get("ledd")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
                 let base = e
                     .get("alt_label")
                     .and_then(|v| v.as_str())
                     .unwrap_or("")
                     .to_string();
                 let mut l = base.clone();
-                let mut n = if sett.contains(&format!("{ledd}|{l}")) { 1 } else { 0 };
+                let mut n = if sett.contains(&format!("{ledd}|{l}")) {
+                    1
+                } else {
+                    0
+                };
                 while sett.contains(&format!("{ledd}|{l}")) {
                     n += 1;
-                    l = format!("{} {n}", if base.is_empty() { "Alternativ" } else { base.as_str() });
+                    l = format!(
+                        "{} {n}",
+                        if base.is_empty() {
+                            "Alternativ"
+                        } else {
+                            base.as_str()
+                        }
+                    );
                 }
                 sett.insert(format!("{ledd}|{l}"));
                 let seksjon = e.get("seksjon").and_then(|v| v.as_str()).unwrap_or("");
@@ -438,7 +474,9 @@ tx.execute("DELETE FROM bibliotek WHERE kilde = ?1", [kilde])?;
                 let tekst = e.get("tekst").and_then(|v| v.as_str()).unwrap_or("");
                 let intro = e.get("intro_tekst").and_then(|v| v.as_str()).unwrap_or("");
                 let avsl = e.get("avsl_tekst").and_then(|v| v.as_str()).unwrap_or("");
-ins.execute(rusqlite::params![kilde, seksjon, ledd, ledd_id, l, tekst, intro, avsl])?;
+                ins.execute(rusqlite::params![
+                    kilde, seksjon, ledd, ledd_id, l, tekst, intro, avsl
+                ])?;
             }
         }
         tx.commit().map(|_| ())
@@ -494,7 +532,10 @@ pub fn bib_user_update(id: i64, r: &Value) -> Result<(), String> {
 }
 
 pub fn bib_user_delete(id: i64) -> Result<(), String> {
-    with_conn(|c| c.execute("DELETE FROM bibliotek_bruker WHERE id = ?1", [id]).map(|_| ()))
+    with_conn(|c| {
+        c.execute("DELETE FROM bibliotek_bruker WHERE id = ?1", [id])
+            .map(|_| ())
+    })
 }
 
 /// millis-siden-epoch -> ISO-8601 UTC (uten eksterne crates).
@@ -553,7 +594,8 @@ pub fn bib_search(q: &str, limit: usize) -> Result<Vec<Value>, String> {
             alle.extend(rader.filter_map(|r| r.ok()));
         }
         {
-            let mut stmt = c.prepare("SELECT mappe, ledd, alt_label, tekst, tags FROM bibliotek_bruker")?;
+            let mut stmt =
+                c.prepare("SELECT mappe, ledd, alt_label, tekst, tags FROM bibliotek_bruker")?;
             let rader = stmt.query_map([], |r| {
                 let mappe = r.get::<_, String>(0)?;
                 let ledd = r.get::<_, String>(1)?;
@@ -577,8 +619,12 @@ pub fn bib_search(q: &str, limit: usize) -> Result<Vec<Value>, String> {
             .collect();
         if ord.is_empty() {
             alle.sort_by(|a, b| {
-                fold(a["seksjon"].as_str().unwrap_or("")).cmp(&fold(b["seksjon"].as_str().unwrap_or("")))
-                    .then_with(|| fold(a["ledd"].as_str().unwrap_or("")).cmp(&fold(b["ledd"].as_str().unwrap_or(""))))
+                fold(a["seksjon"].as_str().unwrap_or(""))
+                    .cmp(&fold(b["seksjon"].as_str().unwrap_or("")))
+                    .then_with(|| {
+                        fold(a["ledd"].as_str().unwrap_or(""))
+                            .cmp(&fold(b["ledd"].as_str().unwrap_or("")))
+                    })
             });
             alle.truncate(limit);
             return Ok(alle);
@@ -608,9 +654,18 @@ pub fn bib_search(q: &str, limit: usize) -> Result<Vec<Value>, String> {
         scored.sort_by(|a, b| {
             b.0.partial_cmp(&a.0)
                 .unwrap_or(std::cmp::Ordering::Equal)
-                .then_with(|| fold(a.1["seksjon"].as_str().unwrap_or("")).cmp(&fold(b.1["seksjon"].as_str().unwrap_or(""))))
-                .then_with(|| fold(a.1["ledd"].as_str().unwrap_or("")).cmp(&fold(b.1["ledd"].as_str().unwrap_or(""))))
-                .then_with(|| fold(a.1["alt_label"].as_str().unwrap_or("")).cmp(&fold(b.1["alt_label"].as_str().unwrap_or(""))))
+                .then_with(|| {
+                    fold(a.1["seksjon"].as_str().unwrap_or(""))
+                        .cmp(&fold(b.1["seksjon"].as_str().unwrap_or("")))
+                })
+                .then_with(|| {
+                    fold(a.1["ledd"].as_str().unwrap_or(""))
+                        .cmp(&fold(b.1["ledd"].as_str().unwrap_or("")))
+                })
+                .then_with(|| {
+                    fold(a.1["alt_label"].as_str().unwrap_or(""))
+                        .cmp(&fold(b.1["alt_label"].as_str().unwrap_or("")))
+                })
         });
         scored.truncate(limit);
         Ok(scored.into_iter().map(|(_, r)| r).collect())

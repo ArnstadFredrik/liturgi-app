@@ -510,3 +510,96 @@ pub fn bib_search(q: String) -> Res {
         Err(e) => Ok(ok_feil(e)),
     }
 }
+
+// ---------- meny + vindusliv (fase 3) ----------
+
+/// Tilstand for quit-flow og meny (delt via app-state).
+pub struct VinduTilstand {
+    pub dirty: std::sync::atomic::AtomicBool,
+    pub force_lukk: std::sync::atomic::AtomicBool,
+    pub sist_meny_json: std::sync::Mutex<String>,
+}
+
+/// app:dirty — renderer melder ulagrede endringer (quit-flow-gaten).
+#[tauri::command]
+pub fn sett_dirty(tilstand: tauri::State<VinduTilstand>, v: bool) -> Res {
+    tilstand.dirty.store(v, std::sync::atomic::Ordering::SeqCst);
+    Ok(json!({"ok": true}))
+}
+
+/// app:meny-tilstand — bygg menylinjen p\u00e5 nytt fra tilstanden
+/// (dedupe: identisk JSON = ingen rebuild, som Electron).
+#[tauri::command]
+pub fn meny_tilstand(
+    app: tauri::AppHandle,
+    tilstand: tauri::State<VinduTilstand>,
+    st: serde_json::Value,
+) -> Res {
+    let json = serde_json::to_string(&st).unwrap_or_default();
+    let mut sist = tilstand.sist_meny_json.lock().map_err(feil)?;
+    if *sist == json {
+        return Ok(json!({"ok": true}));
+    }
+    *sist = json;
+    drop(sist);
+    let meny = crate::meny::bygg_meny(&app, &st).map_err(feil)?;
+    app.set_menu(meny).map_err(feil)?;
+    Ok(json!({"ok": true}))
+}
+
+/// app:force-close — renderer har lagret og ber om avslutning.
+#[tauri::command]
+pub fn force_close(app: tauri::AppHandle, tilstand: tauri::State<VinduTilstand>) -> Res {
+    tilstand
+        .force_lukk
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    if let Some(win) = app.get_webview_window("main") {
+        let _ = win.close();
+    }
+    Ok(json!({"ok": true}))
+}
+
+/// tema:naativ — synk macOS-utseendet med appens tema.
+#[tauri::command]
+pub fn sett_tema(app: tauri::AppHandle, t: String) -> Res {
+    if let Some(win) = app.get_webview_window("main") {
+        let tema = if t == "dark" {
+            tauri::Theme::Dark
+        } else {
+            tauri::Theme::Light
+        };
+        let _ = win.set_theme(Some(tema));
+    }
+    Ok(json!({"ok": true}))
+}
+
+/// ctx:nativ — nativ kontekstmeny av punktene [{id,label,enabled}]/'sep';
+/// klikk sendes tilbake som meny:handling (samme rute som menylinjen).
+#[tauri::command]
+pub fn vis_nat_meny(app: tauri::AppHandle, punkter: Vec<serde_json::Value>) -> Res {
+    let meny = tauri::menu::Menu::new(&app).map_err(feil)?;
+    for p in &punkter {
+        if p.as_str() == Some("sep") {
+            meny.append(&PredefinedMenuItem::separator(&app).map_err(feil)?)
+                .map_err(feil)?;
+            continue;
+        }
+        let id = p
+            .get("id")
+            .and_then(|v| v.as_str())
+            .unwrap_or_default()
+            .to_string();
+        let label = p
+            .get("label")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string();
+        let enabled = p.get("enabled").and_then(|v| v.as_bool()).unwrap_or(true);
+        meny.append(&MenuItem::with_id(&app, id, label, enabled, None::<&str>).map_err(feil)?)
+            .map_err(feil)?;
+    }
+    if let Some(win) = app.get_webview_window("main") {
+        meny.popup(win).map_err(feil)?;
+    }
+    Ok(json!({"ok": true}))
+}

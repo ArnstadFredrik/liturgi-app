@@ -10,6 +10,11 @@
 //! (settings/recent/bibliotek) bor i `crates/liturgi-db` og er
 //! cargo-testet uavhengig av tauri.
 mod kommandoer;
+mod meny;
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
+use tauri::Emitter;
 
 pub fn run() {
     tauri::Builder::default()
@@ -40,6 +45,43 @@ pub fn run() {
                     })();
                     "#,
                 );
+            }
+        })
+        .manage(kommandoer::VinduTilstand {
+            dirty: AtomicBool::new(false),
+            force_lukk: AtomicBool::new(false),
+            sist_meny_json: Mutex::new(String::new()),
+        })
+        .setup(|app| {
+            // macOS: vibrancy bak webviewen (som Electron-vibrancy)
+            #[cfg(target_os = "macos")]
+            {
+                if let Some(win) = app.get_webview_window("main") {
+                    let _ = window_vibrancy::apply_vibrancy(
+                        &win,
+                        window_vibrancy::NSVisualEffectMaterial::Sidebar,
+                        None,
+                        None,
+                    );
+                }
+            }
+            Ok(())
+        })
+        .on_menu_event(|app, hendelse| {
+            // menyklikk -> rendererens kjorMenyId (samme rute som Electron)
+            let _ = app.emit("meny:handling", hendelse.id().0.clone());
+        })
+        .on_window_event(|win, hendelse| {
+            // quit-flowen: CloseRequested med ulagrede endringer -> be renderer
+            // lagre (app:save-then-close); renderer kaller force_close etterpå
+            if let tauri::WindowEvent::CloseRequested { api, .. } = hendelse {
+                let tilstand = win.app_handle().state::<kommandoer::VinduTilstand>();
+                let force = tilstand.force_lukk.load(Ordering::SeqCst);
+                let dirty = tilstand.dirty.load(Ordering::SeqCst);
+                if !force && dirty {
+                    api.prevent_close();
+                    let _ = win.app_handle().emit("app:save-then-close", ());
+                }
             }
         })
         .invoke_handler(tauri::generate_handler![
