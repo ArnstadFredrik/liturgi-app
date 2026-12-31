@@ -134,7 +134,7 @@ pub async fn lagre_fil(app: tauri::AppHandle, payload: Value) -> Res {
             .add_filter("JSON", &["json"]);
     }
     let dok = dokument_mappe()?;
-    dialog = dialog.set_file_name(&dok.join(&default_name).to_string_lossy());
+    dialog = dialog.set_file_name(dok.join(&default_name).to_string_lossy().into_owned());
     dialog.save_file(move |sti| {
         let _ = sender.send(sti.map(|s| s.to_string()));
     });
@@ -154,7 +154,7 @@ pub async fn aapne_fil(app: tauri::AppHandle) -> Res {
         .file()
         .set_title("Åpne liturgi")
         .add_filter("Liturgi-filer", &["liturgi", "limal", "json"])
-        .set_file_name(&dok.to_string_lossy())
+        .set_file_name(dok.to_string_lossy().into_owned())
         .pick_file(move |sti| {
             let _ = sender.send(sti.map(|s| s.to_string()));
         });
