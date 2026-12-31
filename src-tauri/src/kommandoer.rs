@@ -432,3 +432,77 @@ pub fn tpl_slett(sti: String) -> Res {
         Err(e) => Ok(ok_feil(e)),
     }
 }
+
+// ---------- bibliotek (bib:* — liturgi-db, cargo-testet) ----------
+
+/// bib:sync
+#[tauri::command]
+pub fn bib_sync(kilde: String, entries: Vec<serde_json::Value>) -> Res {
+    match liturgi_db::bib_sync(&kilde, &entries) {
+        Ok(()) => Ok(json!({"ok": true})),
+        Err(e) => Ok(ok_feil(e)),
+    }
+}
+
+/// bib:counts — counts + sig i én (som Electron-handleren).
+#[tauri::command]
+pub fn bib_counts() -> Res {
+    match (liturgi_db::bib_counts(), liturgi_db::bib_sig()) {
+        (Ok(c), Ok(sig)) => {
+            let counts = json!(c.iter()
+                .map(|(k, n)| (k.clone(), json!(n)))
+                .collect::<serde_json::Map<String, Value>>());
+            let mut sigm = serde_json::Map::new();
+            for (k, n, h) in sig {
+                sigm.insert(k, json!({"n": n, "hash": h}));
+            }
+            Ok(ok_map(json!({"counts": counts, "sig": Value::Object(sigm)})))
+        }
+        (Err(e), _) | (_, Err(e)) => Ok(ok_feil(e)),
+    }
+}
+
+/// bib:user:list
+#[tauri::command]
+pub fn bib_user_list() -> Res {
+    match liturgi_db::bib_user_list() {
+        Ok(list) => Ok(ok_map(json!({"list": list}))),
+        Err(e) => Ok(ok_feil(e)),
+    }
+}
+
+/// bib:user:add — returnerer ny id (som db.cjs lastInsertRowid).
+#[tauri::command]
+pub fn bib_user_add(r: serde_json::Value) -> Res {
+    match liturgi_db::bib_user_add(&r) {
+        Ok(id) => Ok(ok_map(json!({"id": id}))),
+        Err(e) => Ok(ok_feil(e)),
+    }
+}
+
+/// bib:user:update
+#[tauri::command]
+pub fn bib_user_update(id: i64, r: serde_json::Value) -> Res {
+    match liturgi_db::bib_user_update(id, &r) {
+        Ok(()) => Ok(json!({"ok": true})),
+        Err(e) => Ok(ok_feil(e)),
+    }
+}
+
+/// bib:user:delete
+#[tauri::command]
+pub fn bib_user_delete(id: i64) -> Res {
+    match liturgi_db::bib_user_delete(id) {
+        Ok(()) => Ok(json!({"ok": true})),
+        Err(e) => Ok(ok_feil(e)),
+    }
+}
+
+/// bib:search
+#[tauri::command]
+pub fn bib_search(q: String) -> Res {
+    match liturgi_db::bib_search(&q, 500) {
+        Ok(list) => Ok(ok_map(json!({"list": list}))),
+        Err(e) => Ok(ok_feil(e)),
+    }
+}

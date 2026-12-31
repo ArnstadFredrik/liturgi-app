@@ -77,6 +77,22 @@ test('bro: installerer mot Tauri og mapper fase 1+2-kontrakten', async () => {
 
 	await l.apneMappe('/z');
 	assert.deepEqual(kall.at(-1), ['vis_i_finder', { sti: '/z' }]);
+
+	// bibliotek (bib:*): eksakte argumentformer mot kommandoer.rs
+	await l.bibSync('K', [{ ledd: 'x' }]);
+	assert.deepEqual(kall.at(-1), ['bib_sync', { kilde: 'K', entries: [{ ledd: 'x' }] }]);
+	await l.bibCounts();
+	assert.equal(kall.at(-1)[0], 'bib_counts');
+	await l.bibUserList();
+	assert.equal(kall.at(-1)[0], 'bib_user_list');
+	await l.bibUserAdd({ mappe: 'M' });
+	assert.deepEqual(kall.at(-1), ['bib_user_add', { r: { mappe: 'M' } }]);
+	await l.bibUserUpdate(7, { tekst: 't' });
+	assert.deepEqual(kall.at(-1), ['bib_user_update', { id: 7, r: { tekst: 't' } }]);
+	await l.bibUserDelete(7);
+	assert.deepEqual(kall.at(-1), ['bib_user_delete', { id: 7 }]);
+	await l.bibSearch('sanct');
+	assert.deepEqual(kall.at(-1), ['bib_search', { q: 'sanct' }]);
 });
 
 test('bro: uimplementerte data-API-er gir {ok:false}, aldri synkront kast', async () => {

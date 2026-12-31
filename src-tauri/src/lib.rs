@@ -66,7 +66,14 @@ pub fn run() {
             kommandoer::tpl_list,
             kommandoer::tpl_les,
             kommandoer::tpl_skriv,
-            kommandoer::tpl_slett
+            kommandoer::tpl_slett,
+            kommandoer::bib_sync,
+            kommandoer::bib_counts,
+            kommandoer::bib_user_list,
+            kommandoer::bib_user_add,
+            kommandoer::bib_user_update,
+            kommandoer::bib_user_delete,
+            kommandoer::bib_search
         ])
         .run(tauri::generate_context!())
         .expect("feil under kjøring av Liturgi");

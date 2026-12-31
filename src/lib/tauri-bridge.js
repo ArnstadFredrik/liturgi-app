@@ -53,6 +53,15 @@ export function installerTauriBridge() {
 
 		// ---- maler (tpl:* — seeding/integritetssjekk skjer i renderer) ----
 		listTemplates: () => ja('tpl_list'),
+
+		// ---- bibliotek (bib:* — liturgi-db, cargo-testet) ----
+		bibSync: (source, entries) => ja('bib_sync', { kilde: source, entries }),
+		bibCounts: () => ja('bib_counts'),
+		bibUserList: () => ja('bib_user_list'),
+		bibUserAdd: (r) => ja('bib_user_add', { r }),
+		bibUserUpdate: (id, r) => ja('bib_user_update', { id, r }),
+		bibUserDelete: (id) => ja('bib_user_delete', { id }),
+		bibSearch: (q) => ja('bib_search', { q }),
 		readTemplate: (p) => ja('tpl_les', { sti: p }),
 		writeTemplate: (p, json) => ja('tpl_skriv', { sti: p, json }),
 		deleteTemplateFile: (p) => ja('tpl_slett', { sti: p }),
@@ -91,7 +100,6 @@ export function installerTauriBridge() {
 
 	// Uteatte data-API-er -> { ok:false, error } (renderer-guards fanger)
 	const ute = [
-		'bibSync', 'bibCounts', 'bibUserList', 'bibUserAdd', 'bibUserUpdate', 'bibUserDelete', 'bibSearch',
 		'salmeLagreLogin', 'salmeStatus', 'salmeLoggUt', 'salmeHent', 'salmeTestLogin', 'salmeHentFlere',
 		'salmeFlushKo', 'salmeKoStatus',
 		'vedleggLeggDialog', 'vedleggLeggKopi', 'vedleggFlyttTmp', 'vedleggFfmpegFinnes', 'vedleggFfmpegKonverter',

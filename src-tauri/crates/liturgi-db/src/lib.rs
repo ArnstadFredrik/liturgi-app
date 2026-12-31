@@ -11,7 +11,7 @@
 //! - WAL + busy_timeout 5000.
 //! - dbGet/dbSet: JSON-roundtrip av value (nullverdier lagres som 'null').
 use rusqlite::Connection;
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::fs;
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
@@ -261,6 +261,61 @@ mod tester {
     }
 
     #[test]
+    fn bib_sync_dedupe_counts_sig_search() {
+        let _ls = TESTLS.lock().unwrap_or_else(|e| e.into_inner());
+        frisk_db("bib");
+        let e1 = serde_json::json!({"ledd": "Sanctus", "tekst": "Helig, helig", "seksjon": "Liturgi"});
+        let e2 = serde_json::json!({"ledd": "Sanctus", "tekst": "Alternativ tekst", "seksjon": "Liturgi"});
+        let e3 = serde_json::json!({"ledd": "Sanctus", "tekst": "Tredje", "seksjon": "Liturgi"});
+        bib_sync("K", &[e1, e2, e3]).unwrap();
+        // dedupe: alt_label -> '', 'Alternativ 2', 'Alternativ 3'
+        let alle = bib_search("", 100).unwrap();
+        assert_eq!(alle.len(), 3);
+        let labels: Vec<&str> = alle.iter().map(|r| r["alt_label"].as_str().unwrap()).collect();
+        assert!(labels.contains(&"") && labels.contains(&"Alternativ 2") && labels.contains(&"Alternativ 3"));
+        // counts + sig (n per kilde)
+        let counts = bib_counts().unwrap();
+        assert_eq!(counts, vec![("K".to_string(), 3)]);
+        let sig = bib_sig().unwrap();
+        assert_eq!(sig.len(), 1);
+        assert_eq!(sig[0].1, 3);
+        // samme innhold = samme hash (deterministisk)
+        assert_eq!(bib_sig().unwrap()[0].2, sig[0].2);
+        // endret tekst -> endret hash (innhold fanges, ikke bare antall)
+        bib_sync("K", &[serde_json::json!({"ledd": "Sanctus", "tekst": "ENDRET"})]).unwrap();
+        assert_ne!(bib_sig().unwrap()[0].2, sig[0].2);
+        // sync erstatter kildeens rader (ikke dupliserer)
+        assert_eq!(bib_counts().unwrap()[0].1, 1);
+        // fuzzy-sk: ordrekkeflige ord + prefiks
+        bib_sync("K", &[
+            serde_json::json!({"ledd": "Hellig sanctus", "tekst": "Helig", "seksjon": "Messe"}),
+            serde_json::json!({"ledd": "Innledning", "tekst": "Noe annet", "seksjon": "Messe"})
+        ]).unwrap();
+        let treff = bib_search("hellig sanct", 100).unwrap();
+        assert_eq!(treff.len(), 1);
+        assert_eq!(treff[0]["ledd"], "Hellig sanctus");
+    }
+
+    #[test]
+    fn bib_bruker_crud_og_mine_ledd_bonus() {
+        let _ls = TESTLS.lock().unwrap_or_else(|e| e.into_inner());
+        frisk_db("bib-bruker");
+        let id = bib_user_add(&serde_json::json!({"mappe": "Bryllup", "ledd": "Ringene", "tekst": "Veksling av ringer", "tags": "bryllup"})).unwrap();
+        assert!(id > 0);
+        bib_user_update(id, &serde_json::json!({"mappe": "Bryllup", "ledd": "Ringene", "alt_label": "Alternativ", "tekst": "Ringer byttes", "tags": ""})).unwrap();
+        let liste = bib_user_list().unwrap();
+        assert_eq!(liste.len(), 1);
+        assert_eq!(liste[0]["tekst"], "Ringer byttes");
+        // egne ledd skorer hyere (0,5-bonus) i sket
+        bib_sync("K", &[serde_json::json!({"ledd": "Ringene", "tekst": "Bibliotek-ringe-tekst", "seksjon": "Vigsel"})]).unwrap();
+        let treff = bib_search("ringene", 100).unwrap();
+        assert!(treff.len() >= 2);
+        assert_eq!(treff[0]["kilde"].as_str().unwrap().starts_with("Mine ledd"), true);
+        bib_user_delete(id).unwrap();
+        assert_eq!(bib_user_list().unwrap().len(), 0);
+    }
+
+    #[test]
     fn migrering_paa_gammelt_bibliotekskjema() {
         let _ls = TESTLS.lock().unwrap_or_else(|e| e.into_inner());
         frisk_db("migrering");
@@ -294,4 +349,270 @@ mod tester {
         assert!(k.contains(&"intro_tekst".to_string()));
         assert!(k.contains(&"avsl_tekst".to_string()));
     }
+}
+
+// ---------- bibliotek: oppslagsregister (portert fra db.cjs) ----------
+
+/// Antall rader per kilde.
+pub fn bib_counts() -> Result<Vec<(String, i64)>, String> {
+    with_conn(|c| {
+        let mut stmt = c.prepare("SELECT kilde, COUNT(*) AS n FROM bibliotek GROUP BY kilde")?;
+        let rader = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?;
+        Ok(rader.filter_map(|r| r.ok()).collect())
+    })
+}
+
+/// djb2-hash over UTF-16-kodeenheter (samme som JS charCodeAt-lkke).
+fn js_hash(s: &str) -> u32 {
+    let mut h: u32 = 5381;
+    for enhet in s.encode_utf16() {
+        h = (h.wrapping_shl(5).wrapping_add(h)).wrapping_add(enhet as u32);
+    }
+    h
+}
+
+/// Signatur per kilde: antall + ordens-uavhengig innholdshash.
+pub fn bib_sig() -> Result<Vec<(String, i64, u32)>, String> {
+    with_conn(|c| {
+        let mut stmt = c.prepare(
+            "SELECT kilde, seksjon, ledd, ledd_id, alt_label, tekst, intro_tekst, avsl_tekst FROM bibliotek",
+        )?;
+        let rader = stmt.query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, String>(2)?,
+                r.get::<_, String>(3)?,
+                r.get::<_, String>(4)?,
+                r.get::<_, String>(5)?,
+                r.get::<_, Option<String>>(6)?.unwrap_or_default(),
+                r.get::<_, Option<String>>(7)?.unwrap_or_default(),
+            ))
+        })?;
+        let mut sig: Vec<(String, i64, u32)> = Vec::new();
+        let mut indeks: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+        for rad in rader {
+            let (kilde, seksjon, ledd, ledd_id, alt, tekst, intro, avsl) = rad?;
+            let s = format!("{seksjon}\u{1}{ledd}\u{1}{ledd_id}\u{1}{alt}\u{1}{tekst}\u{1}{intro}\u{1}{avsl}");
+            let h = js_hash(&s);
+            let e = indeks.entry(kilde.clone()).or_insert_with(|| {
+                sig.push((kilde.clone(), 0, 0));
+                sig.len() - 1
+            });
+            sig[*e].1 += 1;
+            sig[*e].2 = sig[*e].2.wrapping_add(h);
+        }
+        Ok(sig)
+    })
+}
+
+/// bibSync — erstatt kildeens rader, transaksjon, dedupe p (ledd, alt_label)
+/// med 'Alternativ N'-generering (samme semantikk som db.cjs).
+pub fn bib_sync(kilde: &str, entries: &[Value]) -> Result<(), String> {
+    with_conn(|c| {
+        let tx = c.unchecked_transaction()?;
+tx.execute("DELETE FROM bibliotek WHERE kilde = ?1", [kilde])?;
+        let mut sett: std::collections::HashSet<String> = std::collections::HashSet::new();
+        {
+            let mut ins = tx
+                .prepare(
+                    "INSERT INTO bibliotek (kilde, seksjon, ledd, ledd_id, alt_label, tekst, intro_tekst, avsl_tekst)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                )?;
+            for e in entries {
+                let ledd = e.get("ledd").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let base = e
+                    .get("alt_label")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                let mut l = base.clone();
+                let mut n = if sett.contains(&format!("{ledd}|{l}")) { 1 } else { 0 };
+                while sett.contains(&format!("{ledd}|{l}")) {
+                    n += 1;
+                    l = format!("{} {n}", if base.is_empty() { "Alternativ" } else { base.as_str() });
+                }
+                sett.insert(format!("{ledd}|{l}"));
+                let seksjon = e.get("seksjon").and_then(|v| v.as_str()).unwrap_or("");
+                let ledd_id = e.get("ledd_id").and_then(|v| v.as_str()).unwrap_or("");
+                let tekst = e.get("tekst").and_then(|v| v.as_str()).unwrap_or("");
+                let intro = e.get("intro_tekst").and_then(|v| v.as_str()).unwrap_or("");
+                let avsl = e.get("avsl_tekst").and_then(|v| v.as_str()).unwrap_or("");
+ins.execute(rusqlite::params![kilde, seksjon, ledd, ledd_id, l, tekst, intro, avsl])?;
+            }
+        }
+        tx.commit().map(|_| ())
+    })
+}
+
+pub fn bib_user_list() -> Result<Vec<Value>, String> {
+    with_conn(|c| {
+        let mut stmt = c.prepare(
+            "SELECT id, mappe, ledd, alt_label, tekst, tags, opprettet FROM bibliotek_bruker ORDER BY mappe, ledd, id",
+        )?;
+        let rader = stmt.query_map([], |r| {
+            Ok(json!({
+                "id": r.get::<_, i64>(0)?,
+                "mappe": r.get::<_, String>(1)?,
+                "ledd": r.get::<_, String>(2)?,
+                "alt_label": r.get::<_, String>(3)?,
+                "tekst": r.get::<_, String>(4)?,
+                "tags": r.get::<_, String>(5)?,
+                "opprettet": r.get::<_, String>(6)?
+            }))
+        })?;
+        Ok(rader.filter_map(|r| r.ok()).collect())
+    })
+}
+
+pub fn bib_user_add(r: &Value) -> Result<i64, String> {
+    let get = |k: &str| r.get(k).and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let naa = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+    // opprettet = ISO-8601 (som new Date().toISOString() i db.cjs)
+    let iso = iso_utc(naa);
+    with_conn(|c| {
+        c.execute(
+            "INSERT INTO bibliotek_bruker (mappe, ledd, alt_label, tekst, tags, opprettet) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            rusqlite::params![get("mappe"), get("ledd"), get("alt_label"), get("tekst"), get("tags"), iso],
+        )
+        .map(|_| c.last_insert_rowid())
+    })
+}
+
+pub fn bib_user_update(id: i64, r: &Value) -> Result<(), String> {
+    let get = |k: &str| r.get(k).and_then(|v| v.as_str()).unwrap_or("").to_string();
+    with_conn(|c| {
+        c.execute(
+            "UPDATE bibliotek_bruker SET mappe = ?1, ledd = ?2, alt_label = ?3, tekst = ?4, tags = ?5 WHERE id = ?6",
+            rusqlite::params![get("mappe"), get("ledd"), get("alt_label"), get("tekst"), get("tags"), id],
+        )
+        .map(|_| ())
+    })
+}
+
+pub fn bib_user_delete(id: i64) -> Result<(), String> {
+    with_conn(|c| c.execute("DELETE FROM bibliotek_bruker WHERE id = ?1", [id]).map(|_| ()))
+}
+
+/// millis-siden-epoch -> ISO-8601 UTC (uten eksterne crates).
+fn iso_utc(ms: u64) -> String {
+    let dager = ms / 86_400_000;
+    let rest = ms % 86_400_000;
+    let (t, m, s) = (rest / 3_600_000, (rest / 60_000) % 60, (rest / 1000) % 60);
+    // sivile datoer fra epoch-dag (Howard Hinnants algoritme)
+    let z = dager as i64 + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let mnd = if mp < 10 { mp + 3 } else { mp - 9 };
+    let aar = if mnd <= 2 { y + 1 } else { y };
+    format!("{aar:04}-{mnd:02}-{d:02}T{t:02}:{m:02}:{s:02}.000Z")
+}
+
+/// Enkel nb-aktig sortering (fold, som nb_nokkel i kommandoer.rs).
+fn fold(s: &str) -> String {
+    s.to_lowercase()
+        .chars()
+        .map(|c| match c {
+            'æ' | 'Æ' => 'a',
+            'ø' | 'Ø' => 'o',
+            'å' | 'Å' => 'a',
+            other => other,
+        })
+        .collect()
+}
+
+/// bibSearch — fuzzy: alle rader + egne 'Mine ledd', prefiks-score per ord,
+/// ord i hva som helst rekkeflge, +0,5-bonus for egne ledd (som db.cjs).
+pub fn bib_search(q: &str, limit: usize) -> Result<Vec<Value>, String> {
+    with_conn(|c| {
+        let mut alle: Vec<Value> = Vec::new();
+        {
+            let mut stmt = c.prepare(
+                "SELECT kilde, seksjon, ledd, ledd_id, alt_label, tekst, intro_tekst, avsl_tekst FROM bibliotek",
+            )?;
+            let rader = stmt.query_map([], |r| {
+                Ok(json!({
+                    "kilde": r.get::<_, String>(0)?,
+                    "seksjon": r.get::<_, String>(1)?,
+                    "ledd": r.get::<_, String>(2)?,
+                    "ledd_id": r.get::<_, String>(3)?,
+                    "alt_label": r.get::<_, String>(4)?,
+                    "tekst": r.get::<_, String>(5)?,
+                    "intro_tekst": r.get::<_, Option<String>>(6)?,
+                    "avsl_tekst": r.get::<_, Option<String>>(7)?
+                }))
+            })?;
+            alle.extend(rader.filter_map(|r| r.ok()));
+        }
+        {
+            let mut stmt = c.prepare("SELECT mappe, ledd, alt_label, tekst, tags FROM bibliotek_bruker")?;
+            let rader = stmt.query_map([], |r| {
+                let mappe = r.get::<_, String>(0)?;
+                let ledd = r.get::<_, String>(1)?;
+                Ok(json!({
+                    "kilde": format!("Mine ledd{}", if mappe.is_empty() { String::new() } else { format!(" \u{b7} {mappe}") }),
+                    "seksjon": if mappe.is_empty() { "Mine ledd".to_string() } else { mappe },
+                    "ledd": ledd,
+                    "alt_label": r.get::<_, String>(2)?,
+                    "tekst": r.get::<_, String>(3)?,
+                    "tags": r.get::<_, String>(4)?
+                }))
+            })?;
+            alle.extend(rader.filter_map(|r| r.ok()));
+        }
+        alle.retain(|r| !r["tekst"].as_str().unwrap_or("").trim().is_empty());
+        let ord: Vec<String> = q
+            .to_lowercase()
+            .split(|c: char| c.is_whitespace() || c == ',')
+            .filter(|w| w.chars().count() >= 2)
+            .map(|w| w.to_string())
+            .collect();
+        if ord.is_empty() {
+            alle.sort_by(|a, b| {
+                fold(a["seksjon"].as_str().unwrap_or("")).cmp(&fold(b["seksjon"].as_str().unwrap_or("")))
+                    .then_with(|| fold(a["ledd"].as_str().unwrap_or("")).cmp(&fold(b["ledd"].as_str().unwrap_or(""))))
+            });
+            alle.truncate(limit);
+            return Ok(alle);
+        }
+        let mut scored: Vec<(f64, Value)> = Vec::new();
+        for r in alle {
+            let hay = format!(
+                "{} {} {}",
+                r["ledd"].as_str().unwrap_or(""),
+                r["seksjon"].as_str().unwrap_or(""),
+                r["tags"].as_str().unwrap_or("")
+            )
+            .to_lowercase();
+            let mut score = 0.0;
+            for w in &ord {
+                if hay.contains(w.as_str()) {
+                    score += 1.0;
+                }
+            }
+            if score > 0.0 {
+                if r["kilde"].as_str().unwrap_or("").starts_with("Mine ledd") {
+                    score += 0.5;
+                }
+                scored.push((score, r));
+            }
+        }
+        scored.sort_by(|a, b| {
+            b.0.partial_cmp(&a.0)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then_with(|| fold(a.1["seksjon"].as_str().unwrap_or("")).cmp(&fold(b.1["seksjon"].as_str().unwrap_or(""))))
+                .then_with(|| fold(a.1["ledd"].as_str().unwrap_or("")).cmp(&fold(b.1["ledd"].as_str().unwrap_or(""))))
+                .then_with(|| fold(a.1["alt_label"].as_str().unwrap_or("")).cmp(&fold(b.1["alt_label"].as_str().unwrap_or(""))))
+        });
+        scored.truncate(limit);
+        Ok(scored.into_iter().map(|(_, r)| r).collect())
+    })
 }
