@@ -12,9 +12,6 @@
 	import { initTheme, app } from '$lib/store.svelte.js';
 	import { Toaster } from 'svelte-sonner';
 	import ContextMenu from '$lib/ContextMenu.svelte';
-	import { installerTauriBridge } from '$lib/tauri-bridge.js';
-
-	installerTauriBridge();
 
 	initTheme();
 	let { children } = $props();
