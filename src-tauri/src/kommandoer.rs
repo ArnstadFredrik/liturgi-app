@@ -6,7 +6,7 @@ use base64::Engine;
 use serde_json::{json, Value};
 use std::fs;
 use std::path::PathBuf;
-use tauri::menu::PredefinedMenuItem;
+use tauri::menu::{MenuItem, PredefinedMenuItem};
 use tauri::Manager;
 
 type Res = Result<Value, String>;
