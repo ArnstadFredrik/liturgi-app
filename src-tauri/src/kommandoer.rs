@@ -605,3 +605,107 @@ pub fn vis_nat_meny(app: tauri::AppHandle, punkter: Vec<serde_json::Value>) -> R
     }
     Ok(json!({"ok": true}))
 }
+
+// ---------- bibel-proxyen (kirke\u00e5rets tekster) ----------
+
+/// /api/bibel/* i Electron er en lokal HTTP-proxy til bibel.no. I Tauri
+/// henter Rust-kommandoen direkte (uten Origin-header, som Node-fetch):
+/// GET https://bibel.no/nettbibelen/<sti>.
+#[tauri::command]
+pub async fn bibel_hent(sti: String) -> Res {
+    // sti er allerede renset av kalleren (kirkeaar.js bygger den)
+    if sti.contains("..") || !sti.starts_with("kirkearets-tekster/") {
+        return Ok(ok_feil("ugyldig sti"));
+    }
+    let url = format!("https://bibel.no/nettbibelen/{sti}");
+    let klient = reqwest::Client::new();
+    match klient
+        .get(&url)
+        .header("user-agent", "Mozilla/5.0 (liturgi-app)")
+        .send()
+        .await
+    {
+        Ok(r) => match r.text().await {
+            Ok(html) => Ok(ok_map(json!({"html": html}))),
+            Err(e) => Ok(ok_feil(e)),
+        },
+        Err(e) => Ok(ok_feil(e)),
+    }
+}
+
+// ---------- prekenforberedelse (forb:*) + dev-verkt\u00f8y (dev:*) ----------
+
+/// forb:velg-mappe — mappe-dialog.
+#[tauri::command]
+pub async fn forb_velg_mappe(app: tauri::AppHandle) -> Res {
+    use tauri_plugin_dialog::DialogExt;
+    let (sender, mottaker) = std::sync::mpsc::channel();
+    app.dialog()
+        .file()
+        .set_title("Velg prekenforberedelse-mappe")
+        .pick_folder(move |sti| {
+            let _ = sender.send(sti.map(|s| s.to_string()));
+        });
+    Ok(ok_map(json!({"sti": mottaker.recv().map_err(feil)?})))
+}
+
+/// forb:mappe — liste mappeinnhold (mapper + filer) for mappe-treet.
+#[tauri::command]
+pub fn forb_mappe(sti: String) -> Res {
+    let les = || -> Result<Vec<Value>, String> {
+        let mut rader: Vec<Value> = Vec::new();
+        for e in fs::read_dir(&sti).map_err(feil)? {
+            let e = e.map_err(feil)?;
+            let p = e.path();
+            let navn = p
+                .file_name()
+                .map(|x| x.to_string_lossy().to_string())
+                .unwrap_or_default();
+            if navn.starts_with('.') {
+                continue;
+            }
+            if p.is_dir() {
+                rader.push(json!({"navn": navn, "sti": p.to_string_lossy(), "mappe": true}));
+            } else if matches!(
+                p.extension()
+                    .and_then(|x| x.to_str())
+                    .map(|x| x.to_lowercase())
+                    .as_deref(),
+                Some("md") | Some("txt") | Some("docx")
+            ) {
+                rader.push(json!({"navn": navn, "sti": p.to_string_lossy(), "mappe": false}));
+            }
+        }
+        rader.sort_by(|a, b| {
+            a["navn"]
+                .as_str()
+                .unwrap_or("")
+                .to_lowercase()
+                .cmp(&b["navn"].as_str().unwrap_or("").to_lowercase())
+        });
+        Ok(rader)
+    };
+    match les() {
+        Ok(list) => Ok(ok_map(json!({"list": list}))),
+        Err(e) => Ok(ok_feil(e)),
+    }
+}
+
+/// forb:les-fil
+#[tauri::command]
+pub fn forb_les_fil(sti: String) -> Res {
+    les_tekst(&sti)
+}
+
+/// forb:lagre-fil
+#[tauri::command]
+pub fn forb_lagre_fil(sti: String, tekst: String) -> Res {
+    skriv_tekst(&sti, &tekst)
+}
+
+/// dev:tilstand — samme nøkkel som Electron ({ devModus }): dev-verktøyene
+/// er skrudd av i pakkede bygg (cfg!(debug_assertions) = isPackaged-ekvivalent).
+#[tauri::command]
+pub fn dev_tilstand() -> Res {
+    Ok(ok_map(json!({"devModus": cfg!(debug_assertions)})))
+}

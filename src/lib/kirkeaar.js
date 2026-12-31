@@ -119,11 +119,19 @@ export async function hentTekster(day, cache, rekke) {
 	const noekkel = `${startYear}/${day.id}${rekke ? '@' + rekke : ''}`;
 	if (cache && cache[noekkel]) return cache[noekkel];
 	try {
-		const r = await fetch(
-			`/api/bibel/kirkearets-tekster/nb-2024/${startYear}/${day.id}`
-		);
-		if (!r.ok) return null;
-		const html = await r.text();
+		let html;
+		if (typeof window !== 'undefined' && window.liturgi?.bibelProxy) {
+			// Tauri: Rust-kommando (ingen /api-server her)
+			const r = await window.liturgi.bibelProxy(`kirkearets-tekster/nb-2024/${startYear}/${day.id}`);
+			if (!r?.ok) return null;
+			html = r.html;
+		} else {
+			const r = await fetch(
+				`/api/bibel/kirkearets-tekster/nb-2024/${startYear}/${day.id}`
+			);
+			if (!r.ok) return null;
+			html = await r.text();
+		}
 		const doc = new DOMParser().parseFromString(html, 'text/html');
 		const grab = (id) => {
 			const el = doc.querySelector(`section#${id}`);

@@ -52,6 +52,19 @@ export function installerTauriBridge() {
 		lagrePdf: (base64, filnavn, sti) => ja('lagre_pdf', { base64Data: base64, filnavn, sti }),
 		apneMappe: (p) => ja('vis_i_finder', { sti: p }),
 
+		// ---- bibel-proxyen (kirkeårets tekster): Rust henter direkte fra
+		//      bibel.no uten Origin-header (som Node-fetch i Electron) ----
+		bibelProxy: (sti) => ja('bibel_hent', { sti }),
+
+		// ---- prekenforberedelse (forb:*) + dev-tilstand ----
+		forbVelgMappe: () => ja('forb_velg_mappe'),
+		forbMappe: (p) => ja('forb_mappe', { sti: p }),
+		forbLesFil: (p) => ja('forb_les_fil', { sti: p }),
+		forbLagreFil: (p, tekst) => ja('forb_lagre_fil', { sti: p, tekst }),
+		forbLagProsjekt: ukjent('forbLagProsjekt'),
+		forbMigrer: ukjent('forbMigrer'),
+		devTilstand: () => ja('dev_tilstand'),
+
 		// ---- maler (tpl:* — seeding/integritetssjekk skjer i renderer) ----
 		listTemplates: () => ja('tpl_list'),
 
@@ -108,8 +121,8 @@ export function installerTauriBridge() {
 		'vedleggPoster', 'vedleggKopiTilTmp', 'vedleggManglende', 'filFlytt', 'vedleggLes', 'vedleggApne',
 		'vedleggSofficePdf', 'vedleggSlett',
 		'konverterMal', 'konverterMalSti',
-		'forbVelgMappe', 'forbMappe', 'forbLesFil', 'forbLagreFil', 'forbLagProsjekt', 'forbMigrer',
-		'devTilstand', 'devUtkast', 'diffAgenter', 'diffLes', 'devLesUtkast', 'slettUtkast', 'lagreUtkast',
+		'forbLagProsjekt', 'forbMigrer',
+		'devUtkast', 'diffAgenter', 'diffLes', 'devLesUtkast', 'slettUtkast', 'lagreUtkast',
 		'lagreDataJs', 'slettSeed'
 	];
 	for (const navn of ute) window.liturgi[navn] = ukjent(navn);

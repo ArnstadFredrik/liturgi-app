@@ -110,9 +110,13 @@ test('bro: uimplementerte data-API-er gir {ok:false}, aldri synkront kast', asyn
 	const r2 = await l.salmeHent({});
 	assert.equal(r2.ok, false);
 	assert.match(r2.error, /ikke implementert/);
+	// devTilstand er implementert (fase 4): {ok, devModus}
 	const r3 = await l.devTilstand();
-	assert.equal(r3.ok, false);
+	assert.equal(r3.ok, true);
 	const r4 = await l.vedleggLes('/a', 'b');
+	assert.equal(r4.ok, false);
+	const r5 = await l.forbLagProsjekt({});
+	assert.equal(r5.ok, false);
 	assert.equal(r4.ok, false);
 });
 
