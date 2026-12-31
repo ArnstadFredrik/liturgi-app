@@ -6,6 +6,8 @@ use base64::Engine;
 use serde_json::{json, Value};
 use std::fs;
 use std::path::PathBuf;
+use tauri::menu::PredefinedMenuItem;
+use tauri::Manager;
 
 type Res = Result<Value, String>;
 
@@ -599,7 +601,7 @@ pub fn vis_nat_meny(app: tauri::AppHandle, punkter: Vec<serde_json::Value>) -> R
             .map_err(feil)?;
     }
     if let Some(win) = app.get_webview_window("main") {
-        meny.popup(win).map_err(feil)?;
+        win.popup_menu(&meny).map_err(feil)?;
     }
     Ok(json!({"ok": true}))
 }

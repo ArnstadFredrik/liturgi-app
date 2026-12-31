@@ -15,6 +15,7 @@ mod meny;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use tauri::Emitter;
+use tauri::Manager;
 
 pub fn run() {
     tauri::Builder::default()
