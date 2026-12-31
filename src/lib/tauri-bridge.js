@@ -18,10 +18,20 @@ export function installerTauriBridge() {
 	const ja = (cmd, args = {}) => invoke(cmd, args);
 
 	window.liturgi = {
-		// ---- Fase 1: fil-fundament (kommandoner i lib.rs) ----
-		saveFile: (payload) => ja('skriv_fil', { sti: payload.sti ?? payload.path ?? '', innhold: payload.innhold ?? payload.json ?? '' }),
-		readService: (p) => ja('les_fil', { sti: p }),
-		writeService: (p, json) => ja('skriv_fil', { sti: p, innhold: json }),
+		// ---- Fase 1+2: fil-fundament + db/nylig (kommandoer i lib.rs,
+		//      samme {ok,...}-former som Electron-IPC-handlerne) ----
+		saveFile: (payload) => ja('lagre_fil', { payload }),
+		openFile: () => ja('aapne_fil'),
+		readService: (p) => ja('svc_les', { sti: p }),
+		writeService: (p, json) => ja('svc_skriv', { sti: p, json }),
+		saveServiceAs: (defaultName, json) => ja('svc_lagre_som', { defaultName, json }),
+		deleteService: (p) => ja('svc_slett', { sti: p }),
+		dbGet: (key) => ja('db_hent', { nokkel: key }),
+		dbSet: (key, value) => ja('db_sett', { nokkel: key, verdi: value }),
+		listRecent: () => ja('nylig_liste'),
+		touchRecent: (p, name, date, kirkeaar) => ja('nylig_beror', { sti: p, navn: name, dato: date, kirkeaar }),
+		removeRecent: (p) => ja('nylig_fjern', { sti: p }),
+		lagrePdf: (base64, filnavn, sti) => ja('lagre_pdf', { base64Data: base64, filnavn, sti }),
 		apneMappe: (p) => ja('vis_i_finder', { sti: p }),
 
 		// ---- Fase 2+: stubb — kall gir forståelig feil i stedet for stille ----
@@ -33,8 +43,8 @@ export function installerTauriBridge() {
 	};
 	// Uteatte 78 funksjoner eksponeres som stub som kaster _ikkePaa
 	const ute = [
-		'openFile', 'onOpenFile', 'saveServiceAs', 'deleteService', 'listRecent', 'touchRecent', 'removeRecent', 'stiFraFil',
-		'dbGet', 'dbSet', 'bibSync', 'bibCounts', 'bibUserList', 'bibUserAdd', 'bibUserUpdate', 'bibUserDelete', 'bibSearch',
+		'onOpenFile', 'stiFraFil',
+		'bibSync', 'bibCounts', 'bibUserList', 'bibUserAdd', 'bibUserUpdate', 'bibUserDelete', 'bibSearch',
 		'visNatMeny', 'setDirty', 'onSaveThenClose', 'forceClose', 'appInfo', 'setNativeTheme', 'onMenyHandling', 'sendMenyTilstand',
 		'notatAapne', 'notatSend', 'notatTil', 'onNotatInnhold', 'onNotatOppdater', 'notatKlar',
 		'salmeLagreLogin', 'salmeStatus', 'salmeLoggUt', 'salmeHent', 'salmeTestLogin', 'salmeHentFlere', 'salmeFlushKo', 'salmeKoStatus', 'onSalmeKoFlushet',
@@ -42,7 +52,7 @@ export function installerTauriBridge() {
 		'vedleggKopiTilTmp', 'vedleggManglende', 'filFlytt', 'onVedleggKopiStatus', 'vedleggLes', 'vedleggApne', 'vedleggSlett',
 		'listTemplates', 'konverterMal', 'konverterMalSti', 'readTemplate', 'writeTemplate', 'deleteTemplateFile',
 		'forbVelgMappe', 'forbMappe', 'forbLesFil', 'forbLagreFil', 'forbLagProsjekt', 'forbMigrer',
-		'lagrePdf', 'devTilstand', 'devUtkast', 'diffAgenter', 'diffLes', 'devLesUtkast', 'slettUtkast', 'lagreUtkast', 'lagreDataJs', 'slettSeed'
+		'devTilstand', 'devUtkast', 'diffAgenter', 'diffLes', 'devLesUtkast', 'slettUtkast', 'lagreUtkast', 'lagreDataJs', 'slettSeed'
 	];
 	for (const navn of ute) window.liturgi[navn] = () => window.liturgi._ikkePaa(navn);
 }
