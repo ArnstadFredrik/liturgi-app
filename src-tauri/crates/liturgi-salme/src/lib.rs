@@ -379,7 +379,6 @@ pub fn dekrypter_safe_storage(pass_enc_b64: &str) -> Result<String, String> {
         .ok_or("Ukjent safeStorage-format")?;
     let mut nk = [0u8; 16];
     pbkdf2::pbkdf2::<hmac::Hmac<sha1::Sha1>>(b"big secret", b"saltysalt", 1003, &mut nk);
-    type Aes128CbcDec = cbc::Decryptor<aes::Aes128>;
     let iv = [0x20u8; 16];
     let mut buf = kropp.to_vec();
     // CBC manuelt med aes-crate (cbc 0.2-API-et er annerledes):
