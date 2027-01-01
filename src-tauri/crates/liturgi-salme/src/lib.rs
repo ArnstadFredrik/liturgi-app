@@ -684,7 +684,7 @@ impl SalmeKlient {
 }
 
 /// application/x-www-form-urlencoded-koding av en verdi (space->+, tegn->%XX).
-fn urlskjerm(s: &str) -> String {
+pub fn urlskjerm(s: &str) -> String {
     let mut ut = String::new();
     for b in s.bytes() {
         match b {

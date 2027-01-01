@@ -716,6 +716,8 @@ pub fn dev_tilstand() -> Res {
 use std::sync::OnceLock;
 
 /// Delen sesjonsklienten (cookies + innlogget-tid) mellom kommandoene.
+use liturgi_salme::urlskjerm;
+
 static SALME_KLIENT: OnceLock<liturgi_salme::SalmeKlient> = OnceLock::new();
 
 fn salme_klient() -> &'static liturgi_salme::SalmeKlient {
@@ -911,13 +913,14 @@ async fn registrer_og_hent(
         return Err("Sesjonen utløpt under registrering".to_string());
     }
     // finn denne verkets tekstfil
-    let sti = reg
-        .match_indices("data/generated/media/")
-        .find_map(|(i, _)| {
-            let slutt = reg[i..].find(|c: char| c == '"' || c == '\'')? + i;
-            let fil = &reg[i..slutt];
-            (fil.contains(&format!("/{mediaid}.txt"))).then(|| fil.to_string())
-        });
+    let sti = mediaids.iter().find_map(|m| {
+        reg.match_indices("data/generated/media/")
+            .find_map(|(i, _)| {
+                let slutt = reg[i..].find(|c: char| c == '"' || c == '\'')? + i;
+                let fil = &reg[i..slutt];
+                (fil.contains(&format!("/{m}.txt"))).then(|| fil.to_string())
+            })
+    });
     let sti = sti.ok_or("Fant ikke generert tekstfil")?;
     let innhold = klient
         .hent_tekst(&sti)
