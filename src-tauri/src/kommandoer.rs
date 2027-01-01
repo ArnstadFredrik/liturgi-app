@@ -768,7 +768,7 @@ pub async fn salme_hent(payload: serde_json::Value) -> Res {
         return Ok(ok_feil("Fyll inn salmenummer eller tittel"));
     }
     let login = liturgi_salme::hent_login();
-    if matches!(login.as_deref(), Ok(None)) || matches!(&login, Ok(Some((u, _))) if u.is_empty()) {
+    if matches!(login, Ok(None)) || matches!(login, Ok(Some((u, _))) if u.is_empty()) {
         return Ok(ok_feil("Innlogging til salmedatabasen kreves"));
     }
     let q = json!({"nr": nr, "tittel": tittel});
