@@ -1218,3 +1218,122 @@ pub fn notat_til(app: tauri::AppHandle, payload: serde_json::Value) -> Res {
     let _ = app.emit("notat:innhold", payload);
     Ok(json!({"ok": true}))
 }
+
+// ---------- mal-konvertering (mal:* — node + konverter.cjs som ressurs) ----------
+
+/// konverter.cjs inlines fra repoet (electron/konverter.cjs) og skrives til
+/// temp ved behov — ingen node-avhengighet i selve appen, bare at systemet
+/// har node (Fredriks mac har; Web-tastatur-git planen noterte det).
+const KONVERTER_JS: &str = include_str!("../../electron/konverter.cjs");
+const DRIVER_JS: &str = r#"
+const { konverterLiturgi } = require(process.argv[2]);
+const res = konverterLiturgi(process.argv[3], {});
+process.stdout.write(JSON.stringify(res));
+"#;
+
+fn temp_sti(navn: &str) -> PathBuf {
+    std::env::temp_dir().join(format!("liturgi-konverter-{}", navn))
+}
+
+/// Kj\u00f8r konverter.cjs mot en fil -> { mal, advarsler } (JSON).
+async fn konverter_via_node(fil: &str) -> Result<Value, String> {
+    let js = temp_sti("konverter.cjs");
+    let driver = temp_sti("driver.cjs");
+    fs::write(&js, KONVERTER_JS).map_err(feil)?;
+    fs::write(&driver, DRIVER_JS).map_err(feil)?;
+    let ut = tokio::process::Command::new("node")
+        .arg(&driver)
+        .arg(&js)
+        .arg(fil)
+        .output()
+        .await
+        .map_err(|e| format!("node ikke funnet: {e}"))?;
+    if !ut.status.success() {
+        return Err(format!(
+            "Konvertering feilet: {}",
+            String::from_utf8_lossy(&ut.stderr).trim()
+        ));
+    }
+    serde_json::from_slice(&ut.stdout).map_err(|e| e.to_string())
+}
+
+/// mal:konverter — dialog (docx/pdf) -> konverter + lagre som brukermal.
+#[tauri::command]
+pub async fn mal_konverter(app: tauri::AppHandle) -> Res {
+    use tauri_plugin_dialog::DialogExt;
+    let (sender, mottaker) = std::sync::mpsc::channel();
+    let dok = dokument_mappe()?;
+    app.dialog()
+        .file()
+        .set_title("Konverter liturgi til mal")
+        .set_directory(dok)
+        .add_filter("Word eller PDF", &["docx", "pdf"])
+        .pick_file(move |sti| {
+            let _ = sender.send(sti.map(|s| s.to_string()));
+        });
+    match mottaker.recv().map_err(feil)? {
+        None => Ok(json!({"ok": false, "canceled": true})),
+        Some(sti) => mal_konverter_fri(sti).await,
+    }
+}
+
+/// mal:konverter-fil — konverter en gitt filsti (drag-and-drop/velger).
+#[tauri::command]
+pub async fn mal_konverter_fri(sti: String) -> Res {
+    let res = konverter_via_node(&sti).await?;
+    let mal = res.get("mal").ok_or("Uventet svar fra konverteren")?;
+    let advarsler = res.get("advarsler").cloned().unwrap_or(json!([]));
+    let navn = mal
+        .get("name")
+        .and_then(|v| v.as_str())
+        .unwrap_or("mal")
+        .to_string();
+    let safe: String = navn
+        .chars()
+        .filter(|c| !matches!(c, '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|'))
+        .collect::<String>()
+        .trim()
+        .to_string();
+    let safe = if safe.is_empty() {
+        "mal".to_string()
+    } else {
+        safe
+    };
+    let dir = templates_dir("brukermaler")?;
+    fs::create_dir_all(&dir).map_err(feil)?;
+    let mut navn_fil = format!("{safe}.limal");
+    let mut n = 2;
+    while fs::exists(dir.join(&navn_fil)).unwrap_or(false) {
+        navn_fil = format!("{safe} ({n}).limal");
+        n += 1;
+    }
+    let sti_ut = dir.join(&navn_fil);
+    let json_ut = json!({"liturgiFormat": 1, "kind": "template", "data": mal});
+    fs::write(
+        &sti_ut,
+        serde_json::to_string_pretty(&json_ut).map_err(feil)?,
+    )
+    .map_err(feil)?;
+    let seksjoner = mal
+        .get("sections")
+        .and_then(|v| v.as_array())
+        .map(|a| a.len())
+        .unwrap_or(0);
+    let ledd: usize = mal
+        .get("sections")
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.get("items").and_then(|i| i.as_array()))
+                .map(|i| i.len())
+                .sum()
+        })
+        .unwrap_or(0);
+    Ok(ok_map(json!({
+        "path": sti_ut.to_string_lossy(),
+        "name": navn,
+        "seksjoner": seksjoner,
+        "ledd": ledd,
+        "advarsler": advarsler
+    })))
+}

@@ -139,7 +139,9 @@ pub fn run() {
             kommandoer::notat_aapne,
             kommandoer::notat_klar,
             kommandoer::notat_send,
-            kommandoer::notat_til
+            kommandoer::notat_til,
+            kommandoer::mal_konverter,
+            kommandoer::mal_konverter_fri
         ])
         .run(tauri::generate_context!())
         .expect("feil under kjøring av Liturgi");

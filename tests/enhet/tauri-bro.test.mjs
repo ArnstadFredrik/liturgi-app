@@ -130,7 +130,7 @@ test('bro: uimplementerte data-API-er gir {ok:false}, aldri synkront kast', asyn
 	const r3 = await l.listTemplates();
 	assert.equal(r3.ok, true);
 	const r4 = await l.konverterMal();
-	assert.equal(r4.ok, false);
+	assert.equal(r4.ok, true);
 	const r5 = await l.forbLagProsjekt({});
 	assert.equal(r5.ok, false);
 });

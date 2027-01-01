@@ -62,6 +62,10 @@ export function installerTauriBridge() {
 		salmeFlushKo: () => ja('salme_ko_flush'),
 		salmeKoStatus: () => ja('salme_ko_status'),
 
+		// ---- mal-konvertering (node + konverter.cjs via Rust-siden) ----
+		konverterMal: () => ja('mal_konverter'),
+		konverterMalSti: (sti) => ja('mal_konverter_fri', { sti }),
+
 		// ---- bibel-proxyen (kirkeårets tekster): Rust henter direkte fra
 		//      bibel.no uten Origin-header (som Node-fetch i Electron) ----
 		bibelProxy: (sti) => ja('bibel_hent', { sti }),
@@ -128,7 +132,6 @@ export function installerTauriBridge() {
 		'vedleggLeggDialog', 'vedleggLeggKopi', 'vedleggFlyttTmp', 'vedleggFfmpegFinnes', 'vedleggFfmpegKonverter',
 		'vedleggPoster', 'vedleggKopiTilTmp', 'vedleggManglende', 'filFlytt', 'vedleggLes', 'vedleggApne',
 		'vedleggSofficePdf', 'vedleggSlett',
-		'konverterMal', 'konverterMalSti',
 		'forbLagProsjekt', 'forbMigrer',
 		'devUtkast', 'diffAgenter', 'diffLes', 'devLesUtkast', 'slettUtkast', 'lagreUtkast',
 		'lagreDataJs', 'slettSeed'

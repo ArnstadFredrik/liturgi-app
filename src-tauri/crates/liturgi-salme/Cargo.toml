@@ -10,3 +10,11 @@ serde_json = "1"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 keyring = { version = "3", features = ["apple-native"] }
+# Electron safeStorage-migrering (macOS-skjemaet: PBKDF2-SHA1 1003 'saltysalt'
+# + AES-128-CBC med IV=16 mellomrom, 'v10'-prefiks)
+aes = "0.8"
+cbc = "0.2"
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+sha1 = "0.10"
+hmac = "0.12"
+base64 = "0.22"

@@ -366,6 +366,33 @@ pub fn cache_treff(q: &Value) -> Option<Value> {
 /// Les passordet: db-nøkkel 'salmeLogin' (Keychain-referanse) eller
 /// env-lånet LITURGI_SALME_USER/LITURGI_SALME_PASS. Verdiene returneres
 /// til HTTP-klienten — aldri logget.
+/// Electron safeStorage (macOS): passEnc = base64('v10' + AES-128-CBC).
+/// Nkkel: PBKDF2-SHA1('big secret', 'saltysalt', 1003 iter), IV = 16 mellomrom.
+#[cfg(target_os = "macos")]
+pub fn dekrypter_safe_storage(pass_enc_b64: &str) -> Result<String, String> {
+    use base64::Engine;
+    let data = base64::engine::general_purpose::STANDARD
+        .decode(pass_enc_b64.trim())
+        .map_err(|e| e.to_string())?;
+    let kropp = data
+        .strip_prefix(b"v10")
+        .ok_or("Ukjent safeStorage-format")?;
+    let mut nk = [0u8; 16];
+    pbkdf2::pbkdf2::<hmac::Hmac<sha1::Sha1>>(b"big secret", b"saltysalt", 1003, &mut nk);
+    type Aes128CbcDec = cbc::Decryptor<aes::Aes128>;
+    let iv = [0x20u8; 16];
+    let mut buf = kropp.to_vec();
+    let pt = cbc::decrypt(
+        Aes128CbcDec::new_from_slices(&nk, &iv).map_err(|e| e.to_string())?,
+        &mut buf,
+    )
+    .map_err(|e| e.to_string())?;
+    let pad = *pt.last().unwrap_or(&0) as usize;
+    let slutt = pt.len().saturating_sub(pad.min(16));
+    String::from_utf8(pt[..slutt].to_vec())
+        .map_err(|_| "Ugyldig utf-8 etter dekryptering".to_string())
+}
+
 pub fn hent_login() -> Result<Option<(String, String)>, String> {
     let login = db_get("salmeLogin").unwrap_or(Value::Null);
     let user = login
@@ -374,6 +401,20 @@ pub fn hent_login() -> Result<Option<(String, String)>, String> {
         .unwrap_or("")
         .to_string();
     if !user.is_empty() {
+        // migrering: Electron lagret passordet safeStorage-kryptert i db
+        let pass_enc = login
+            .get("passEnc")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string();
+        #[cfg(target_os = "macos")]
+        if !pass_enc.is_empty() && pass_enc != "keyring" {
+            if let Ok(pass) = dekrypter_safe_storage(&pass_enc) {
+                if !pass.is_empty() {
+                    return Ok(Some((user, pass)));
+                }
+            }
+        }
         #[cfg(target_os = "macos")]
         {
             let tjeneste = "liturgi-salme";
@@ -575,6 +616,12 @@ impl SalmeKlient {
     /// POST doLogin + manuelle redirects (cookies p hvert steg) +
     /// abonnementsvalg. Samme semantikk som loggInn i salmer.cjs.
     pub async fn logg_inn(&self, user: &str, pass: &str) -> Result<(), String> {
+        if pass.is_empty() {
+            return Err(
+                "Passordet mangler for Tauri-versjonen. Taste inn innloggingen p\u{e5} nytt i Innstillinger (lagres i N\u{f8}kkelringen), eller eksporter SALME_USER/SALME_PASS i terminalen"
+                    .to_string(),
+            );
+        }
         {
             let mut jar = self.cookies.lock().map_err(|e| e.to_string())?;
             jar.clear();
@@ -789,6 +836,15 @@ mod tester {
         let gjen = ko_liste();
         ko_lagre(&gjen[1..]);
         assert_eq!(ko_liste().len(), 1);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn safe_storage_dekryptering_electron_vektor() {
+        // vektor generert med Electron-skjemaet (node crypto):
+        // PBKDF2-SHA1('big secret','saltysalt',1003,16) + AES-128-CBC(iv=0x20*16)
+        let vektor = "djEwvLmryGsFxmPfR9tlaOKxVNmFctKUMd/Oi7rUeNnI34E=";
+        assert_eq!(dekrypter_safe_storage(vektor).unwrap(), "test-passord-123");
     }
 
     #[test]

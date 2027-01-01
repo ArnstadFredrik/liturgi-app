@@ -22,6 +22,7 @@ trash = "5"
 base64 = "0.22"
 window-vibrancy = "0.5"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+tokio = { version = "1", features = ["process"] }
 dirs = "5"
 liturgi-db = { path = "crates/liturgi-db" }
 liturgi-salme = { path = "crates/liturgi-salme" }
