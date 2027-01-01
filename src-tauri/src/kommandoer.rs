@@ -1166,3 +1166,57 @@ async fn registrer_og_hent_flere(
 pub fn salme_ko_status() -> Res {
     Ok(ok_map(json!({"antall": liturgi_salme::ko_status()})))
 }
+
+// ---------- notatvinduet (fase 3-resten) ----------
+
+/// notat:aapne — hent/opprett det lille alwaysOnTop-vinduet mot
+/// index.html?notat=1 og lever innholdet som notat:innhold-event.
+#[tauri::command]
+pub async fn notat_aapne(app: tauri::AppHandle, payload: serde_json::Value) -> Res {
+    use tauri::Emitter;
+    if let Some(win) = app.get_webview_window("notat") {
+        let _ = win.show();
+        let _ = win.set_focus();
+    } else {
+        let url = "index.html?notat=1";
+        let notat =
+            tauri::WebviewWindowBuilder::new(&app, "notat", tauri::WebviewUrl::App(url.into()))
+                .title("Notater")
+                .inner_size(380.0, 460.0)
+                .min_inner_size(300.0, 300.0)
+                .always_on_top(true)
+                .resizable(true)
+                .build()
+                .map_err(feil)?;
+        let _ = notat.set_focus();
+    }
+    // innholdet leveres nr notatvinduet melder seg klar (notat_klar)
+    let _ = app.emit("notat:innhold-ventende", payload);
+    Ok(json!({"ok": true}))
+}
+
+/// notat:klar — notatvinduet melder seg klar; lever ventende innhold.
+#[tauri::command]
+pub fn notat_klar(app: tauri::AppHandle) -> Res {
+    // hovedvinduets notatTil(sendNotatTil)-kall trgger via notat_til;
+    // her ber vi hovedvinduet om  levere (renderer-hndterer via event)
+    use tauri::Emitter;
+    let _ = app.emit("notat:klar-beskjed", ());
+    Ok(json!({"ok": true}))
+}
+
+/// notat:tekst — notatvinduet har endret teksten -> hovedvinduet.
+#[tauri::command]
+pub fn notat_send(app: tauri::AppHandle, tekst: String) -> Res {
+    use tauri::Emitter;
+    let _ = app.emit("notat:oppdater", tekst);
+    Ok(json!({"ok": true}))
+}
+
+/// notat:til-notat — hovedvinduet sender innholdet til notatvinduet.
+#[tauri::command]
+pub fn notat_til(app: tauri::AppHandle, payload: serde_json::Value) -> Res {
+    use tauri::Emitter;
+    let _ = app.emit("notat:innhold", payload);
+    Ok(json!({"ok": true}))
+}

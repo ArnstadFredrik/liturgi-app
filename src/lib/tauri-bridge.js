@@ -104,18 +104,18 @@ export function installerTauriBridge() {
 		sendMenyTilstand: (st) => ja('meny_tilstand', { st }),
 		forceClose: () => ja('force_close'),
 		visNatMeny: (punkter) => ja('vis_nat_meny', { punkter }),
-		notatKlar: stille,
-		notatSend: stille,
-		notatTil: stille,
-		notatAapne: stille,
+		notatAapne: (payload) => ja('notat_aapne', { payload }),
+		notatKlar: () => ja('notat_klar'),
+		notatSend: (tekst) => ja('notat_send', { tekst }),
+		notatTil: (payload) => ja('notat_til', { payload }),
 
 		// ---- lyttere: Tauri-events (meny:handling / app:save-then-close);
 		//      notat-/salme-/vedlegg-events kommer i fase 4 ----
 		onOpenFile: (cb) => { listen('liturgi:open-path', (e) => cb(e.payload)); },
 		onSaveThenClose: (cb) => { listen('app:save-then-close', () => cb()); },
 		onMenyHandling: (cb) => { listen('meny:handling', (e) => cb(e.payload)); },
-		onNotatInnhold: lytter,
-		onNotatOppdater: lytter,
+		onNotatInnhold: (cb) => { listen('notat:innhold', (e) => cb(e.payload)); },
+		onNotatOppdater: (cb) => { listen('notat:oppdater', (e) => cb(e.payload)); },
 		onSalmeKoFlushet: (cb) => { listen('salme:ko-flushet', (e) => cb(e.payload)); },
 		onVedleggKopiStatus: lytter,
 

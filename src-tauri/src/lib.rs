@@ -135,7 +135,11 @@ pub fn run() {
             kommandoer::salme_logg_ut,
             kommandoer::salme_test_login,
             kommandoer::salme_ko_flush,
-            kommandoer::salme_ko_status
+            kommandoer::salme_ko_status,
+            kommandoer::notat_aapne,
+            kommandoer::notat_klar,
+            kommandoer::notat_send,
+            kommandoer::notat_til
         ])
         .run(tauri::generate_context!())
         .expect("feil under kjøring av Liturgi");

@@ -363,8 +363,8 @@ pub fn cache_treff(q: &Value) -> Option<Value> {
 
 // ---------- innlogging (passord: Keychain p mac / env-lan) ----------
 
-/// Les passordet: db-n\u00f8kkel 'salmeLogin' (Keychain-referanse) eller
-/// env-l\u00e5net LITURGI_SALME_USER/LITURGI_SALME_PASS. Verdiene returneres
+/// Les passordet: db-nøkkel 'salmeLogin' (Keychain-referanse) eller
+/// env-lånet LITURGI_SALME_USER/LITURGI_SALME_PASS. Verdiene returneres
 /// til HTTP-klienten — aldri logget.
 pub fn hent_login() -> Result<Option<(String, String)>, String> {
     let login = db_get("salmeLogin").unwrap_or(Value::Null);
@@ -385,11 +385,17 @@ pub fn hent_login() -> Result<Option<(String, String)>, String> {
             }
         }
     }
-    // env-l\u00e5n (brukerens uttrykkelige ordning)
-    let eu = std::env::var("LITURGI_SALME_USER").unwrap_or_default();
-    let ep = std::env::var("LITURGI_SALME_PASS").unwrap_or_default();
-    if !eu.is_empty() && !ep.is_empty() {
-        return Ok(Some((eu, ep)));
+    // env-lån (brukerens uttrykkelige ordning): LITURGI_SALME_USER/PASS
+    // eller SALME_USER/SALME_PASS
+    for (un, pn) in [
+        ("LITURGI_SALME_USER", "LITURGI_SALME_PASS"),
+        ("SALME_USER", "SALME_PASS"),
+    ] {
+        let eu = std::env::var(un).unwrap_or_default();
+        let ep = std::env::var(pn).unwrap_or_default();
+        if !eu.is_empty() && !ep.is_empty() {
+            return Ok(Some((eu, ep)));
+        }
     }
     if user.is_empty() {
         Ok(None)
