@@ -116,7 +116,26 @@ pub fn run() {
             kommandoer::bib_user_add,
             kommandoer::bib_user_update,
             kommandoer::bib_user_delete,
-            kommandoer::bib_search
+            kommandoer::bib_search,
+            kommandoer::sett_dirty,
+            kommandoer::meny_tilstand,
+            kommandoer::force_close,
+            kommandoer::sett_tema,
+            kommandoer::vis_nat_meny,
+            kommandoer::bibel_hent,
+            kommandoer::forb_velg_mappe,
+            kommandoer::forb_mappe,
+            kommandoer::forb_les_fil,
+            kommandoer::forb_lagre_fil,
+            kommandoer::dev_tilstand,
+            kommandoer::salme_hent,
+            kommandoer::salme_hent_flere,
+            kommandoer::salme_lagre_login,
+            kommandoer::salme_status,
+            kommandoer::salme_logg_ut,
+            kommandoer::salme_test_login,
+            kommandoer::salme_ko_flush,
+            kommandoer::salme_ko_status
         ])
         .run(tauri::generate_context!())
         .expect("feil under kjøring av Liturgi");

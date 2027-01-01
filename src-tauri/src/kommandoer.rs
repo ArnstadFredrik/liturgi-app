@@ -7,6 +7,7 @@ use serde_json::{json, Value};
 use std::fs;
 use std::path::PathBuf;
 use tauri::menu::{MenuItem, PredefinedMenuItem};
+use tauri::Emitter;
 use tauri::Manager;
 
 type Res = Result<Value, String>;
@@ -529,7 +530,7 @@ pub fn sett_dirty(tilstand: tauri::State<VinduTilstand>, v: bool) -> Res {
     Ok(json!({"ok": true}))
 }
 
-/// app:meny-tilstand — bygg menylinjen p\u00e5 nytt fra tilstanden
+/// app:meny-tilstand — bygg menylinjen på nytt fra tilstanden
 /// (dedupe: identisk JSON = ingen rebuild, som Electron).
 #[tauri::command]
 pub fn meny_tilstand(
@@ -606,7 +607,7 @@ pub fn vis_nat_meny(app: tauri::AppHandle, punkter: Vec<serde_json::Value>) -> R
     Ok(json!({"ok": true}))
 }
 
-// ---------- bibel-proxyen (kirke\u00e5rets tekster) ----------
+// ---------- bibel-proxyen (kirkeårets tekster) ----------
 
 /// /api/bibel/* i Electron er en lokal HTTP-proxy til bibel.no. I Tauri
 /// henter Rust-kommandoen direkte (uten Origin-header, som Node-fetch):
@@ -633,7 +634,7 @@ pub async fn bibel_hent(sti: String) -> Res {
     }
 }
 
-// ---------- prekenforberedelse (forb:*) + dev-verkt\u00f8y (dev:*) ----------
+// ---------- prekenforberedelse (forb:*) + dev-verktøy (dev:*) ----------
 
 /// forb:velg-mappe — mappe-dialog.
 #[tauri::command]
@@ -708,4 +709,457 @@ pub fn forb_lagre_fil(sti: String, tekst: String) -> Res {
 #[tauri::command]
 pub fn dev_tilstand() -> Res {
     Ok(ok_map(json!({"devModus": cfg!(debug_assertions)})))
+}
+
+// ---------- salmedatabasen (salme:* — liturgi-salme, fase 4) ----------
+
+use std::sync::OnceLock;
+
+/// Delen sesjonsklienten (cookies + innlogget-tid) mellom kommandoene.
+static SALME_KLIENT: OnceLock<liturgi_salme::SalmeKlient> = OnceLock::new();
+
+fn salme_klient() -> &'static liturgi_salme::SalmeKlient {
+    SALME_KLIENT.get_or_init(liturgi_salme::SalmeKlient::ny)
+}
+
+async fn sikre_sesjon(klient: &liturgi_salme::SalmeKlient) -> Result<(), String> {
+    let naa = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0);
+    let utløpt = {
+        let t = klient.innlogget_tid.lock().map_err(feil)?;
+        naa - *t > 10 * 60 * 1000
+    };
+    let login = liturgi_salme::hent_login()?;
+    let (user, pass) = match login {
+        Some((u, p)) => (u, p),
+        None => return Err("Ikke konfigurert".to_string()),
+    };
+    if utløpt || pass.is_empty() && std::env::var("LITURGI_SALME_PASS").is_err() {
+        // re-login (oppfrisker sesjonen)
+    }
+    klient.logg_inn(&user, &pass).await
+}
+
+/// salme:hent — { nr, tittel, dato, navn } -> salmetekst (cache-frst).
+#[tauri::command]
+pub async fn salme_hent(payload: serde_json::Value) -> Res {
+    let nr = liturgi_salme::normaliser_nr(payload.get("nr").and_then(|v| v.as_str()).unwrap_or(""));
+    let tittel = payload
+        .get("tittel")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    let dato = payload
+        .get("dato")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    let navn = payload
+        .get("navn")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    if nr.is_empty() && tittel.is_empty() {
+        return Ok(ok_feil("Fyll inn salmenummer eller tittel"));
+    }
+    let login = liturgi_salme::hent_login();
+    if matches!(login.as_deref(), Ok(None)) || matches!(&login, Ok(Some((u, _))) if u.is_empty()) {
+        return Ok(ok_feil("Innlogging til salmedatabasen kreves"));
+    }
+    let q = json!({"nr": nr, "tittel": tittel});
+    // 1) cache: gyldig treff leveres umiddelbart (TONO-registreres i bakgrunnen)
+    let cachet = liturgi_salme::cache_treff(&q);
+    if liturgi_salme::gyldig_treff(&q, cachet.as_ref()) {
+        let c = cachet.unwrap();
+        liturgi_salme::registrer_bruk(&q, &dato);
+        liturgi_salme::legg_i_ko(
+            &[c.get("mediaid")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string()],
+            &dato,
+            &navn,
+        );
+        let nr_ut =
+            liturgi_salme::nos13_nr(c.get("productno").and_then(|v| v.as_str()).unwrap_or(""));
+        return Ok(ok_map(json!({
+            "cachet": true,
+            "tittel": c.get("tittel").cloned().unwrap_or(Value::Null),
+            "tittel2": c.get("tittel2").cloned().unwrap_or(Value::Null),
+            "nr": if nr_ut.is_empty() { c.get("nr").cloned().unwrap_or(json!("")) } else { json!(nr_ut) },
+            "tekst": c.get("tekst").cloned().unwrap_or(Value::Null),
+            "tekstForfatter": c.get("tekstForfatter").cloned().unwrap_or(Value::Null),
+            "melodi": c.get("melodi").cloned().unwrap_or(Value::Null),
+            "rettighet": c.get("rettighet").cloned().unwrap_or(Value::Null),
+            "mediaid": c.get("mediaid").cloned().unwrap_or(Value::Null)
+        })));
+    }
+    // 2) vanlig vei: sesjon + sk + registrering + tekst
+    let klient = salme_klient();
+    if let Err(e) = sikre_sesjon(klient).await {
+        return Ok(ok_feil(e));
+    }
+    // sk: nummer frst, filtrer p eksakt nummer, tittel-fallback
+    let mut treff = match klient.soek(&nr, "").await {
+        Ok(t) => liturgi_salme::filtrer_paa_nummer(&t, &nr),
+        Err(e) => return Ok(ok_feil(e)),
+    };
+    if treff.is_empty() && !tittel.is_empty() {
+        treff = match klient.soek("", &tittel).await {
+            Ok(t) => t,
+            Err(e) => return Ok(ok_feil(e)),
+        };
+    }
+    if treff.is_empty() {
+        return Ok(ok_feil(if !nr.is_empty() && tittel.is_empty() {
+            format!("Ingen salme med nummer {nr} i salmedatabasen")
+        } else {
+            "Ingen treff i salmedatabasen".to_string()
+        }));
+    }
+    let valgt = liturgi_salme::velg_treff(&treff, &q).unwrap();
+    let mediaid = valgt
+        .get("mediaid")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    // registrering: kurv + skjema + tekstfil
+    let reg = registrer_og_hent(klient, &[mediaid.clone()], &dato, &navn).await;
+    let tekst = match reg {
+        Ok(t) => t,
+        Err(e) => return Ok(ok_feil(e)),
+    };
+    liturgi_salme::registrer_bruk(&q, &dato);
+    liturgi_salme::cache_tekst(&q, &valgt, &tekst);
+    let nr_ut = liturgi_salme::nos13_nr(
+        valgt
+            .get("productno")
+            .and_then(|v| v.as_str())
+            .unwrap_or(""),
+    );
+    Ok(ok_map(json!({
+        "tittel": valgt.get("title").cloned().unwrap_or(Value::Null),
+        "tittel2": valgt.get("tittel2").cloned().unwrap_or(Value::Null),
+        "nr": if nr_ut.is_empty() { json!(nr) } else { json!(nr_ut) },
+        "tekst": tekst,
+        "tekstForfatter": valgt.get("tekst").cloned().unwrap_or(Value::Null),
+        "melodi": valgt.get("melodi").cloned().unwrap_or(Value::Null),
+        "rettighet": valgt.get("rettighet").cloned().unwrap_or(Value::Null),
+        "mediaid": valgt.get("mediaid").cloned().unwrap_or(Value::Null)
+    })))
+}
+
+/// Kurv + registrering + generert tekstfil (registrerOgHentTekst).
+async fn registrer_og_hent(
+    klient: &liturgi_salme::SalmeKlient,
+    mediaids: &[String],
+    dato: &str,
+    navn: &str,
+) -> Result<String, String> {
+    // 1-2) legg i kurv (3 forsøk, som registrerValgte) + verifiser skjemaet
+    let mut skjema_side = String::new();
+    for _ in 0..3 {
+        for m in mediaids {
+            let _ = post_form(
+                klient,
+                "index.cfm/medialib/doAddItemListToCart/",
+                &format!("cbMediaId={m}&LanguageList=1&forAjax=true&MusicSheetTypeId=0"),
+            )
+            .await?;
+        }
+        skjema_side = klient
+            .hent_tekst("index.cfm/medialib/doPurchaseItems")
+            .await?;
+        if mediaids
+            .iter()
+            .all(|m| skjema_side.contains(&format!("cbMedia{m}")))
+        {
+            break;
+        }
+    }
+    if !mediaids
+        .iter()
+        .all(|m| skjema_side.contains(&format!("cbMedia{m}")))
+    {
+        return Err("Registreringsskjemaet mangler verkene".to_string());
+    }
+    // registreringsskjemaet
+    let mut felt = format!(
+        "church={}&period=on&dateFrom={}&dateTo=&numUses=1",
+        urlskjerm(if navn.is_empty() {
+            "Gudstjeneste"
+        } else {
+            navn
+        }),
+        urlskjerm(&liturgi_salme::til_skjema_dato(dato))
+    );
+    for m in mediaids {
+        felt.push_str(&format!(
+            "&MusicSheetTypeId_{m}=0&cbMedia{m}=-1&cbsheetmusic{m}=on&screen{m}=portrait&lang{m}=B"
+        ));
+    }
+    let reg = klient
+        .hent("index.cfm/medialib/doRegisterItems")
+        .await?
+        .text()
+        .await
+        .map_err(|e| e.to_string())?;
+    if !liturgi_salme::er_innlogget_side(&reg) {
+        return Err("Sesjonen utløpt under registrering".to_string());
+    }
+    // finn denne verkets tekstfil
+    let sti = reg
+        .match_indices("data/generated/media/")
+        .find_map(|(i, _)| {
+            let slutt = reg[i..].find(|c: char| c == '"' || c == '\'')? + i;
+            let fil = &reg[i..slutt];
+            (fil.contains(&format!("/{mediaid}.txt"))).then(|| fil.to_string())
+        });
+    let sti = sti.ok_or("Fant ikke generert tekstfil")?;
+    let innhold = klient
+        .hent_tekst(&sti)
+        .await?
+        .replace("\\r\\n", "\\n")
+        .trim()
+        .to_string();
+    if innhold.is_empty() {
+        return Err("Tekstfilen var tom".to_string());
+    }
+    Ok(format!("{innhold}\\n"))
+}
+
+/// POST-form via klientens cookie-header.
+async fn post_form(
+    klient: &liturgi_salme::SalmeKlient,
+    sti: &str,
+    body: &str,
+) -> Result<String, String> {
+    // NB: hent() er GET — POST bygges her med samme cookie-header
+    let url = format!("{}{}", liturgi_salme::BASE, sti.trim_start_matches('/'));
+    let res = reqwest::Client::new()
+        .post(&url)
+        .header("cookie", klient.cookie_header())
+        .header(
+            "referer",
+            format!("{}index.cfm/medialib/", liturgi_salme::BASE),
+        )
+        .header("Content-Type", "application/x-www-form-urlencoded")
+        .header("User-Agent", "Liturgi-app/1.0")
+        .body(body.to_string())
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    res.text().await.map_err(|e| e.to_string())
+}
+
+/// salme:hent-flere — { dato, navn, salmer: [{key, nr, tittel}] }.
+#[tauri::command]
+pub async fn salme_hent_flere(payload: serde_json::Value) -> Res {
+    // Forenklet paritet: kjrer salme_hent per salme (cache + enkelt-registrering).
+    // n-registrering for alle verkene i n skjema er fase 5-forbedring.
+    let dato = payload
+        .get("dato")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    let navn = payload
+        .get("navn")
+        .and_then(|v| v.as_str())
+        .unwrap_or("Gudstjeneste")
+        .to_string();
+    let salmer = payload
+        .get("salmer")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
+    let mut resultater = Vec::new();
+    for s in salmer {
+        let key = s.get("key").cloned().unwrap_or(Value::Null);
+        let enkelt = json!({
+            "nr": s.get("nr").cloned().unwrap_or(Value::Null),
+            "tittel": s.get("tittel").cloned().unwrap_or(Value::Null),
+            "dato": dato,
+            "navn": navn
+        });
+        let r = salme_hent(enkelt).await;
+        let mut rad = json!({"key": key});
+        match r {
+            Ok(v) => {
+                rad["ok"] = v.get("ok").cloned().unwrap_or(json!(false));
+                for f in [
+                    "tekst",
+                    "tittel",
+                    "tittel2",
+                    "nr",
+                    "tekstForfatter",
+                    "melodi",
+                    "mediaid",
+                    "error",
+                ] {
+                    if let Some(x) = v.get(f) {
+                        rad[f] = x.clone();
+                    }
+                }
+            }
+            Err(e) => {
+                rad["ok"] = json!(false);
+                rad["error"] = json!(e);
+            }
+        }
+        resultater.push(rad);
+    }
+    Ok(ok_map(json!({"resultater": resultater})))
+}
+
+/// salme:lagre-login — mac: Keychain; ellers {ok:false} (som safeStorage-meldingen).
+#[tauri::command]
+pub fn salme_lagre_login(user: String, pass: String) -> Res {
+    match liturgi_salme::lagre_login(&user, &pass) {
+        Ok(()) => Ok(json!({"ok": true})),
+        Err(e) => Ok(ok_feil(e)),
+    }
+}
+
+/// salme:status
+#[tauri::command]
+pub fn salme_status() -> Res {
+    let login = liturgi_salme::hent_login().unwrap_or(None);
+    Ok(
+        json!({"ok": true, "konfigurert": login.is_some(), "bruker": login.map(|(u, _)| u).unwrap_or_default()}),
+    )
+}
+
+/// salme:logg-ut
+#[tauri::command]
+pub fn salme_logg_ut() -> Res {
+    match liturgi_salme::logg_ut() {
+        Ok(()) => Ok(json!({"ok": true})),
+        Err(e) => Ok(ok_feil(e)),
+    }
+}
+
+/// salme:test-login
+#[tauri::command]
+pub async fn salme_test_login() -> Res {
+    let login = liturgi_salme::hent_login();
+    let (user, pass) = match login {
+        Ok(Some((u, p))) => (u, p),
+        Ok(None) => return Ok(ok_feil("Ikke konfigurert")),
+        Err(e) => return Ok(ok_feil(e)),
+    };
+    match salme_klient().logg_inn(&user, &pass).await {
+        Ok(()) => Ok(json!({"ok": true})),
+        Err(e) => Ok(ok_feil(e)),
+    }
+}
+
+/// salme:ko-flush — kr registreringskken (renderer kaller ved window-online).
+#[tauri::command]
+pub async fn salme_ko_flush(app: tauri::AppHandle) -> Res {
+    let ko = liturgi_salme::ko_liste();
+    if ko.is_empty() {
+        return Ok(ok_map(json!({"registrert": 0, "gjenvrende": 0})));
+    }
+    let klient = salme_klient();
+    if let Err(e) = sikre_sesjon(klient).await {
+        return Ok(ok_feil(e));
+    }
+    let mut registrert = 0;
+    let mut gjen = Vec::new();
+    for k in ko {
+        let mediaids: Vec<String> = k["mediaids"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let dato = k["dato"].as_str().unwrap_or("").to_string();
+        let navn = k["navn"].as_str().unwrap_or("").to_string();
+        match registrer_og_hent_flere(klient, &mediaids, &dato, &navn).await {
+            Ok(n) => registrert += n,
+            Err(_) => gjen.push(k),
+        }
+    }
+    liturgi_salme::ko_lagre(&gjen);
+    if gjen.is_empty() {
+        let _ = app.emit("salme:ko-flushet", json!({"registrert": registrert}));
+    }
+    Ok(ok_map(
+        json!({"registrert": registrert, "gjenvrende": gjen.len()}),
+    ))
+}
+
+async fn registrer_og_hent_flere(
+    klient: &liturgi_salme::SalmeKlient,
+    mediaids: &[String],
+    dato: &str,
+    navn: &str,
+) -> Result<usize, String> {
+    for m in mediaids {
+        let _ = post_form(
+            klient,
+            "index.cfm/medialib/doAddItemListToCart/",
+            &format!("cbMediaId={m}&LanguageList=1&forAjax=true&MusicSheetTypeId=0"),
+        )
+        .await?;
+    }
+    let skjema = klient
+        .hent_tekst("index.cfm/medialib/doPurchaseItems")
+        .await?;
+    let mut felt = format!(
+        "church={}&period=on&dateFrom={}&dateTo=&numUses=1",
+        urlskjerm(if navn.is_empty() {
+            "Gudstjeneste"
+        } else {
+            navn
+        }),
+        urlskjerm(&liturgi_salme::til_skjema_dato(dato))
+    );
+    for m in mediaids {
+        felt.push_str(&format!(
+            "&MusicSheetTypeId_{m}=0&cbMedia{m}=-1&cbsheetmusic{m}=on&screen{m}=portrait&lang{m}=B"
+        ));
+    }
+    let reg = klient
+        .hent("index.cfm/medialib/doRegisterItems")
+        .await?
+        .text()
+        .await
+        .map_err(|e| e.to_string())?;
+    if !liturgi_salme::er_innlogget_side(&reg) {
+        return Err("Sesjonen utløpt under registrering".to_string());
+    }
+    let mut antall = 0;
+    for m in mediaids {
+        let fil = reg
+            .match_indices("data/generated/media/")
+            .find_map(|(i, _)| {
+                let slutt = reg[i..].find(|c: char| c == '"' || c == '\'')? + i;
+                let f = &reg[i..slutt];
+                (f.contains(&format!("/{m}.txt"))).then(|| f.to_string())
+            });
+        if let Some(f) = fil {
+            let innhold = klient
+                .hent_tekst(&f)
+                .await?
+                .replace("\\r\\n", "\\n")
+                .trim()
+                .to_string();
+            if !innhold.is_empty() {
+                antall += 1;
+            }
+        }
+    }
+    Ok(antall)
+}
+
+/// salme:ko-status
+#[tauri::command]
+pub fn salme_ko_status() -> Res {
+    Ok(ok_map(json!({"antall": liturgi_salme::ko_status()})))
 }

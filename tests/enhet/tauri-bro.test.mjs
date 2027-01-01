@@ -99,25 +99,40 @@ test('bro: installerer mot Tauri og mapper fase 1+2-kontrakten', async () => {
 	assert.deepEqual(kall.at(-1), ['bib_user_delete', { id: 7 }]);
 	await l.bibSearch('sanct');
 	assert.deepEqual(kall.at(-1), ['bib_search', { q: 'sanct' }]);
+
+	// salmedatabasen (salme:*): argumentformer mot kommandoer.rs
+	await l.salmeLagreLogin('bruker', 'pass');
+	assert.deepEqual(kall.at(-1), ['salme_lagre_login', { user: 'bruker', pass: 'pass' }]);
+	await l.salmeStatus();
+	assert.equal(kall.at(-1)[0], 'salme_status');
+	await l.salmeHent({ nr: '48', dato: '2027-01-03' });
+	assert.deepEqual(kall.at(-1), ['salme_hent', { payload: { nr: '48', dato: '2027-01-03' } }]);
+	await l.salmeHentFlere({ dato: 'd', salmer: [] });
+	assert.equal(kall.at(-1)[0], 'salme_hent_flere');
+	await l.salmeTestLogin();
+	assert.equal(kall.at(-1)[0], 'salme_test_login');
+	await l.salmeLoggUt();
+	assert.equal(kall.at(-1)[0], 'salme_logg_ut');
+	await l.salmeFlushKo();
+	assert.equal(kall.at(-1)[0], 'salme_ko_flush');
+	await l.salmeKoStatus();
+	assert.equal(kall.at(-1)[0], 'salme_ko_status');
 });
 
 test('bro: uimplementerte data-API-er gir {ok:false}, aldri synkront kast', async () => {
 	const l = window.liturgi;
 	// (lært av blankt-vindu-feilen: synkront kast i stubber dreper moduler
 	// som kaller dem under oppstart — initTheme -> setNativeTheme)
-	// listTemplates/tp1-API-ene er implementert etter flippen — her er de
-	// fortsatt-stubbende data-API-ene:
-	const r2 = await l.salmeHent({});
+	// fortsatt-stubbende data-API-ene (salme:*/dev/forb:* er implementert):
+	const r2 = await l.vedleggLes('/a', 'b');
 	assert.equal(r2.ok, false);
 	assert.match(r2.error, /ikke implementert/);
-	// devTilstand er implementert (fase 4): {ok, devModus}
-	const r3 = await l.devTilstand();
+	const r3 = await l.listTemplates();
 	assert.equal(r3.ok, true);
-	const r4 = await l.vedleggLes('/a', 'b');
+	const r4 = await l.konverterMal();
 	assert.equal(r4.ok, false);
 	const r5 = await l.forbLagProsjekt({});
 	assert.equal(r5.ok, false);
-	assert.equal(r4.ok, false);
 });
 
 test('bro: stille API-er er no-ops med {ok:true} (startveiene)', async () => {

@@ -24,7 +24,8 @@ window-vibrancy = "0.5"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 dirs = "5"
 liturgi-db = { path = "crates/liturgi-db" }
+liturgi-salme = { path = "crates/liturgi-salme" }
 
 [workspace]
-members = ["crates/liturgi-db"]
+members = ["crates/liturgi-db", "crates/liturgi-salme"]
 resolver = "2"

@@ -1,0 +1,12 @@
+[package]
+name = "liturgi-salme"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+liturgi-db = { path = "../liturgi-db" }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "cookies"] }
+serde_json = "1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3", features = ["apple-native"] }

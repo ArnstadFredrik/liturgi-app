@@ -52,6 +52,16 @@ export function installerTauriBridge() {
 		lagrePdf: (base64, filnavn, sti) => ja('lagre_pdf', { base64Data: base64, filnavn, sti }),
 		apneMappe: (p) => ja('vis_i_finder', { sti: p }),
 
+		// ---- salmedatabasen (salme:* — liturgi-salme, cookie-sesjon i Rust) ----
+		salmeLagreLogin: (user, pass) => ja('salme_lagre_login', { user, pass }),
+		salmeStatus: () => ja('salme_status'),
+		salmeLoggUt: () => ja('salme_logg_ut'),
+		salmeHent: (payload) => ja('salme_hent', { payload }),
+		salmeTestLogin: () => ja('salme_test_login'),
+		salmeHentFlere: (payload) => ja('salme_hent_flere', { payload }),
+		salmeFlushKo: () => ja('salme_ko_flush'),
+		salmeKoStatus: () => ja('salme_ko_status'),
+
 		// ---- bibel-proxyen (kirkeårets tekster): Rust henter direkte fra
 		//      bibel.no uten Origin-header (som Node-fetch i Electron) ----
 		bibelProxy: (sti) => ja('bibel_hent', { sti }),
@@ -106,7 +116,7 @@ export function installerTauriBridge() {
 		onMenyHandling: (cb) => { listen('meny:handling', (e) => cb(e.payload)); },
 		onNotatInnhold: lytter,
 		onNotatOppdater: lytter,
-		onSalmeKoFlushet: lytter,
+		onSalmeKoFlushet: (cb) => { listen('salme:ko-flushet', (e) => cb(e.payload)); },
 		onVedleggKopiStatus: lytter,
 
 		// ---- drag-and-drop-stier (webUtils) — deaktivert til videre ----
@@ -115,8 +125,6 @@ export function installerTauriBridge() {
 
 	// Uteatte data-API-er -> { ok:false, error } (renderer-guards fanger)
 	const ute = [
-		'salmeLagreLogin', 'salmeStatus', 'salmeLoggUt', 'salmeHent', 'salmeTestLogin', 'salmeHentFlere',
-		'salmeFlushKo', 'salmeKoStatus',
 		'vedleggLeggDialog', 'vedleggLeggKopi', 'vedleggFlyttTmp', 'vedleggFfmpegFinnes', 'vedleggFfmpegKonverter',
 		'vedleggPoster', 'vedleggKopiTilTmp', 'vedleggManglende', 'filFlytt', 'vedleggLes', 'vedleggApne',
 		'vedleggSofficePdf', 'vedleggSlett',
