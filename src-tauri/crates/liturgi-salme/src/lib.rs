@@ -382,11 +382,27 @@ pub fn dekrypter_safe_storage(pass_enc_b64: &str) -> Result<String, String> {
     type Aes128CbcDec = cbc::Decryptor<aes::Aes128>;
     let iv = [0x20u8; 16];
     let mut buf = kropp.to_vec();
-    let pt = cbc::decrypt(
-        Aes128CbcDec::new_from_slices(&nk, &iv).map_err(|e| e.to_string())?,
-        &mut buf,
-    )
-    .map_err(|e| e.to_string())?;
+    // CBC manuelt med aes-crate (cbc 0.2-API-et er annerledes):
+    // hver blokk dekrypteres og XOR-es med forrige ciphertext-blokk (IV = 16 mellomrom)
+    use aes::cipher::{generic_array::GenericArray, BlockDecrypt, KeyInit};
+    let cipher = aes::Aes128::new_from_slice(&nk).map_err(|e| e.to_string())?;
+    if kropp.is_empty() || kropp.len() % 16 != 0 {
+        return Err("Ugyldig safeStorage-lengde".to_string());
+    }
+    let mut forrige = [0x20u8; 16];
+    let mut ut = Vec::with_capacity(kropp.len());
+    for blokk in kropp.chunks(16) {
+        let mut b = [0u8; 16];
+        b.copy_from_slice(blokk);
+        let mut dek = b;
+        cipher.decrypt_block(GenericArray::from_mut_slice(&mut dek));
+        for (i, byte) in dek.iter_mut().enumerate() {
+            *byte ^= forrige[i];
+        }
+        ut.extend_from_slice(&dek);
+        forrige = b;
+    }
+    let pt = &ut[..];
     let pad = *pt.last().unwrap_or(&0) as usize;
     let slutt = pt.len().saturating_sub(pad.min(16));
     String::from_utf8(pt[..slutt].to_vec())
