@@ -80,15 +80,13 @@ pub fn svc_skriv(sti: String, json: String) -> Res {
 #[tauri::command]
 pub async fn svc_lagre_som(app: tauri::AppHandle, default_name: String, json: String) -> Res {
     use tauri_plugin_dialog::DialogExt;
-    let forslag = services_dir()?
-        .join(&default_name)
-        .to_string_lossy()
-        .to_string();
+    let mappe = services_dir()?;
     let (sender, mottaker) = std::sync::mpsc::channel();
     app.dialog()
         .file()
         .set_title("Lagre liturgi")
-        .set_file_name(&forslag)
+        .set_directory(&mappe)
+        .set_file_name(&default_name)
         .save_file(move |sti| {
             let _ = sender.send(sti.map(|s| s.to_string()));
         });
@@ -136,8 +134,8 @@ pub async fn lagre_fil(app: tauri::AppHandle, payload: Value) -> Res {
             .add_filter("Liturgi-filer", &["liturgi", "limal"])
             .add_filter("JSON", &["json"]);
     }
-    let dok = dokument_mappe()?;
-    dialog = dialog.set_file_name(dok.join(&default_name).to_string_lossy().into_owned());
+    dialog = dialog.set_directory(dokument_mappe()?);
+    dialog = dialog.set_file_name(&default_name);
     dialog.save_file(move |sti| {
         let _ = sender.send(sti.map(|s| s.to_string()));
     });
@@ -157,7 +155,7 @@ pub async fn aapne_fil(app: tauri::AppHandle) -> Res {
         .file()
         .set_title("Åpne liturgi")
         .add_filter("Liturgi-filer", &["liturgi", "limal", "json"])
-        .set_file_name(dok.to_string_lossy().into_owned())
+        .set_directory(dok)
         .pick_file(move |sti| {
             let _ = sender.send(sti.map(|s| s.to_string()));
         });
