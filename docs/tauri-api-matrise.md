@@ -8,9 +8,13 @@ force_close), vibrancy + temasynk, nativ kontekstmeny (vis_nat_meny),
 bibel-proxyen (bibel_hent -> bibel.no, kirkeårets tekster), prekenforberedelse
 (forb: mappe-tre/les/lagre + mappe-dialog), dev-tilstand.
 
-**Gjenstår (stubber som gir {ok:false} eller deaktivert):** salmedb
-(salme:* — login/hent/ko, Rust-HTTP med cookie-jar; trenger ekte
-påloggingsverifisering), vedlegg (ffmpeg/soffice sidecar + tmp-flytting),
+**Fase 4 fullført (1.1.):** salmedb (salme:* komplett i
+liturgi-salme-crate: login med manuelle redirects + Keychain/ENV-lån,
+sk, kurv/registrering, cache + bruksstatistikk, offline-kø) og
+bibel-proxyen (bibel_hent).
+
+**Gjenstår (stubber som gir {ok:false} eller deaktivert):** vedlegg
+(ffmpeg/soffice sidecar + tmp-flytting),
 mal-konvertering (konverter.cjs -> sidecar), notatvinduet (ekstra
 WebviewWindow), stiFraFil (drag-drop-webUtils), onOpenFile fra Finder
 (fil-assosiasjon), dev-utkast/datajs, updater-plugin (signeringsnøkler),
